@@ -1,0 +1,190 @@
+#bayHelp14Open,dialog[open] button.bh-context{
+  position:relative;display:grid;place-items:center;flex:none;width:34px;height:34px;min-width:0;padding:0;
+  color:#435e77;background:none;border:0;border-radius:9px;cursor:pointer
+}
+#bayHelp14Open:hover,#bayHelp14Open[aria-expanded=true],dialog[open] button.bh-context:hover{background:#e6f0f8;color:#164e7a}
+#bayHelp14Open svg,dialog[open] .bh-context svg{width:20px;height:20px}
+dialog[open] .spread.dialoghead .bh-context,.bay17[open] header .bh-context,#team .tm-dialog-head .bh-context{margin-left:auto}
+#team .tm-dialog-head .bh-context{width:34px;height:34px;color:#435e77}
+#bay18 .ac-head .bh-context,#noticeDialog .nt-top .bh-context,#transitDialog .tr-head .bh-context{
+  width:30px;min-width:30px;height:32px;padding:0;background:transparent
+}
+#bayManualOpen{position:relative}
+:is(#bayManualOpen,#bayHelp14Open)[data-update]::after{
+  content:"";position:absolute;top:2px;right:1px;width:7px;height:7px;border-radius:50%;background:#ba6819;box-shadow:0 0 0 2px white
+}
+#bayHelp14{
+  --bh-pad:clamp(23px,2.5vw,38px);--bh-line:#e0e9f1;--bh-muted:#516b84;--bh-blue:var(--blue,#285d87);
+  padding:0;border:0;position:fixed;inset:0;width:min(854px,max(676px,64vw),calc(100% - 24px));max-width:none;
+  height:100dvh;max-height:none;overflow:hidden;margin:0 0 0 auto;
+  background:white;color:var(--ink,#1e3247);border-radius:18px 0 0 18px;box-shadow:-10px 0 52px #102d4524;
+  font:14px/1.65 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;overflow-wrap:anywhere
+}
+#bayHelp14[open]{display:block}
+#bayHelp14::backdrop{background:#142c464c}
+#bayHelp14 :is(div,nav){display:block;padding:0;gap:0;margin:0}
+#bayHelp14 .bh-layout{display:grid;height:100%;grid-template-rows:auto auto minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+#bayHelp14 :is(h2,h3,h4,p,ol,ul,dl,pre){margin:0;padding:0;letter-spacing:normal}
+#bayHelp14 :is(p,li){max-width:none;color:inherit;line-height:1.85}
+#bayHelp14 :is(button,input,textarea,select){font:inherit;color:inherit;min-width:0;border:0;background:none;padding:0}
+#bayHelp14 button{display:inline-flex;gap:9px;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;text-align:left;white-space:normal}
+#bayHelp14 button[hidden]{display:none}
+#bayHelp14 button:disabled{cursor:default;opacity:.7}
+#bayHelp14 button:hover:enabled{background:#e8f1f8;color:var(--bh-blue)}
+#bayHelp14 :is(button,select,summary):focus-visible{outline:2px solid #5487b2;outline-offset:1px}
+#bayHelp14 [tabindex="-1"]:focus{outline:none}
+#bayHelp14 svg{width:18px;height:18px;flex:none}
+#bayHelp14 .bh-top{display:flex;align-items:center;gap:11px;padding:14px 16px 14px 24px;border-bottom:1px solid var(--bh-line)}
+#bayHelp14 .bh-book{display:grid;place-items:center;color:var(--bh-blue)}
+#bayHelp14 .bh-book svg{width:22px;height:22px}
+#bayHelp14Heading{font-weight:650;font-size:18px;white-space:nowrap}
+#bayHelp14Version{margin-right:auto;color:var(--bh-muted);font:13px "Segoe UI",sans-serif}
+#bayHelp14 .bh-icon{height:34px;min-width:34px;color:var(--bh-muted);gap:6px;font-size:13px}
+#bayHelp14 #bayHelp14Pin,#bayHelp14 #bayHelp14Menu{padding:0 9px}
+#bayHelp14 #bayHelp14Pin[aria-pressed=true]{background:#e5eff8;color:#164e7a}
+#bayHelp14 #bayHelp14Menu{display:none}
+#bayHelp14 #bayHelp14Updates:not(:empty){
+  display:grid;max-height:min(18dvh,118px);overflow:auto;background:#fff7e9;padding:5px 14px;border-bottom:1px solid #f3e2c5
+}
+#bayHelp14Updates .bh-update{
+  display:flex;justify-content:flex-start;text-align:left;font-size:13px;color:#84511c;padding:6px 9px;gap:10px
+}
+#bayHelp14Updates .bh-update:hover:enabled{background:#f7ead1;color:#683f17}
+#bayHelp14Updates .bh-warning{color:#84511c;padding:6px 9px;font-size:13px}
+#bayHelp14Updates .bh-update strong{margin-left:auto;white-space:nowrap}
+#bayHelp14Updates .bh-update span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#bayHelp14 .bh-body{display:grid;grid-row:3;grid-template-columns:clamp(200px,17vw,226px) minmax(0,1fr);min-height:0;align-items:stretch}
+#bayHelp14Side{display:flex;flex-direction:column;min-height:0;padding:20px 0 12px;background:#f3f7fb;border-right:1px solid var(--bh-line)}
+#bayHelp14 .bh-search{display:flex;margin:0 14px;gap:8px;align-items:center;border:1px solid #d8e4f0;background:white;border-radius:9px;padding:0 10px;color:#587792}
+#bayHelp14 .bh-search:focus-within{outline:2px solid #5487b2;outline-offset:1px}
+#bayHelp14 .bh-search svg{width:16px;height:16px}
+#bayHelp14 #bayHelp14Search{flex:1;height:36px;width:100%;outline:none;box-shadow:none;color:#213f59}
+#bayHelp14Search::placeholder{color:#60788e;font-size:13px}
+#bayHelp14 .bh-hint{font-weight:600;font-size:12px;color:#586e83;margin:19px 23px 9px;letter-spacing:.06em}
+#bayHelp14 #bayHelp14Nav{overflow:auto;min-height:0;overscroll-behavior:contain;padding:3px 8px 6px 12px;scroll-padding:3px;scrollbar-gutter:stable}
+#bayHelp14Nav .bh-hint{margin:13px 4px 8px;padding:13px 7px 0;border-top:1px solid #dce6ef}
+#bayHelp14Nav .bh-section,#bayHelp14Nav .bh-match{
+  justify-content:flex-start;padding:9px 11px;font-size:14px;width:100%;line-height:1.6;color:#38556e;margin-bottom:3px
+}
+#bayHelp14Nav .bh-section span{min-width:0}
+#bayHelp14Nav .bh-section svg{color:#527894}
+#bayHelp14Nav .bh-section small{margin-left:auto;font-size:12px;white-space:nowrap;color:#8a5824}
+#bayHelp14Nav .bh-match{display:grid;gap:4px;grid-template-columns:minmax(0,1fr);line-height:1.55}
+#bayHelp14Nav .bh-match span{font-weight:600}
+#bayHelp14Nav .bh-match small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-weight:400;font-size:12px;color:var(--bh-muted)}
+#bayHelp14Nav .bh-code{font:13px/1.6 Consolas,monospace}
+#bayHelp14Nav mark{color:#573d0b;background:#ffedaf;border-radius:3px}
+#bayHelp14Nav [aria-current]{background:#dceaf6;color:#164e7a;font-weight:600}
+#bayHelp14Nav [aria-current] svg{color:inherit}
+#bayHelp14Page{min-width:0;min-height:0;overflow:auto;padding:29px var(--bh-pad) 44px;overscroll-behavior:contain;scrollbar-gutter:stable}
+#bayHelp14Title{font-size:23px;font-weight:650;color:#193950;line-height:1.5;text-wrap:balance}
+#bayHelp14Page .bh-summary{color:#4e6b84;margin:8px 0 16px}
+#bayHelp14Page h4{font-size:15px;font-weight:600;color:#1c425f;margin:23px 0 11px}
+#bayHelp14Page li code{font:13px Consolas,monospace;color:#235b83}
+#bayHelp14Page ol{counter-reset:bh-items;list-style:none}
+#bayHelp14Page ol li{counter-increment:bh-items;position:relative;padding-left:34px;margin:14px 0}
+#bayHelp14Page ol li:before{
+  content:counter(bh-items);position:absolute;left:0;top:1px;width:23px;height:23px;border-radius:50%;
+  font:600 13px/23px "Segoe UI",sans-serif;text-align:center;background:#e6f1fa;color:#225e88
+}
+#bayHelp14Page ul{list-style:disc;padding:11px 18px 11px 32px;color:#385865;background:#f0f8f7;border-radius:10px}
+#bayHelp14Page ul li{margin:3px 0}
+#bayHelp14Page ul li::marker{color:#38867b}
+#bayHelp14Page :is(.bh-tools,.bh-actions,.bh-meta){display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:flex-start}
+#bayHelp14Page .bh-action,#bayHelp14Page .bh-tool{border:1px solid #d3e3ef;background:#f9fcfe;color:var(--bh-blue);max-width:100%;padding:6px 11px}
+#bayHelp14Page .bh-action:hover:enabled,#bayHelp14Page .bh-tool:hover:enabled{background:#e7f1fa;border-color:#bdd4e8}
+#bayHelp14Page .bh-tool{font:13px/1.5 Consolas,monospace}
+#bayHelp14Page .bh-go{background:var(--bh-blue);color:white;padding:7px 14px;font-size:13px;font-weight:500}
+#bayHelp14Page .bh-go:hover:enabled{background:#204d73;color:white}
+#bayHelp14Page .bh-go svg{width:16px}
+#bayHelp14Page .bh-action{font-size:13px}
+#bayHelp14Page .bh-action+.bh-action{margin-left:8px}
+#bayHelp14Page .bh-back{margin:0 0 18px;color:var(--bh-blue);padding:4px 8px}
+#bayHelp14Page .bh-meta{font-size:13px;color:var(--bh-muted);margin-bottom:12px}
+#bayHelp14Page .bh-state{padding:3px 9px;margin-right:4px;color:#92541f;background:#fff2df;border-radius:6px}
+#bayHelp14Page[data-state=enabled] .bh-state{background:#e6f5ef;color:#286754}
+#bayHelp14Page #bayHelp14History{border:1px solid #d3e3ef;border-radius:7px;color:#25577b;padding:5px 6px;max-width:100%}
+#bayHelp14Page .bh-changes{background:#f3f7fb;padding:13px 16px;border-radius:10px;color:#365874;margin-bottom:15px}
+#bayHelp14Page .bh-changes p{white-space:pre-line;margin-top:4px}
+#bayHelp14Page #bayHelp14Seen{margin-top:9px;background:white}
+#bayHelp14Page .bh-note,#bayHelp14Page #bayHelp14Hint:not(:empty){margin:10px 0;color:#905626;font-size:13px}
+#bayHelp14Status{color:#267265;font-size:12px}
+#bayHelp14Page #bayHelp14Manual{width:100%;margin:8px 0;border:1px solid #c4d9e9;border-radius:8px;padding:12px;height:110px;resize:vertical}
+#bayHelp14Page dl{display:grid;grid-template-columns:minmax(70px,1fr) 2fr;border-top:1px solid var(--bh-line)}
+#bayHelp14Page dt,#bayHelp14Page dd{border-bottom:1px solid var(--bh-line);margin:0;padding:7px 8px}
+#bayHelp14Page dt{font:13px/1.6 Consolas,monospace;color:#245a80}
+#bayHelp14Page dd{font-size:13px;color:var(--bh-muted)}
+#bayHelp14Page pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.65 Consolas,monospace;padding:14px 16px;background:#f3f7fb;color:#204b6a;border:1px solid var(--bh-line);border-radius:10px}
+#bayHelp14Page details{margin:22px 0;color:var(--bh-blue)}
+#bayHelp14Page summary{padding:5px 0;cursor:pointer}
+#bayHelp14 .bh-empty{color:var(--bh-muted);font-size:14px;padding:8px 7px 15px}
+
+/* Pin only the reading area below the window controls. Keep the business
+   pages as the original scroll containers and leave other modal dialogs modal. */
+body:has(>#bayHelp14.bh-pinned){--bh-width:clamp(316px,29vw,426px)}
+#bayHelp14.bh-pinned{
+  z-index:4;top:64px;width:var(--bh-width);height:auto;border-radius:0;border-left:1px solid #d8e4ef;box-shadow:-4px 0 16px #153a5708
+}
+:root:not(.integrated) #shell~#bayHelp14.bh-pinned{top:75px}
+:root:not(.integrated) #baseDesk~#bayHelp14.bh-pinned{top:72px}
+body:has(>#bayHelp14.bh-pinned) :is(#shell main>.page,#hubView){margin-right:var(--bh-width)}
+body:has(>#bayHelp14.bh-pinned) #baseDesk{padding-right:var(--bh-width)}
+body:has(>#bayHelp14.bh-pinned) #baseDesk>header{margin-right:calc(0px - var(--bh-width))}
+body:has(>#bayHelp14.bh-pinned) dialog:modal{
+  right:var(--bh-width);max-width:calc(100vw - var(--bh-width) - 24px)
+}
+body:has(>#bayHelp14.bh-pinned) dialog:modal::backdrop{
+  background:linear-gradient(to left,#142c4608 var(--bh-width),#142c464c var(--bh-width))
+}
+body:has(>#bayHelp14.bh-pinned) #hubView #team{grid-template-columns:clamp(185px,14vw,242px) clamp(272px,21vw,365px) minmax(0,1fr);--tm-g:18px}
+body:has(>#bayHelp14.bh-pinned) #hubView .ex-root{grid-template-columns:clamp(242px,20vw,320px) minmax(0,1fr);--ex-pad:22px}
+@media(max-width:1320px){
+  body:has(>#bayHelp14.bh-pinned) #shell .columns{grid-template-columns:minmax(0,1fr)}
+  body:has(>#bayHelp14.bh-pinned) #hubView #team{grid-template-columns:minmax(272px,35%) minmax(0,1fr)}
+  body:has(>#bayHelp14.bh-pinned) #team :is(.tm-side,.tm-list-title h1){display:none}
+  body:has(>#bayHelp14.bh-pinned) #team .tm-fold{display:inline-flex;font-size:17px;gap:4px;padding:4px 0;font-weight:600}
+}
+#bayHelp14 .bh-compact .bh-top{padding:10px 12px;gap:6px;justify-content:space-between}
+#bayHelp14 .bh-compact :is(.bh-book,#bayHelp14Version,#bayHelp14Side),#bayHelp14 .bh-compact.bh-browse #bayHelp14Page{display:none}
+#bayHelp14 .bh-compact #bayHelp14Heading{font-size:16px;margin-right:auto}
+#bayHelp14 .bh-compact #bayHelp14Menu{display:inline-flex;padding:0 6px}
+#bayHelp14 .bh-compact .bh-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#bayHelp14 .bh-compact.bh-browse #bayHelp14Side{display:flex}
+#bayHelp14 .bh-compact #bayHelp14Page{padding:20px 17px 32px 21px}
+#bayHelp14 .bh-compact #bayHelp14Title{font-size:20px}
+#bayHelp14 .bh-compact #bayHelp14Page ol li{padding-left:30px}
+#bayHelp14 .bh-compact #bayHelp14Page .bh-back{margin-bottom:10px}
+@media(max-width:680px){
+  #bayHelp14{width:calc(100% - 14px);border-radius:14px 0 0 14px}
+}
+@media(prefers-reduced-motion:no-preference){
+  dialog#bayHelp14[open]{animation:bh-slide .16s cubic-bezier(.17,.73,.19,1)}
+  @keyframes bh-slide{from{opacity:.5;transform:translateX(18px)}}
+}
+@media(max-width:500px){
+  #shell header:has(#bayHelp14Open){flex-wrap:wrap;row-gap:6px}
+  #shell header:has(#bayHelp14Open) .find{order:2;flex-basis:100%}
+  #baseDesk header:has(#bayHelp14Open){gap:4px;padding-inline:10px}
+  #baseDesk header:has(#bayHelp14Open) .brand{font-size:16px;gap:4px}
+  #baseDesk header:has(#bayHelp14Open) #baseExit{gap:0;font-size:0;margin-right:0}
+}
+@media(min-width:761px) and (max-width:835px){
+  .integrated #shell header:has(#bayHelp14Open) .spacer{min-width:6px}
+  .integrated #shell header:has(#bayHelp14Open) .find{min-width:66px}
+}
+@media(max-width:750px){
+  #hubBar:has(#bayHelp14Open){padding-left:5px;gap:2px}
+  #hubBar:has(#bayHelp14Open) .hub-space{min-width:0}
+}
+@media(max-width:455px){
+  .integrated #hubBar:has(#bayHelp14Open) nav button{padding-inline:3px}
+  .integrated #hubBar:has(#bayHelp14Open) #hubMember{min-width:0;max-width:74px}
+  .integrated #shell header:has(#bayHelp14Open) .spacer{min-width:0}
+  .integrated :is(#hubBar,#shell header,#baseDesk header):has(#bayHelp14Open) .window-actions button{width:28px}
+}
+@media(max-width:375px){
+  .integrated :is(#hubBar,#shell header,#baseDesk header):has(#bayHelp14Open) :is(#noticeOpen,#bayHelp14Open){width:28px}
+  .integrated #baseDesk header:has(#bayHelp14Open) .brand svg{display:none}
+  .integrated #baseDesk header:has(#bayHelp14Open) :is(#transitOpen,#baseExit){padding-inline:2px}
+}
+@media(prefers-reduced-motion:no-preference){#bayHelp14 button,#bayHelp14Open{transition:background-color .14s}}

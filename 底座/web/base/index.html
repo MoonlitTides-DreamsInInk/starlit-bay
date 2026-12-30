@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>幻星湾 · 工作台</title>
+<script defer src="/base/window.js"></script>
+<script defer src="/desktop/help14.js"></script>
+  <link rel="preload" as="image" href="/lake.png">
+  <link rel="stylesheet" href="/base/base.css">
+  <link rel="stylesheet" href="/desktop/modules.css"><script defer src="/desktop/modules.js"></script>
+  <link rel="stylesheet" href="/desktop/accounts18.css"><script defer src="/desktop/accounts18.js"></script>
+  <link rel="stylesheet" href="/desktop/inbox.css"><script defer src="/desktop/inbox.js"></script><script defer src="/desktop/notices.js"></script><script defer src="/base/base.js"></script>
+  <link rel="stylesheet" href="/base/transit.css">
+  <script defer src="/base/transit.js"></script>
+<link rel="stylesheet" href="/base/window.css">
+<link rel="stylesheet" href="/desktop/notices.css">
+<link rel="stylesheet" href="/desktop/help14.css">
+</head>
+<body>
+  <div id="baseDesk">
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true">
+          <path d="M22 3L5 27C13 24 18 24 22 25Z" fill="#366c96"/>
+          <path d="M25 11V25C32 26 35 25 39 23Z" fill="#d9984e"/>
+          <path d="M3 31C18 24 25 34 41 27L33 36H11Z" fill="#598cae"/>
+          <path d="M8 40C16 37 29 42 36 38" stroke="#94b9ce" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>
+        幻星湾
+      </div>
+      <div class="scope"><b id="baseEdition">本机</b> <span>·</span> 采集关闭</div>
+      <span id="noticeHost"></span><button id="transitOpen" type="button" class="quiet" title="暂存区" aria-label="暂存区" aria-controls="transitDialog" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.7 5.4A2 2 0 0 1 6.59 4h10.82a2 2 0 0 1 1.9 1.4L22 14v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4z M2 14h6l2 2h4l2-2h6 M8.5 9h7"/></svg>
+      <span>暂存区</span>
+    </button>
+      <button type="button" id="baseExit" aria-haspopup="dialog" title="退出并停服">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6 M8 12h13m-5-5 5 5-5 5"/></svg>
+        退出
+      </button>
+    </header>
+    <main>
+      <section class="lake" aria-label="工作台状态">
+        <div class="copy" aria-live="polite">
+          <div class="eyebrow"><i></i><span id="baseHealth">正在连接本机底座</span></div>
+          <h1 id="baseTitle">我的工作台</h1>
+          <p id="baseHint">正在核对本次可用的模块…</p>
+          <div class="lake-actions">
+            <button type="button" id="desktopModules" hidden aria-haspopup="dialog" aria-controls="desktopModulePanel" aria-expanded="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              模块管理
+            </button>
+            <button type="button" id="bayManualOpen" aria-haspopup="dialog" aria-controls="bayHelp14" aria-expanded="false" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 3 2 4v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-6-1-10 2v15"/></svg>
+              使用手册
+            </button>
+          </div>
+        </div>
+      </section>
+      <section aria-labelledby="modulesHeading">
+        <div class="heading">
+          <h2 id="modulesHeading">我的模块</h2>
+          <label id="baseProfile" hidden><span>合成成员</span><select id="baseMember" aria-label="切换合成成员"></select></label>
+          <button id="baseRefresh" type="button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10A8 8 0 1 0 19 17M20 4v6h-6"/></svg>
+            刷新
+          </button>
+        </div>
+        <ul class="modules">
+          <li id="baseArchive" data-module="archive-room" data-state="checking">
+            <span class="symbol">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 3 2 4v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-6-1-10 2v15"/></svg>
+            </span>
+            <div class="description"><h3>档案室</h3><p>整理个人记忆，查找原话和资料</p></div>
+            <span id="baseStatus" class="badge">核对中</span>
+            <button class="primary" id="baseEnable" type="button" hidden>启用档案室</button>
+            <button class="primary" id="baseRestart" type="button" hidden>重启档案室</button>
+          </li>
+          <li data-module="exchange">
+            <span class="symbol">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12c0 4-4 7-9 7l-6 2 1-4c-2-1-3-3-3-6a9 8 0 0 1 18 0z M7 10h9 M7 14h5"/></svg>
+            </span>
+            <div class="description"><h3>交流</h3><p>收发私信、群聊和项目消息</p></div><span class="badge">核对中</span>
+          </li>
+          <li data-module="collaboration">
+            <span class="symbol">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-2 2 M14 11a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l2-2"/></svg>
+            </span>
+            <div class="description"><h3>协作</h3><p>分派任务，跟进项目和验收交付</p></div><span class="badge">核对中</span>
+          </li>
+        </ul>
+        <p id="baseQueue" hidden></p>
+        <p id="baseNotice" role="status"></p>
+      </section>
+    </main>
+    <footer>幻星湾 <span>·</span> <span id="baseVersion">1.2.0</span></footer>
+  </div>
+  <dialog id="baseConfirm" aria-labelledby="exitTitle">
+    <h2 id="exitTitle">退出并停服？</h2>
+    <p>将关闭本工作台的所有窗口，已保存的资料会保留。请先保存其他窗口里的编辑。</p>
+    <div>
+      <button id="baseExitCancel" type="button" autofocus>取消</button>
+      <button class="primary" id="baseExitConfirm" type="button">退出并停服</button>
+    </div>
+  </dialog>
+</body>
+</html>

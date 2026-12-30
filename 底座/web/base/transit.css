@@ -1,0 +1,177 @@
+/* Keep the room and the standalone base independent. Only the modal shares these rules. */
+#transitOpen svg, #transitDialog svg:not(.tr-art) {
+  width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round;flex:none;
+}
+#transitOpen {white-space:nowrap;flex:none;position:relative}
+#transitOpen[data-unread]::after {content:"";position:absolute;right:4px;top:2px;width:7px;height:7px;background:#d97932;border-radius:50%;box-shadow:0 0 0 2px white}
+#shell header .find {min-width:0}
+#baseDesk #transitOpen {margin-right:-12px}
+body:has(#transitDialog[open]) {overflow:hidden}
+#transitDialog {
+  --tr-line:#e1eaf1;--tr-blue:#285d87;--tr-ink:#1e3247;--tr-sub:#526b82;
+  --tr-pad:clamp(16px,3.2vw,30px);
+  color:var(--tr-ink);background:white;overflow:hidden;
+  width:min(768px,calc(100% - 36px));height:min(642px,calc(100dvh - 60px));
+  max-width:none;max-height:none;border:0;padding:0;margin:auto;border-radius:18px;
+  box-shadow:0 17px 62px #0e294d38;isolation:isolate;
+}
+#transitDialog[open] {display:flex;flex-direction:column}
+#transitDialog::backdrop {background:#102b455c}
+#transitDialog div {display:block;align-items:initial;justify-content:initial;gap:0;min-width:0}
+#transitDialog :is(p,h2,h3,form) {margin:0}
+#transitDialog p {color:var(--tr-sub);overflow-wrap:anywhere;font-size:14px}
+#transitDialog h2 {font-size:20px;letter-spacing:.035em}
+#transitDialog h3 {font-size:17px;letter-spacing:.02em;overflow-wrap:anywhere}
+#transitDialog small {color:var(--tr-sub);font-size:13px}
+#transitDialog :is(button,input,select,textarea) {
+  font:inherit;font-size:14px;color:inherit;
+}
+#transitDialog button {
+  background:none;border:none;display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;gap:7px;flex:none;border-radius:9px;min-height:38px;
+  color:var(--tr-blue);padding:8px 12px;font-weight:500;white-space:nowrap;
+}
+#transitDialog button:disabled {cursor:default;opacity:.5}
+#transitDialog button:enabled:hover {background:#eaf2f9}
+#transitDialog :is(button,input,select,textarea,[tabindex]):focus-visible {outline:3px solid #669cc8;outline-offset:2px}
+#transitDialog button.tr-go {background:var(--tr-blue);color:white;box-shadow:0 2px 5px #224c711f;padding:8px 15px}
+#transitDialog button.tr-go:enabled:hover {background:#194b73}
+#transitDialog button.tr-go.tr-warn {background:#a24231}
+#transitDialog button.tr-go.tr-warn:enabled:hover {background:#883127}
+#transitDialog button.tr-soft {background:#eff5fa}
+#transitDialog button.tr-soft:enabled:hover {background:#e0ecf5}
+#transitDialog .tr-head, #transitDialog #transitFoot {
+  display:flex;align-items:center;gap:10px;flex:none;padding:14px var(--tr-pad);
+  border-bottom:1px solid var(--tr-line);
+}
+#transitDialog .tr-head > svg {width:25px;height:25px;color:var(--tr-blue)}
+#transitDialog .tr-head button,#transitDialog #transitRefresh {padding:8px;width:38px;color:var(--tr-sub)}
+#transitDialog #transitClose {margin-right:-8px}
+#transitDialog #transitBack {margin-left:-10px}
+#transitDialog #transitAccount {margin-left:auto;color:var(--tr-sub);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#transitDialog .tr-start {margin:auto;color:var(--tr-sub)}
+#transitDialog #transitStatus,#transitDialog #transitWarning {
+  background:#edf7f4;color:#216451;font-size:14px;padding:8px var(--tr-pad);
+  max-height:16vh;overflow:auto;flex:none;
+}
+#transitDialog #transitStatus[data-error=true],#transitDialog #transitWarning {color:#87461e;background:#fff4e3}
+#transitDialog #transitBody {display:flex;flex-flow:column;min-height:0;flex:1;overflow:auto;overscroll-behavior:contain}
+#transitDialog .tr-tools, #transitDialog .tr-filters {
+  margin:0 var(--tr-pad);display:flex;align-items:center;gap:10px;flex:none;
+}
+#transitDialog .tr-tools {padding:20px 0 12px}
+#transitDialog #transitUsage {margin-right:auto;font-variant-numeric:tabular-nums}
+#transitDialog .tr-filters {justify-content:space-between;border-bottom:1px solid var(--tr-line)}
+#transitDialog #transitTabs {display:flex;align-items:center;gap:16px}
+#transitDialog #transitTabs button {color:var(--tr-sub);height:50px;padding:0 4px;border-radius:0;border-bottom:3px solid transparent}
+#transitDialog #transitTabs button:enabled:hover {color:var(--tr-blue);background:none}
+#transitDialog #transitTabs button[aria-pressed=true] {color:var(--tr-blue);border-bottom-color:var(--tr-blue);font-weight:600}
+#transitDialog #transitTabs button span {font-weight:500;font-size:12px;color:inherit;border-radius:10px;background:#eff4f8;min-width:21px;padding:0 5px}
+#transitDialog #transitTabs button[aria-pressed=true] span {background:#dcecf9}
+#transitDialog #transitFilter {padding:4px 8px;width:auto;font-size:13px;color:var(--tr-sub)}
+#transitDialog #transitList {flex:1;overflow:auto;min-height:108px;padding:4px calc(var(--tr-pad) - 10px) 10px;overscroll-behavior:contain}
+#transitDialog .tr-empty {min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;gap:6px}
+#transitDialog .tr-empty .tr-art {width:112px;height:78px;fill:none;stroke:none;margin-bottom:8px}
+#transitDialog .tr-empty p {text-wrap:balance}
+#transitDialog .tr-row {width:100%;text-align:left;gap:13px;padding:14px 10px;position:relative;min-height:78px;color:var(--tr-ink);font-weight:400}
+#transitDialog .tr-row+.tr-row::before {content:"";position:absolute;top:0;height:1px;left:10px;right:10px;background:var(--tr-line)}
+#transitDialog .tr-row:focus-visible {outline-offset:-3px}
+#transitDialog .tr-row > svg {height:17px;width:17px;color:#748da4}
+#transitDialog .tr-type {flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#e7f1fa;color:#315e85}
+#transitDialog [data-kind=message] .tr-type {color:#26695c;background:#e5f4ef}
+#transitDialog [data-kind=context] .tr-type {color:#735695;background:#f2ebfa}
+#transitDialog [data-kind=file] .tr-type {color:#95601d;background:#fbefd9}
+#transitDialog .tr-record {flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+#transitDialog .tr-record :is(strong,small) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#transitDialog .tr-record strong {font-size:15px}
+#transitDialog .tr-record strong svg {height:15px;width:15px;color:#ac6921;vertical-align:-2px;margin-right:5px}
+#transitDialog .tr-meta {display:grid;text-align:right;gap:3px;font-size:13px;color:var(--tr-sub)}
+#transitDialog [data-state=pending] .tr-meta span {color:#26695c;font-weight:600}
+#transitDialog [data-state=held] .tr-meta span {color:#99492a;font-weight:600}
+#transitDialog #transitFoot {border:0;border-top:1px solid var(--tr-line);justify-content:flex-end;flex-wrap:wrap;gap:10px}
+#transitDialog #transitFoot:empty {display:none}
+#transitDialog #transitHint {font-size:13px;color:var(--tr-sub);display:inline-flex;align-items:center;gap:8px;margin-right:auto}
+#transitDialog #transitHint::before {content:"";width:8px;height:8px;border-radius:50%;background:#cb9043}
+#transitDialog #transitHint[data-online=true]::before {background:#42947f}
+#transitDialog #transitSweep {margin-right:-10px}
+#transitDialog .tr-remove {margin-right:auto;color:#a24231;padding-left:4px}
+#transitDialog .tr-content {padding:22px var(--tr-pad);margin:0;min-width:0;display:flex;flex-direction:column;gap:13px;flex:1}
+#transitDialog .tr-line {display:flex;align-items:center;gap:10px}
+#transitDialog #transitSubject {font-size:22px;line-height:1.4}
+#transitDialog #transitDates {font-size:13px}
+#transitDialog #transitPreview {
+  white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.84;
+  border-top:1px solid var(--tr-line);padding:18px 0;user-select:text;
+}
+#transitDialog .tr-columns {display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#transitDialog label {display:grid;gap:6px;font-weight:600;font-size:14px;min-width:0}
+#transitDialog :is(input,select,textarea) {
+  border:1px solid #c9d8e6;border-radius:8px;display:block;padding:8px 11px;
+  font-weight:400;width:100%;min-width:0;background:white;color:var(--tr-ink);
+}
+#transitDialog :is(select,input[type=file]) {cursor:pointer}
+#transitDialog select:disabled {color:var(--tr-sub);background:#f5f8fb;cursor:default}
+#transitDialog #transitWriting {flex:1;grid-template-rows:auto 1fr}
+#transitDialog textarea {resize:vertical;min-height:96px;max-height:300px}
+#transitDialog #transitFlag {display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:400;align-self:flex-start}
+#transitDialog input[type=checkbox] {width:17px;height:17px;margin:0;accent-color:var(--tr-blue);cursor:pointer}
+#transitDialog #transitNote,#transitDialog #transitPolicy {
+  overflow-wrap:anywhere;padding:10px 14px;color:#415f79;background:#edf5fa;border-radius:9px;font-size:14px;
+}
+#transitDialog #transitQuestion {
+  position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:12px;padding:clamp(18px,5vw,36px);text-align:center;
+  background:#f7fafd;overflow:auto;
+}
+#transitDialog #transitQuestion h3 {font-size:20px}
+#transitDialog #transitQuestion strong {font-size:15px;overflow-wrap:anywhere;max-width:100%}
+#transitDialog #transitQuestion strong:empty {display:none}
+#transitDialog #transitQuestion p {text-wrap:balance;max-width:27em}
+#transitDialog #transitQuestion > div {display:flex;gap:16px;margin-top:10px}
+@media(max-width:1060px) {
+  #shell #transitOpen span {display:none}
+}
+@media(max-width:700px) {
+  #baseDesk #transitOpen {margin-right:0}
+  #baseDesk #transitOpen span {display:none}
+}
+@media(max-width:620px) {
+  #baseDesk #transitOpen {margin-left:auto}
+  #baseDesk #baseExit {margin-left:0}
+  #transitDialog {width:calc(100% - 16px);height:calc(100dvh - 28px);border-radius:14px}
+  #transitDialog .tr-head,#transitDialog #transitFoot {padding-top:10px;padding-bottom:10px}
+  #transitDialog .tr-tools {padding:12px 0 5px;gap:4px}
+  #transitDialog .tr-head {gap:7px}
+  #transitDialog h2 {font-size:18px;flex:none}
+  #transitDialog #transitUsage {font-size:13px}
+  #transitDialog #transitTabs {gap:5px}
+  #transitDialog #transitTabs button {gap:4px;font-size:13px;padding:0 2px}
+  #transitDialog .tr-row {gap:9px}
+  #transitDialog .tr-row > svg,#transitDialog .tr-meta small {display:none}
+  #transitDialog .tr-content {padding-top:16px;gap:12px}
+  #transitDialog .tr-columns {gap:8px}
+}
+@media(max-width:485px) {
+  #transitDialog #transitFoot {gap:5px}
+  #transitDialog button,#transitDialog button.tr-go {padding:7px 9px;font-size:13px}
+  #transitDialog #transitTabs button span {display:none}
+  #transitDialog #transitFilter {width:96px;padding:4px}
+  #transitDialog #transitSweep svg {width:17px}
+  #transitDialog .tr-filters {gap:4px}
+  #shell header {gap:3px;padding-left:7px;padding-right:7px}
+  #shell header .quiet {padding:0 8px}
+}
+@media(max-height:540px) {
+  #transitDialog {height:calc(100dvh - 16px)}
+  #transitDialog .tr-head,#transitDialog #transitFoot {padding-top:5px;padding-bottom:5px}
+  #transitDialog .tr-tools {padding-top:8px;padding-bottom:4px}
+  #transitDialog #transitTabs button {height:42px}
+  #transitDialog .tr-empty .tr-art {display:none}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #transitDialog button,#transitOpen {transition:background-color .14s,color .14s}
+}
+@media(prefers-reduced-motion:reduce) {
+  #transitDialog,#transitDialog *,#transitOpen {animation:none!important;transition:none!important}
+}

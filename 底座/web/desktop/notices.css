@@ -1,0 +1,149 @@
+/* The header host is inserted by each shell. Keep the lake, navigation and native window controls intact. */
+#noticeHost:has(>#noticeOpen) {display:inline-flex;flex:none;align-items:center}
+#noticeOpen {
+  display:grid;place-items:center;position:relative;padding:0;
+  height:34px;width:34px;flex:none;
+  color:#435e77;background:none;border:0;border-radius:9px;
+}
+#noticeOpen svg,#noticeToast svg {width:20px;height:20px}
+#noticeOpen:hover,#noticeOpen[aria-expanded=true] {background:#e6f0f8;color:#164e7a}
+#noticeOpen[data-pending]::after {
+  content:'';position:absolute;top:4px;right:5px;
+  width:7px;height:7px;border-radius:50%;background:#d87830;box-shadow:0 0 0 2px white;
+}
+#noticeToast:not([hidden]) {
+  display:flex;align-items:center;gap:9px;position:fixed;z-index:15;
+  top:76px;right:clamp(12px,3vw,40px);max-width:calc(100vw - 24px);
+  border:0;border-radius:11px;background:#193e5a;color:white;
+  box-shadow:0 7px 28px #16314c30;padding:12px 17px;font-size:14px;line-height:1.5;
+}
+#noticeToast svg {color:#b9e3f1;flex:none}
+body:has(dialog[open]) #noticeToast,#noticeToast[hidden],#noticeDialog [hidden] {display:none!important}
+#noticeDialog {
+  --nt-blue:#245b82;--nt-rule:#e0eaf2;--nt-soft:#536d83;--nt-pad:24px;
+  margin:auto;padding:0;width:624px;max-width:calc(100% - 28px);
+  max-height:calc(100dvh - 32px);border:none;border-radius:18px;
+  color:#1b354f;background:white;box-shadow:0 22px 74px #0d294136;
+  font:14px/1.55 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  font-variant-numeric:tabular-nums;overflow:hidden;overflow-wrap:anywhere;
+}
+#noticeDialog::backdrop {background:#132c4654}
+#noticeDialog[open] {display:flex;flex-direction:column}
+#noticeDialog :is(h2,p,form) {margin:0}
+#noticeDialog small {color:var(--nt-soft);font-size:13px}
+#noticeDialog :is(b,h2,summary) {font-weight:600}
+#noticeDialog button {
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;
+  font-size:14px;font-weight:500;line-height:1.5;white-space:nowrap;
+  background:none;padding:6px 10px;min-height:34px;color:var(--nt-blue);border:0;border-radius:8px;
+}
+#noticeDialog button:not(:disabled):hover {background:#e8f1f8;color:#174d74}
+#noticeDialog button:disabled {cursor:default;opacity:.52}
+#noticeDialog :is(button,input,summary):focus-visible,#noticeOpen:focus-visible {outline:2px solid #4381b2;outline-offset:2px}
+#noticeDialog svg {height:18px;width:18px;flex:none}
+#noticeDialog :is(.nt-top,.nt-foot,.nt-brief,.nt-row,.nt-options,.nt-question>div),#noticeDialog #noticeTimes {
+  display:flex;align-items:center;gap:8px;justify-content:flex-start;
+}
+#noticeDialog .nt-top {padding:13px 14px 13px var(--nt-pad);border-bottom:1px solid var(--nt-rule);flex:none}
+#noticeTitle {font-size:19px;letter-spacing:.025em}
+#noticeState {margin-left:4px}
+#noticeDialog #noticeRefresh {margin-left:auto}
+#noticeDialog #noticeClose {width:34px;color:#50687d;padding:0}
+#noticeClose svg {width:21px;height:21px}
+#noticeDialog #noticeError {color:#934023;background:#fff2e9;padding:8px var(--nt-pad)}
+#noticeDialog .nt-content {
+  display:block;min-height:0;overflow:auto;overscroll-behavior:contain;
+  padding:0 var(--nt-pad);
+}
+#noticeDialog .nt-brief {
+  background:linear-gradient(104deg,#edf5fd,#eef8f7);margin:18px 0 8px;
+  padding:14px 16px;border-radius:11px;justify-content:space-between;
+}
+#noticeDialog .nt-brief div {display:block}
+#noticeHeadline {font-size:16px;color:#214d6c}
+#noticeDialog .nt-brief p {font-size:13px;color:#48667c;margin-top:3px}
+#noticeDialog .nt-list {display:block}
+#noticeDialog .nt-row {gap:11px;padding:9px 0;min-height:56px}
+#noticeDialog .nt-row+.nt-row {border-top:1px solid #edf2f6}
+#noticeDialog .nt-row i {display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:#e7f1fa;color:#2d6691}
+#noticeDialog .nt-row:is([data-mid=exchange],[data-mid=transit]) i {color:#246f68;background:#e2f3ee}
+#noticeDialog .nt-row b {min-width:54px;font-size:15px}
+#noticeDialog .nt-row span {font-size:13px;color:var(--nt-soft);margin-right:auto}
+#noticeDialog .nt-row[data-pending] span {font-weight:600;color:#216957}
+#noticeDialog .nt-row button {gap:2px;padding-inline:7px}
+#noticeDialog .nt-row button svg {width:14px;height:14px}
+#noticeDialog details {border-top:1px solid var(--nt-rule)}
+#noticeSettings {margin-top:8px}
+#noticeDialog summary {
+  cursor:pointer;display:flex;align-items:center;justify-content:space-between;
+  min-height:47px;font-size:15px;color:#244761;list-style:none;
+}
+#noticeDialog summary:hover {color:#12669e}
+#noticeDialog summary::after {
+  content:'';height:7px;width:7px;margin-right:10px;
+  border-right:1.7px solid currentColor;border-bottom:1.7px solid currentColor;transform:rotate(45deg);
+}
+#noticeDialog details[open] summary::after {transform:rotate(225deg)}
+#noticeDialog #noticeForm {padding-bottom:16px}
+#noticeDialog label {display:inline-flex;gap:7px;align-items:center;min-height:32px;cursor:pointer}
+#noticeDialog input[type=checkbox] {width:16px;height:16px;margin:0;accent-color:#275f88;cursor:pointer}
+#noticeDialog .nt-switch {margin-bottom:5px;font-weight:600;color:#265779}
+@media(forced-colors:none){
+  #noticeDialog #noticeEnabled {appearance:none;width:32px;height:19px;border-radius:12px;background:#879bac;padding:3px}
+  #noticeDialog #noticeEnabled:checked {background:#26648f}
+  #noticeEnabled::after {content:'';display:block;background:white;width:13px;height:13px;border-radius:50%}
+  #noticeEnabled:checked::after {margin-left:13px}
+}
+#noticeDialog .nt-choices {display:grid;grid-template-columns:70px minmax(0,1fr);gap:0;align-items:start;padding:3px 0}
+#noticeDialog .nt-choices b {line-height:32px;font-weight:500;color:var(--nt-soft)}
+#noticeDialog .nt-choices>div,#noticeDialog .nt-options {display:flex;justify-content:flex-start;flex-wrap:wrap;gap:0 18px}
+#noticeDialog .nt-options {margin-top:10px;padding-top:10px;border-top:1px dashed #d7e3ee;column-gap:26px}
+#noticeDialog #noticeTimes {flex-wrap:wrap;gap:5px 16px;padding-top:8px}
+#noticeTimes small {flex-basis:100%;margin-top:2px}
+#noticeTimes input {font:inherit;padding:4px 7px;border:1px solid #c2d4e4;background:white;border-radius:7px;max-width:116px;min-width:0}
+#noticeDialog .nt-diag {display:block;padding:0 0 13px}
+#noticeDialog .nt-diag p {color:var(--nt-soft);font-size:13px;margin-bottom:6px}
+#noticeDialog #noticeReset {margin-left:-10px;color:#934424}
+#noticeDialog #noticeReset:not(:disabled):hover {background:#fff2eb}
+#noticeDialog .nt-foot {min-height:53px;justify-content:flex-end;padding:9px var(--nt-pad);border-top:1px solid var(--nt-rule);background:#f8fbfd}
+#noticeStatus {margin-right:auto}
+#noticeDialog :is(#noticeSave,#noticeConfirm) {background:#285e88;color:white;padding-inline:16px}
+#noticeDialog :is(#noticeSave,#noticeConfirm):not(:disabled):hover {background:#204e74;color:white}
+#noticeDialog .nt-question {display:block;padding:16px var(--nt-pad);border-top:1px solid #e3d7c8;background:#fff8f0}
+#noticeDialog .nt-question div {margin-top:10px;justify-content:flex-end}
+#noticeDialog .nt-question #noticeConfirm {background:#994527}
+#noticeDialog .nt-foot[inert] {display:none}
+@media(max-width:520px){
+  #noticeDialog {--nt-pad:15px;max-width:calc(100% - 16px);max-height:calc(100dvh - 16px);border-radius:14px}
+  #noticeDialog .nt-top {gap:2px;padding:9px 8px 9px var(--nt-pad)}
+  #noticeDialog .nt-brief {padding:12px;margin-top:11px;flex-wrap:wrap;gap:2px}
+  #noticeDialog .nt-row {display:grid;grid-template-columns:32px 1fr auto auto;gap:0 6px}
+  #noticeDialog .nt-row i {grid-row:1/3;width:30px;height:30px}
+  #noticeDialog .nt-row span {grid-column:2;grid-row:2}
+  #noticeDialog [data-source] {grid-area:1/4/3/5}
+  #noticeDialog [data-clear] {grid-area:1/3/3/4}
+  #noticeDialog .nt-choices {grid-template-columns:58px minmax(0,1fr)}
+  #noticeDialog .nt-choices>div {column-gap:13px}
+  #noticeDialog .nt-foot {gap:4px;flex-wrap:wrap;padding:8px 12px}
+  #noticeDialog #noticeTimes {column-gap:10px}
+  #noticeTimes input {max-width:100px}
+  #noticeDialog .nt-options {column-gap:13px}
+}
+@media(max-height:470px){
+  #noticeDialog {max-height:calc(100dvh - 12px)}
+  #noticeDialog .nt-top,#noticeDialog .nt-foot {padding-block:5px;min-height:0}
+}
+@media(max-width:365px){
+  #hubBar:has(#noticeOpen) {gap:1px;padding-left:3px}
+  #hubBar:has(#noticeOpen) .hub-space {min-width:0}
+  #hubBar:has(#noticeOpen) #hubMember {max-width:76px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #noticeDialog[open],#noticeToast:not([hidden]) {animation:nt-in .15s ease-out}
+  #noticeDialog button,#noticeOpen {transition:background-color .14s,color .14s}
+  @keyframes nt-in {from{opacity:0;transform:translateY(4px)}}
+}
+@media(prefers-reduced-motion:reduce){
+  #noticeDialog[open],#noticeDialog button,#noticeOpen,#noticeToast {animation:none;transition:none}
+  #noticeDialog button:active,#noticeOpen:active,#noticeToast:active {transform:none}
+}

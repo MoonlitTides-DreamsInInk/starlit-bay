@@ -1,0 +1,39 @@
+#nativeOpen{flex:none;height:35px;margin:-6px 1px 11px;padding:0 10px;border:1px solid #c5dded;border-radius:9px;background:#eef6fd;color:#25587e;font-size:14px;font-weight:600}
+#nativeOpen svg{width:17px;height:17px}#nativeOpen svg:last-child{width:15px;height:15px;margin-left:auto}
+#nativeOpen:hover{background:#dfedfa}
+#nativePanel{width:min(806px,100%);max-height:calc(100dvh - 32px);overflow:hidden;font-size:14px}
+#nativePanel[open]{display:flex;flex-direction:column}
+#nativePanel header,#nativePanel footer,#nativePanel .n-tools,#nativePanel .n-state,#nativePanel .n-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#nativePanel header{padding:16px 24px;color:white;background:linear-gradient(90deg,#102e51fa,#153c64c7 45%,#09254252),url(/lake.png) center 58%/cover}
+#nativePanel header p{font-size:13px;opacity:.94;margin-top:3px}#nativePanel header h2{font-size:21px}
+#nativePanel header button{margin-left:auto;background:#1536589c;color:white;width:32px;height:32px;border-radius:50%;font-size:22px}
+#nativePanel .n-body{min-height:0;overflow:auto;padding:14px 24px 0}
+#nativePanel .n-state strong{font-size:16px;margin-right:auto}
+#nCount,#nativePanel small,#nNote,#nSub,#nFooter{font-size:13px;color:#526b82}
+#nNote{margin:0 0 13px}#nativePanel [data-error=true]{color:#974c2c}
+#nativePanel .n-tools button,#nativePanel footer button{height:36px}
+#nativePanel .n-split{display:grid;grid-template-columns:182px minmax(0,1fr);margin-top:17px;border-top:1px solid var(--rule);min-height:min(316px,44vh)}
+#nThreads{display:block;align-content:start;border-right:1px solid var(--rule);padding:14px 12px 14px 0;max-height:358px;overflow:auto}
+#nThreads button{display:block;width:100%;margin-bottom:6px;padding:10px 12px;border-radius:9px;text-align:left;white-space:normal}
+#nThreads small{display:block;margin-top:5px}#nThreads>small{display:block;margin:12px}
+#nThreads button:hover{background:var(--back)}#nThreads button[aria-pressed=true]{background:var(--wash);color:var(--blue)}
+#nativePanel section{padding:16px 0 14px 20px}
+#nativePanel h3{font-size:17px}#nativePanel .n-row{justify-content:space-between}
+#nativePanel [data-do=jump]{color:var(--blue);font-size:13px;height:29px}
+#nativePanel .n-state button{height:32px;color:var(--blue)}
+#nChat{padding:0;list-style:none;overflow:auto;height:clamp(162px,32vh,264px);margin-top:11px}
+#nChat li{padding:10px 6px 10px 0;font-size:14px;line-height:1.65}
+#nChat li[data-actor]{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:start;gap:8px}
+#nChat li+li{border-top:1px solid #eef3f8}
+#nChat li b{color:#2d638e}#nChat li[data-actor=xi] b{color:#247761}
+#nChat li small{font-size:11px;border-radius:5px;background:#f1f6fb;padding:2px 6px;line-height:19px}
+#nChat li.n-round{font-size:12px;color:#506d86;text-align:center;padding:5px}
+#nativePanel footer,#nativePanel .n-confirm{padding:12px 24px;border-top:1px solid var(--rule);min-height:56px}
+#nFooter{margin-right:auto}
+#nativePanel [data-do=cancel]{color:#965037}#nativePanel .n-confirm{background:#fcf7ee}
+#nativePanel .n-confirm p{margin-bottom:8px}#nativePanel .n-confirm button{margin-right:8px}
+@media(max-width:670px){
+ #nativePanel .n-split{grid-template-columns:1fr}#nThreads{display:flex;gap:6px;border-right:0;padding-bottom:3px}#nThreads button{min-width:156px;width:auto}
+ #nativePanel section{padding-left:0}#nativePanel .n-body{padding:10px 16px 0}#nativePanel .n-tools button{padding:0 9px}
+ #nChat li[data-actor]{grid-template-columns:40px minmax(0,1fr)}#nChat li small{display:none}}
+@media(max-height:640px){#nativeOpen{height:31px;margin-bottom:7px}#nativePanel header{padding:10px 20px}#nativePanel footer{padding:8px 16px}}

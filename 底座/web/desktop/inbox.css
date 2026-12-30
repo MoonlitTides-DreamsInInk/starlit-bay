@@ -1,0 +1,48 @@
+#inboxOpen,#inboxPanel{font:inherit;color:#223f5b}
+#inboxOpen{display:flex;flex:none;align-items:center;gap:9px;padding:0 12px;height:36px;margin:0 1px 6px;border:1px solid #d9e7f2;border-radius:9px;background:#fff;color:#245475;font-weight:600;text-align:left}
+#inboxOpen span:last-child{margin-left:auto;font-size:19px;font-weight:400}
+#inboxOpen:hover{background:#e8f3fa;border-color:#b0cfe4}
+#inboxOpen svg,#inboxPanel svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;width:17px;height:17px}
+#inboxPanel{position:fixed;inset:0;margin:auto;padding:0;border:1px solid #d6e5f1;border-radius:19px;background:white;width:min(630px,94vw);height:min(632px,90vh);max-height:92dvh;overflow:hidden;box-shadow:0 22px 75px #143c602e}
+#inboxPanel[open]{display:flex;flex-direction:column}
+#inboxPanel::backdrop{background:rgba(21,47,75,.34)}
+#inboxPanel button{border:0;cursor:pointer;color:inherit;background:none;box-shadow:none}
+#inboxPanel button:focus-visible,#inboxOpen:focus-visible{outline:2px solid #25668f;outline-offset:-2px}
+#inboxPanel .ib-head{display:flex;align-items:center;gap:9px;min-height:61px;padding:4px 22px}
+#ibTitle{margin:0;font-size:20px;letter-spacing:0}
+#ibUser{margin-right:auto;font-size:13px;color:#57738b}
+#inboxPanel .ib-head button{width:34px;height:34px;display:grid;place-items:center;padding:0;border-radius:9px;color:#345877}
+#inboxPanel .ib-head button:hover,#inboxPanel .ib-row:hover{background:#eff7fc}
+#inboxPanel #ibManual{display:flex;align-items:center;flex:none;gap:10px;min-height:43px;margin:0 22px 10px;padding:8px 15px;color:#24577e;background:#f5f9fd;border:1px solid #dce8f2;border-radius:10px;font-size:14px}
+#inboxPanel #ibManual:hover{background:#e7f1fa;border-color:#b8d5e9}
+#ibManual svg:last-child{margin-left:auto}
+#ibManual small{color:#59738a;font-size:13px}
+#ibManualUpdate{font-weight:500;font-size:12px;border-radius:6px;color:#905626;background:#ffecd4;padding:1px 7px}
+#inboxPanel #ibManual[hidden],#ibManualUpdate[hidden]{display:none}
+@media(max-width:530px){#inboxPanel #ibManual{margin-inline:12px}#ibManual small{display:none}}
+@media(max-height:460px){#inboxPanel[open]{overflow-y:auto}#inboxPanel #ibList{min-height:106px}}
+#ibPeople{max-height:min(24vh,135px);overflow:auto;min-height:46px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;margin:1px 22px 12px;border-radius:11px;padding:13px 17px;background:linear-gradient(105deg,#edf5fc,#edf8f6);font-size:14px;font-weight:600}
+#ibPeople:empty{display:none}
+#ibPeople span{overflow-wrap:anywhere;max-width:100%;display:inline-flex;align-items:center;gap:7px}
+#ibPeople span:before{content:'';width:8px;height:8px;border-radius:50%;background:#29846e}
+#ibPeople small{font-size:12px;color:#526c85;font-weight:400}
+#ibPeople [data-state=offline]:before{background:#8da1b5}
+#ibPeople [data-state=busy]:before{background:#d98237}
+#ibPeople [data-state=waiting]:before{background:#6c77bd}
+#ibTabs{display:flex;flex:none;gap:10px;margin:0 22px;overflow:auto;border-bottom:1px solid #e2ebf3}
+#inboxPanel #ibTabs button{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;padding:10px 8px 12px;font-size:14px;color:#506b84;border-radius:0;border-bottom:3px solid transparent}
+#inboxPanel #ibTabs button[aria-pressed=true]{border-bottom-color:#286790;color:#195782;font-weight:650}
+#ibTabs b{display:inline-block;text-align:center;font-size:12px;min-width:18px;border-radius:6px;background:#e9f2f8;line-height:19px}
+#ibList{flex:1;min-height:0;overflow:auto;padding:0 13px 0 16px;scrollbar-gutter:stable;}
+#inboxPanel .ib-row{width:100%;height:auto;display:flex;gap:14px;align-items:center;text-align:left;border-radius:0;padding:16px 9px;border-bottom:1px solid #e6eef4}
+#inboxPanel .ib-tag{background:#eaf3fd;color:#245b8f;min-width:69px;text-align:center;padding:5px;border-radius:7px;font-size:12px}
+#inboxPanel :is([data-kind=reply],[data-kind=review],[data-kind=help]) .ib-tag{background:#e3f4ed;color:#286451}
+#inboxPanel :is([data-kind=revise],[data-kind=reassign]) .ib-tag{background:#fff1df;color:#985019}
+#ibList .ib-text{min-width:0;display:grid;gap:5px;flex:1}
+#ibList .ib-text strong,#ibList .ib-text small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;line-height:1.4}
+#ibList .ib-text small{font-size:13px;color:#58738a}
+#ibList .ib-action{font-size:13px;font-weight:500;color:#296397;white-space:nowrap}
+#ibList .ib-empty{min-height:115px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;color:#5b7688;font-size:14px}
+#ibList .ib-empty svg{width:29px;height:29px;color:#597e99}
+#ibHint{font-size:12px;color:#54738c;line-height:1.65;border-top:1px solid #dfeaf3;margin:0;padding:13px 23px}
+@media(max-width:520px){#ibPeople,#ibTabs{margin-inline:12px}#ibTabs{gap:1px}#inboxPanel #ibTabs button{padding-inline:4px;font-size:12px}#ibList{padding-inline:5px}#inboxPanel .ib-row{gap:8px}#inboxPanel .ib-tag{min-width:53px;padding-inline:3px}#ibHint{padding:8px 13px}}

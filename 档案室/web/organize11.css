@@ -1,0 +1,93 @@
+/* Use the desk's paper, ink, radius, scrollbars and native dialog treatment. */
+.extra .sectionBar:has(.org11-desk) {flex-wrap:wrap;column-gap:9px;row-gap:0}
+.org11-desk {margin-left:auto;min-height:32px;white-space:nowrap}
+#memoryBar:has(.org11-memory) {display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center}
+#memoryBar:has(.org11-memory) :is(.memory-scopes,.memory-layers,.memory-alert) {grid-column:1/-1}
+.org11-memory {min-height:32px;margin:7px 0 12px;white-space:nowrap}
+#organize11 {
+  width:min(668px,calc(100% - 30px));
+  font-size:14px;
+  overflow-wrap:anywhere;
+  overscroll-behavior:contain;
+}
+#organize11 .dialoghead {padding-block:15px}
+#organize11 .dialoghead h2 {font-size:20px}
+#organize11 .bottom {gap:10px;flex-wrap:wrap;padding-block:14px}
+#organize11 .bottom small {margin-right:auto}
+.org11-body {padding:18px 26px 22px}
+.org11-body p {line-height:1.72}
+.org11-guide {color:#37526b}
+.org11-success+.org11-guide,.org11-body p+.org11-guide {margin-top:12px}
+.org11-guide small {display:block;margin-top:4px}
+.org11-readonly,.org11-compare {padding:10px 13px;margin-top:10px;border-radius:9px;background:#fff7e9;color:#794f26;font-size:13px}
+.org11-empty,#org11NoMatch {padding:20px 0;color:var(--soft)}
+.org11-toolbar,.org11-meta,.org11-success {display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.org11-toolbar {margin-top:12px;justify-content:space-between}
+.org11-toolbar:empty {margin-top:0}
+.org11-toolbar .link {min-height:30px}
+#org11Filter {
+  font:inherit;
+  border:1px solid #d7e3ee;
+  background:var(--back);
+  border-radius:9px;
+  padding:7px 11px;
+  width:min(270px,100%);
+  min-width:0;
+}
+#organize11 article {
+  padding:14px 16px;
+  margin-top:10px;
+  border:1px solid var(--rule);
+  background:linear-gradient(120deg,#fff,#f8fafc);
+  border-radius:12px;
+}
+#organize11 article:has(input:checked) {background:#f4f9fe;border-color:#96bad8}
+#organize11 article label {display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+#organize11 label:has(input) {cursor:pointer}
+#organize11 input[type=checkbox] {width:17px;height:17px;flex:none;margin:0;accent-color:#295e89;cursor:pointer}
+#organize11 article b {font-size:15px;flex:1 1 150px;min-width:0}
+#organize11 article>p,.org11-meta {margin-top:5px}
+#organize11 article>small {display:block;margin-top:4px}
+.org11-meta {justify-content:space-between}
+#organize11 details {margin-top:7px}
+#organize11 summary {color:var(--blue);font-size:13px;cursor:pointer;padding-block:3px}
+#organize11 summary:hover,.org11-open:hover {text-decoration:underline}
+#organize11 summary:focus-visible {outline:2px solid #6095be;outline-offset:3px}
+.org11-quote {border-left:2px solid #b1cadf;margin-top:9px;padding:1px 10px 2px}
+.org11-quote p,.org11-compare p {white-space:pre-wrap;padding-top:4px}
+.org11-compare .link,.org11-quote .link {font-size:13px}
+.org11-open {max-width:100%;justify-content:flex-start}
+.org11-quote .org11-open {margin-top:6px}
+.org11-saved {display:grid;gap:7px;justify-items:start;margin-top:13px}
+.org11-success {color:#266756;margin-bottom:10px;font-size:16px}
+.org11-success svg {width:31px;height:31px;padding:6px;border-radius:50%;background:#e2f3ee}
+.org11-policy {
+  display:grid;
+  align-items:center;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:0 16px;
+  margin-bottom:16px;
+  border-radius:11px;
+  padding:12px 15px;
+  background:#eff5fb;
+  color:#274864;
+}
+.org11-policy p {font-size:13px;color:#4a657f;margin-top:2px}
+.org11-policy small:not(:empty) {grid-column:1/-1;margin-top:6px;color:#315879}
+.org11-policy [role=switch] {background:#75889a;width:39px;height:23px;border-radius:20px;justify-content:flex-start;padding:3px}
+.org11-policy [role=switch] i {display:block;border-radius:50%;background:white;width:17px;height:17px}
+.org11-policy [aria-checked=true] {background:var(--blue);justify-content:flex-end}
+@media(max-width:600px) {
+  .org11-body {padding:15px 16px}
+  #organize11 article {padding:12px}
+  #organize11 .bottom {gap:6px}
+  #organize11 .bottom button {padding-inline:9px}
+  .org11-policy {gap:0 9px;padding:10px 12px}
+  #memoryBar:has(.org11-memory) {display:block}
+  #memoryBar:has(.org11-memory) .memory-note {margin-bottom:0}
+  .org11-memory {margin:0 0 10px}
+}
+@media(max-height:460px) {
+  #organize11 .dialoghead {position:static;padding-block:8px}
+  #organize11 .bottom {padding-block:8px}
+}

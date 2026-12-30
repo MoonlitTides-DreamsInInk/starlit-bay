@@ -1,0 +1,217 @@
+/* Fit the existing bookcase, including the narrower desk at 761–980px. */
+#sidebar #linkHost {display:block;flex:none;min-width:0;margin:-5px 1px 11px}
+#linkOpen {
+  display:flex;width:100%;height:35px;gap:8px;padding:0 10px;align-items:center;
+  border:1px solid #d7e4f0;border-radius:9px;background:#ecf3fb;color:#245779;
+  font-size:14px;font-weight:600;white-space:nowrap;
+}
+#linkOpen svg {width:17px;height:17px}
+#linkOpen svg:last-child {width:15px;height:15px;margin-left:auto}
+#linkOpen:hover,#linkOpen[aria-expanded=true] {background:#dfeef9;border-color:#bed5e9}
+#linkDialog {
+  --lk-soft:#516b82;--lk-pad:24px;
+  width:608px;max-width:calc(100% - 28px);max-height:calc(100dvh - 32px);
+  color:var(--ink,#1e3247);background:white;border-radius:18px;overflow:hidden;
+  font-size:14px;line-height:1.55;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
+}
+#linkDialog[open] {display:flex;flex-direction:column}
+#linkDialog :is(.lk-top,.lk-member,.lk-row,.lk-foot,.lk-check) {display:flex;align-items:center;gap:9px}
+#linkDialog .lk-top {padding:13px 15px 13px var(--lk-pad);border-bottom:1px solid var(--rule)}
+#linkTitle {font-size:19px}
+#linkDialog button {gap:6px}
+#linkDialog button svg {height:17px;width:17px}
+#linkDialog button.quiet {height:34px;padding:0 9px;color:var(--blue)}
+#linkRefresh {margin-left:auto}
+#linkDialog #linkClose svg {width:21px;height:21px}
+#linkDialog :is(button,input,textarea,select):focus-visible {outline:2px solid #4182b4;outline-offset:2px}
+#linkDialog #linkError {color:#96431f;background:#fff2e9;padding:9px var(--lk-pad)}
+#linkDialog .lk-body {
+  min-height:0;overflow:auto;overscroll-behavior:contain;
+  padding:18px var(--lk-pad) 20px;
+}
+#linkDialog .lk-assistants {
+  display:grid;align-items:center;grid-template-columns:auto 1fr 1fr;gap:8px;
+  margin-bottom:14px;font-weight:600;
+}
+#linkDialog .lk-assistants span {margin-right:6px}
+#linkDialog .lk-assistants button {
+  justify-content:center;border:1px solid #d9e4ef;color:var(--lk-soft);height:36px;border-radius:9px;
+}
+#linkDialog .lk-assistants button:hover:not(:disabled) {background:#f5f9fd}
+#linkDialog .lk-assistants button[aria-pressed=true] {color:#184f79;border-color:#8aafce;background:#edf6ff}
+#linkDialog .lk-body[inert] {opacity:.68}
+#linkDialog[data-state=choose] #linkState {display:none}
+#linkDecision #linkPrompt {flex:1 1 220px;color:#794426}
+#linkDecision #linkRevokeYes {background:#9b4b32;color:#fff;border-color:#9b4b32}
+#linkDecision #linkRevokeYes:hover {background:#883e29}
+#linkDialog .lk-member {padding:14px 15px;border-radius:12px;gap:13px;background:linear-gradient(102deg,#eaf3fd,#eff7f8)}
+#linkDialog .lk-member i {
+  display:grid;place-items:center;flex:none;
+  width:40px;height:40px;border-radius:12px;color:#2a638c;background:#fff;
+  border:1px solid #d8e7f4;
+}
+#linkDialog .lk-member svg {width:23px;height:23px}
+#linkMember {font-size:17px}
+#linkState {display:inline-block;font-size:13px;color:#496783;margin-left:13px;white-space:nowrap}
+#linkState::before {content:'';display:inline-block;width:7px;height:7px;margin:0 6px 2px 0;border-radius:50%;background:#879db2}
+#linkDialog[data-state=waiting] #linkState::before {background:#4986ad}
+#linkDialog[data-state=pending] #linkState {color:#89502d}
+#linkDialog[data-state=pending] #linkState::before {background:#cb843c}
+#linkDialog[data-state=online] #linkState {color:#246a5a}
+#linkDialog[data-state=online] #linkState::before {background:#3e967c}
+#linkDialog[data-state=saved] #linkState::before {background:#467ba4}
+#linkDialog:is([data-state=expired],[data-state=unknown]) #linkState {color:#904627}
+#linkDialog:is([data-state=expired],[data-state=unknown]) #linkState::before {background:#bd6638}
+#linkDialog p,#linkDialog small {color:var(--lk-soft);font-size:13px;line-height:1.65}
+#linkScope {margin-top:2px}
+#linkClock {margin-left:auto;text-align:right;flex:none}
+#linkClock b {display:block;color:#224f72;line-height:1.25;font-size:19px;font-weight:600;letter-spacing:.03em}
+#linkDialog #linkAccess {color:#295a76;margin:10px 0 16px;padding-bottom:14px;border-bottom:1px solid var(--rule);font-size:14px}
+#linkDialog #linkAccess:has(+ #linkBinding:not([hidden])) {margin-bottom:6px;padding:0;border:0}
+#linkDialog #linkBinding {margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+#linkDialog:is([data-state=waiting],[data-state=pending]) #linkBinding,#linkDialog #linkWarning {color:#8b4f28}
+#linkDialog fieldset {padding:0;margin:17px 0 10px;min-inline-size:0;border:0}
+#linkDialog h3,#linkDialog legend {font-size:16px;font-weight:600;padding:0}
+#linkDialog legend {margin-bottom:9px}
+#linkDialog input {margin:0;width:17px;height:17px;accent-color:#29618a;cursor:pointer;flex:none}
+#linkDialog label {cursor:pointer}
+#linkDialog fieldset label {
+  display:grid;grid-template-columns:18px 48px minmax(0,1fr);align-items:center;
+  gap:10px;min-height:45px;padding:8px 14px;margin:0 0 6px;
+  border:1px solid #d9e4ef;border-radius:9px;
+}
+#linkDialog fieldset label:has(:enabled):hover {background:#f5f9fd}
+#linkDialog fieldset label:has(:checked) {border-color:#8aafce;background:#edf6ff;color:#184f79}
+#linkDialog fieldset label span {color:#4d667d}
+#linkDialog #linkSetup :is(input:disabled,label:has(:disabled)) {cursor:default;color:#697f91}
+#linkDialog fieldset label:has(:disabled) {background:#f6f8fa;border-color:#e5eaef}
+#linkDialog .lk-check {padding:4px 0;min-height:30px}
+#linkDialog #linkSetup p {margin:1px 0 0 26px}
+#linkDialog .lk-duration {margin-top:13px;padding-top:10px;border-top:1px solid var(--rule)}
+#linkDialog .lk-choice {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
+  margin:15px 0 0;padding:4px;border-radius:10px;background:#eef3f8;
+}
+#linkDialog .lk-choice button {height:32px;border-radius:7px;color:var(--lk-soft);text-align:center}
+#linkDialog .lk-choice button:hover:not(:disabled) {color:#1a547a;background:#f6fafe}
+#linkDialog .lk-choice button[aria-pressed=true] {
+  background:white;color:#1c537c;box-shadow:0 1px 4px #2149671f;font-weight:600;
+}
+#linkDailySetup {margin-top:16px}
+#linkDailySetup label[for=linkDailyPath] {font-weight:600;cursor:text}
+#linkDialog #linkDailyPath {
+  width:100%;min-height:40px;max-height:9em;field-sizing:content;display:block;
+  margin:7px 0 4px;cursor:text;resize:none;font-family:inherit;font-size:14px;line-height:1.5;
+  border:1px solid #c9dae9;border-radius:9px;padding:8px 11px;color:#1a3f5d;background:white;
+}
+#linkDialog #linkDailyPath[aria-invalid=true] {border-color:#c78458}
+#linkDialog #linkDailyPath[aria-invalid=true]+p,#linkDialog .lk-warn {color:#89502d}
+#linkDailyHint {margin-bottom:10px}
+#linkDialog .lk-selects {display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px}
+#linkDialog .lk-selects label {font-weight:600}
+#linkDialog .lk-selects select {
+  width:100%;display:block;min-width:0;font:inherit;font-weight:400;color:#1a3f5d;
+  background:#fff;border:1px solid #c9dae9;border-radius:9px;padding:6px 8px;height:38px;margin-top:5px;
+}
+#linkAutoScope {margin:4px 0}
+#linkDialog #linkReport {font-weight:600;color:#245579;margin:4px 0}
+#linkGuides {margin-top:14px;padding-top:10px;border-top:1px solid var(--rule)}
+#linkDialog .lk-guide-actions {display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#linkDialog .lk-guide-actions button {padding:0 7px;font-size:13px;white-space:nowrap}
+#linkDialog .lk-guide-actions button:first-child {margin-left:-7px}
+#linkHandoff {margin-left:auto}
+#linkDialog #linkHandoff[aria-expanded=true] {background:#eef6fc}
+#linkLetter {margin-top:6px}
+#linkDialog #linkLetterText {margin:7px 0 4px;font-family:inherit;field-sizing:content;max-height:33vh}
+#linkLetter .lk-row {flex-wrap:wrap}
+#linkDailySetup #linkDailyEffect {margin:1px 0 0 26px}
+#linkDailySetup .lk-warn {margin:5px 0}
+#linkDialog #linkDailyWork {
+  user-select:text;color:#23557c;font:14px/1.5 Consolas,"Microsoft YaHei UI",monospace;overflow-wrap:anywhere;
+}
+#linkDialog .lk-stats {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:13px 0 7px;
+  text-align:center;background:#f1f7fb;padding:12px 0;border-radius:10px;font-size:13px;color:#4a6985;
+}
+#linkDialog .lk-stats div+div {border-left:1px solid #dae6ef}
+#linkDialog .lk-stats b {display:block;font-size:16px;color:#245979}
+#linkDailyPreview {margin:14px 0 12px;padding:10px 12px;border:1px solid #d9e4ef;border-radius:9px}
+#linkDailyPreview summary {cursor:pointer;color:#245979;font-weight:600}
+#linkBay17 {color:#285e8b;margin-bottom:18px}
+#linkBay17 summary {cursor:pointer;font-weight:600;padding:9px 12px;background:#edf5fb;border-radius:9px}
+#linkBay17 textarea {margin-top:8px;width:100%;resize:vertical;font:13px/1.55 Consolas,monospace;overflow-wrap:anywhere}
+#linkDailyPreview textarea {margin:9px 0 4px}
+#linkDailyPreview button {flex:none}
+#linkDialog .lk-row {justify-content:space-between;gap:4px}
+#linkDialog .lk-row button {font-size:13px}
+#linkDialog .lk-row label {font-weight:600;cursor:text}
+#linkDialog .lk-check+p,#linkDialog textarea+p {margin-top:7px}
+#linkDialog :is(code,textarea,#linkCode) {font-family:Consolas,"Microsoft YaHei UI",monospace}
+#linkDialog code {font-size:14px;color:#245d86}
+#linkWaiting p+.lk-row,#linkWaiting textarea+.lk-row {margin-top:8px}
+#linkDialog textarea {
+  display:block;resize:vertical;width:100%;max-height:26vh;min-height:48px;
+  color:#254359;font-size:13px;line-height:1.5;overflow-wrap:anywhere;
+  border:1px solid #d9e5ef;background:#f6f9fc;border-radius:8px;padding:8px 11px;
+  user-select:text;
+}
+#linkDialog h3+p {margin-top:5px}
+#linkCode {
+  display:block;text-align:center;font-size:31px;line-height:1.35;
+  letter-spacing:.18em;font-weight:600;font-variant-numeric:slashed-zero;
+  margin:15px 0;padding:14px 4px;color:#245374;background:#f2f7fc;
+  border:1px solid #dce9f4;border-radius:10px;
+}
+#linkPending .lk-check {font-weight:600}
+#linkOnline .lk-row {padding:13px 16px;border-radius:10px;background:#eff8f5;color:#2a675b;margin:11px 0}
+#linkOnline .lk-row b {font-size:16px}
+#linkDialog .lk-foot {
+  flex:none;min-height:57px;flex-wrap:wrap;
+  justify-content:flex-end;padding:11px var(--lk-pad);border-top:1px solid var(--rule);background:#f9fbfd;
+}
+#linkDialog .lk-foot button {height:37px}
+#linkNote {margin-right:auto;min-width:0}
+#linkDialog :is(#linkStop,#linkRevoke) {color:#904627;border-color:#e7d7cc}
+#linkDialog :is(#linkStop,#linkRevoke):hover:not(:disabled) {background:#fff4eb;border-color:#d7b29b}
+@media(max-height:570px) {
+  #linkOpen {height:31px}
+  #sidebar #linkHost {margin-top:0;margin-bottom:6px}
+}
+@media(max-width:530px) {
+  #linkDialog {--lk-pad:15px;max-width:calc(100% - 16px);max-height:calc(100dvh - 16px);border-radius:14px}
+  #linkDialog .lk-top {padding:9px 8px 9px var(--lk-pad);gap:2px}
+  #linkDialog .lk-body {padding-block:12px}
+  #linkDialog .lk-member {padding:12px;gap:8px}
+  #linkDialog .lk-member i {display:none}
+  #linkClock b {font-size:16px}
+  #linkDialog p {text-wrap:pretty}
+  #linkDialog #linkScope {text-wrap:balance}
+  #linkDialog #linkAccess {font-size:13px;padding-bottom:10px;margin-bottom:11px;text-wrap:pretty}
+  #linkDialog #linkBinding {padding-bottom:9px;margin-bottom:10px}
+  #linkDialog fieldset label {grid-template-columns:18px 38px minmax(0,1fr);padding:8px 10px;gap:7px}
+  #linkDialog .lk-foot {gap:6px;padding:8px var(--lk-pad)}
+  #linkDialog .lk-foot button {padding-inline:12px}
+  #linkDialog .lk-choice button {padding:0 3px}
+  #linkDialog .lk-selects {grid-template-columns:minmax(0,1fr);gap:8px}
+  #linkDialog[data-state=pending] #linkNote {flex-basis:100%}
+  #linkDialog #linkCopy {padding-inline:6px;gap:3px}
+  #linkCode {font-size:27px;letter-spacing:.15em}
+}
+@media(max-width:380px) {
+  #linkDialog #linkCopy svg {display:none}
+  #linkDialog .lk-member {padding:10px}
+  #linkState {margin-left:6px}
+  #linkDialog[data-state=saved] #linkState {display:block;margin-left:0}
+  #linkDialog h3 {font-size:15px}
+  #linkDialog .lk-foot button {padding-inline:10px}
+  #linkDailyPreview .lk-row {flex-wrap:wrap}
+  #linkDialog .lk-stats {font-size:12px}
+}
+@media(max-height:460px) {
+  #linkDialog {max-height:calc(100dvh - 12px)}
+  #linkDialog .lk-top,#linkDialog .lk-foot {padding-block:5px;min-height:0}
+}
+@media(prefers-reduced-motion:reduce) {
+  #linkDialog[open],#linkDialog button,#linkOpen {transition:none;animation:none}
+  #linkDialog button:active,#linkOpen:active {transform:none}
+}

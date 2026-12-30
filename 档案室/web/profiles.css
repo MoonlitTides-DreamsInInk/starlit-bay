@@ -1,0 +1,48 @@
+.profile:has(.pf-open){gap:2px;margin-inline:0;padding-inline:0;min-height:86px;flex:none}
+.profile .pf-open{display:flex;flex:1 1 auto;justify-content:start;gap:8px;padding:5px 3px;min-width:0;border-radius:10px;text-align:left;margin:0}
+.profile .pf-open:hover,.pf-member:hover{background:#e8f0f7}
+.profile .pf-open~.bare{width:30px;height:36px;margin-left:0}
+.profile .pf-open~.bare svg{width:18px;height:18px}
+.pf-brief{display:block;text-align:left;min-width:0}
+.pf-brief b,.pf-brief small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-avatar{display:inline-block;flex:0 0 auto;width:38px;aspect-ratio:1;border-radius:50%;background:#326487 url('/lake.png') 76% 58%/auto 100% no-repeat;box-shadow:inset 0 0 0 1px #1e384617}
+.pf-avatar.pf-a-moon{background:radial-gradient(circle at 55% 32%,#233765 0 22%, transparent 23%),radial-gradient(circle at 46% 39%,#ffe5a4 0 26%, transparent 27%),linear-gradient(155deg,#192e58,#354c84 62%,#966988)}
+.pf-avatar.pf-a-pines{background:radial-gradient(circle at 68% 27%,#fff2d7 0 12%,transparent 13%),linear-gradient(36deg,#397469 40%,transparent 41%),linear-gradient(-33deg,#609a8d 46%,transparent 47%),linear-gradient(156deg,#9abfc7,#d4e7db)}
+.pf-avatar.pf-a-cabin{background-position:99% 62%;background-size:auto 157%}
+.pf-avatar.pf-a-sky{background:radial-gradient(ellipse at 29% 65%,#ffffffa3 0 15%,transparent 16%),radial-gradient(ellipse at 51% 55%,#ffffffb0 0 18%,transparent 19%),linear-gradient(154deg,#6199c6,#9dc6e4 55%,#f2d8d3)}
+.pf-avatar.pf-a-dusk{background-position:55% 79%;background-size:auto 178%}
+#profileSheet{width:min(570px,calc(100vw - 28px));max-height:min(88dvh,860px);overflow:auto}
+#profileSheet{overscroll-behavior:contain}
+#profileSheet[data-mode=switch]{width:min(406px,calc(100vw - 28px))}
+#profileSheet .dialoghead{top:0}
+#profileSheet .pf-content{padding:20px 26px 24px}
+#profileSheet .pf-content>.muted,#profile-fields>.muted{font-size:14px;line-height:1.7}
+#profileSheet .pf-members{display:grid;gap:9px;margin-top:18px}
+#profileSheet .pf-member{display:flex;justify-content:flex-start;border:1px solid var(--rule);border-radius:12px;padding:12px 15px;gap:13px}
+#profileSheet .pf-member svg{margin-left:auto}
+#profileSheet .pf-member[aria-current]{background:#eef6ff;color:var(--blue);opacity:1;border-color:#c6dcea}
+#profileSheet .pf-lead{display:flex;align-items:center;gap:15px}
+#profileSheet .pf-lg{width:60px}
+#profileSheet .pf-lead strong{font-size:19px;display:block;overflow-wrap:anywhere}
+#profileSheet .pf-lead small{display:block;margin-top:2px}
+#profileSheet section{margin-top:20px;border-top:1px solid var(--rule);padding-top:15px}
+#profileSheet h3{color:var(--blue);margin-bottom:12px}
+#profileSheet dl{display:grid;grid-template-columns:110px minmax(0,1fr);font-size:14px;line-height:1.75;gap:10px 18px;margin:0}
+#profileSheet dt{color:var(--soft)}
+#profileSheet dd{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.pf-none{color:#738293;font-size:13px}
+#profile-fields .field input,#profile-fields .field textarea{font-size:14px}
+#profile-fields .field textarea{min-height:68px}
+#profile-fields fieldset{border:none;padding:0;min-width:0;margin:18px 0 0}
+#profile-fields legend{font-size:14px}
+#profile-fields .pf-presets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-top:9px}
+.pf-preset{display:flex;flex-direction:column;align-items:center;cursor:pointer;padding:6px 1px;border:1px solid transparent;border-radius:10px;position:relative;gap:3px}
+.pf-preset input{position:absolute;opacity:0;width:1px;height:1px}
+.pf-preset:has(:checked){background:var(--wash);border-color:#80a5c4}
+.pf-preset:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.pf-preset small{font-size:12px}
+#profileSheet .pf-alert{background:#fcf2e1;border-radius:8px;padding:13px;margin:16px 0 0;color:#754012;font-size:14px}
+#profileSheet .pf-alert .link{margin-left:12px}
+#profileSheet .pf-alert[hidden]{display:none}
+@media(min-width:761px) and (max-width:1150px){.profile .pf-avatar{width:32px}.profile .pf-open{gap:6px}.profile .pf-open~.bare{width:26px}.profile .pf-brief small{font-size:11px}}
+@media(max-width:530px){#profileSheet .pf-content{padding:15px 17px 20px}#profileSheet dl{grid-template-columns:84px minmax(0,1fr);gap:9px 12px}#profile-fields .pf-presets{grid-template-columns:repeat(3,minmax(0,1fr))}#profileSheet .pf-lg{width:49px}}

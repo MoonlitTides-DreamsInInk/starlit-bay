@@ -1,0 +1,42 @@
+#residentOpen{flex:none;height:35px;margin:-6px 1px 11px;padding:0 10px;border:1px solid #c5dded;border-radius:9px;background:#eef6fd;color:#25587e;font-size:14px;font-weight:600}
+#residentOpen svg{width:17px;height:17px}
+#residentOpen svg:last-child{width:15px;height:15px;margin-left:auto}
+#residentOpen:hover{background:#dfedfa}
+#residentPanel{width:min(736px,100%);max-height:calc(100dvh - 32px);overflow:hidden;font-size:14px}
+#residentPanel[open]{display:flex;flex-direction:column}
+#residentPanel header,#residentPanel footer,#residentPanel .rs-actions,#residentPanel .rs-presence{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#residentPanel header{padding:18px 22px;color:white;background:linear-gradient(90deg,#102e51fa,#153c64c7 45%,#09254252),url(/lake.png) center 58%/cover}
+#residentPanel header p{font-size:13px;opacity:.94;margin-top:3px}
+#residentPanel header h2{font-size:21px}
+#residentPanel header button{margin-left:auto;background:#1536589c;color:white;width:32px;height:32px;border-radius:50%;font-size:22px}
+#residentPanel .rs-main{min-height:0;overflow:auto;padding:18px 22px 0}
+#residentPanel .rs-presence{gap:15px}
+#residentPanel .rs-presence strong{font-size:16px}
+#residentPanel .rs-presence span:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:#8496a7}
+#residentPanel .rs-presence [data-online=true]:before{background:#288974}
+#residentPanel small,#residentPanel section p,#residentPanel .rs-feedback{font-size:13px;color:#526b82}
+#residentPanel .rs-presence small{margin-left:auto}
+#residentPanel .rs-feedback{margin:5px 0 14px}
+#residentPanel .rs-actions button{height:36px}
+#residentPanel .rs-log{display:grid;grid-template-columns:185px minmax(0,1fr);margin-top:19px;border-top:1px solid var(--rule);min-height:260px}
+#residentPanel .rs-list{border-right:1px solid var(--rule);padding:13px 12px 14px 0;max-height:310px;overflow:auto}
+#residentPanel .rs-list button{display:block;width:100%;margin-bottom:4px;padding:9px 10px;border-radius:9px;text-align:left}
+#residentPanel .rs-list small{display:block;margin-top:2px}
+#residentPanel .rs-list button:hover{background:var(--back)}
+#residentPanel .rs-list button[aria-pressed=true]{background:var(--wash);color:var(--blue)}
+#residentPanel section{padding:18px 0 14px 20px}
+#residentPanel section h3{font-size:17px}
+#residentPanel ol{padding:0;list-style:none;overflow:auto;max-height:220px;margin-top:9px}
+#residentPanel li{display:grid;grid-template-columns:48px 1fr;gap:8px;padding:8px 6px 8px 0;font-size:14px;line-height:1.65}
+#residentPanel li+li{border-top:1px solid #eef3f8}
+#residentPanel li b{color:#2d638e}
+#residentPanel li[data-actor=xi] b{color:#247761}
+#residentPanel footer,#residentPanel .rs-confirm{padding:12px 22px;border-top:1px solid var(--rule)}
+#residentPanel footer small{margin-right:auto}
+#residentPanel footer button{height:34px;padding:0 8px}
+#residentPanel [data-do=revoke]{color:#965037}
+#residentPanel .rs-confirm{background:#fcf7ee}
+#residentPanel .rs-confirm p{margin-bottom:8px}
+#residentPanel .rs-confirm button{margin-right:8px}
+@media(max-width:640px){#residentPanel .rs-log{grid-template-columns:1fr}#residentPanel .rs-list{display:flex;gap:6px;border-right:0;padding-bottom:3px}#residentPanel .rs-list button{min-width:156px}#residentPanel section{padding-left:0}#residentPanel .rs-presence small{margin-left:0}}
+@media(max-height:600px){#residentOpen{height:31px;margin-bottom:7px}}

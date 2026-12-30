@@ -1,0 +1,64 @@
+.window-actions{display:none}
+.integrated header,.integrated #sidebar .brand{-webkit-app-region:drag;app-region:drag;user-select:none}
+.integrated header :is(button,input,select,a,textarea,label,.find,.window-actions),.integrated #sidebar .brand button{-webkit-app-region:no-drag;app-region:no-drag}
+.integrated header{height:64px;gap:10px;padding:0 0 0 var(--g,22px);background:white;backdrop-filter:none}
+.integrated .window-actions{display:flex;align-items:center;align-self:stretch;justify-content:flex-end;flex:none;position:relative;padding-left:8px;margin-left:6px;gap:0}
+.window-actions:before{content:"";position:absolute;left:0;height:20px;border-left:1px solid #dce6ef}
+.integrated .window-actions button{display:grid;place-items:center;width:42px;min-width:0;height:100%;min-height:0;background:transparent;border:none;color:#38516c;border-radius:0;margin:0;padding:0;cursor:pointer;box-shadow:none}
+.integrated .window-actions button:hover{background:#edf3f9;color:#193754}
+.integrated .window-actions [data-frame=close]:hover{color:white;background:#c53a46}
+.integrated .window-actions button:focus-visible{outline-offset:-4px}
+.integrated .window-actions svg{width:16px;height:16px}
+.integrated #sidebar .brand{height:72px;font-size:22px}
+.integrated #shell header .find{min-width:100px;max-width:min(43%,490px);flex:1 1 290px}
+.integrated #shell header .spacer{display:flex;min-width:32px;flex:1 1 0}
+.integrated #shell header .quiet{padding-inline:8px;white-space:nowrap}
+.integrated #shell header #new{flex:none}
+@media(max-width:1140px){
+ .integrated #shell header{gap:6px}
+ .integrated #shell header .word,.integrated #shell header kbd,.integrated #shell header #transitOpen span{display:none}
+ .integrated #shell header .quiet{width:36px;min-width:36px;padding:0}
+ .integrated .window-actions button{width:37px}
+}
+@media(max-width:760px){
+ .integrated #shell header,.integrated #baseDesk header{gap:5px;padding-left:10px}
+ .integrated #shell header .find{min-width:0;max-width:none}
+ .integrated .window-actions{padding-left:4px;margin-left:1px}
+ .integrated .window-actions button{width:33px}
+ .integrated #baseDesk .scope{display:none}
+ .integrated #baseDesk .brand{margin-right:auto}
+}
+@media(max-width:580px){
+ .integrated #shell header{gap:2px;flex-wrap:wrap;height:auto;align-content:center;padding:0 8px 8px}
+ .integrated #shell header .find{flex-basis:100%;order:2}
+ .integrated #shell header .find input{height:36px}
+ .integrated #shell header .window-actions{height:47px;margin-right:-8px}
+ .integrated #shell header .spacer{min-width:28px}
+ .integrated #shell header #new{height:34px;padding:0 9px;gap:4px}
+ .integrated #baseDesk .brand{font-size:15px;gap:4px}
+ .integrated #baseDesk .brand svg{width:23px}
+ .integrated #baseDesk header button{min-width:0;padding-inline:4px}
+ .integrated #baseDesk #baseExit{font-size:0;gap:0}
+ .integrated .window-actions button{width:32px}
+}
+
+/* Native WebView2 scrollbars retain their hit area while the thumb fades. */
+@property --ldc-thumb{syntax:"<color>";inherits:true;initial-value:transparent}
+@media (forced-colors:none){
+ :where(html.ldc-scroll,html.ldc-scroll *){--ldc-thumb:transparent}
+ /* WebView2 can paint viewport scrollbars using the body's style. */
+ html.ldc-scroll>body{--ldc-thumb:inherit}
+ html.ldc-scroll [data-ldc-scroll="on"],html.ldc-scroll[data-ldc-scroll="on"]{--ldc-thumb:#91aabd}
+ :is(html.ldc-scroll,html.ldc-scroll *)::-webkit-scrollbar{width:11px;height:11px;background:transparent}
+ :is(html.ldc-scroll,html.ldc-scroll *)::-webkit-scrollbar-track,
+ :is(html.ldc-scroll,html.ldc-scroll *)::-webkit-scrollbar-corner{background:transparent}
+ :is(html.ldc-scroll,html.ldc-scroll *)::-webkit-scrollbar-button{display:none}
+ :is(html.ldc-scroll,html.ldc-scroll *)::-webkit-scrollbar-thumb{
+   border:3px solid transparent;border-radius:10px;background:var(--ldc-thumb) padding-box;
+ }
+ :is(html.ldc-scroll,html.ldc-scroll *)::-webkit-scrollbar-thumb:active{background-color:#6587a4}
+}
+@media (prefers-reduced-motion:no-preference){
+ [data-ldc-scroll]{transition:--ldc-thumb .22s ease-out}
+ [data-ldc-scroll="on"]{transition-duration:.08s}
+}

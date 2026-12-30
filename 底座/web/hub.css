@@ -1,0 +1,32 @@
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#1b354f;font:14px/1.55 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}button{border:0;cursor:pointer;background:none}button:disabled{cursor:default}
+:focus-visible{outline:2px solid #3481b8;outline-offset:2px}
+#hubBar{display:flex;height:64px;gap:10px;align-items:center;padding-left:24px;background:#fff;border-bottom:1px solid #dfe8f1;white-space:nowrap}
+.hub-brand{display:flex;align-items:center;font-size:18px;color:#143754;gap:11px;font-weight:700;width:202px}
+#hubBar nav{display:flex;align-items:stretch;gap:6px}
+#hubBar nav button,#hubNew{color:#455f79;font-size:15px;border-radius:9px;height:37px;padding:0 22px}
+#hubBar nav button:hover,#hubNew:hover{background:#f2f7fb}
+#hubBar nav [aria-current=page]{background:#e1effa;color:#155a88;font-weight:600}
+.hub-space{flex:1;min-width:32px}
+#hubBar small{color:#607791;font-size:13px;display:flex;align-items:center;gap:7px;margin-right:7px}
+#hubBar small:before{content:"";width:7px;height:7px;border-radius:100%;background:#40987e}
+#hubNew{display:flex;align-items:center;gap:7px;padding:0 10px;font-size:14px}
+#hubOwner{color:#22587f;max-width:clamp(55px,11vw,180px);min-width:0;overflow:hidden;text-overflow:ellipsis;margin-right:4px}
+#hubMember{background:#f0f6fb;color:#22587f;border:1px solid #d8e6f1;min-width:80px;border-radius:8px;padding:5px 10px}
+#hubView{height:calc(100dvh - 64px);overflow:hidden}
+.hub-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;font-size:16px;color:#4b6982;gap:16px}
+.hub-loading button,.hub-buttons button{border:1px solid #dce6f0;border-radius:8px;background:#fff;color:#244767;padding:8px 15px}
+#hubArchive,#hubLeave{border:none;border-radius:17px;width:min(460px,92vw);padding:25px 27px;color:#163755;box-shadow:0 20px 75px #0d294133}
+#hubArchive::backdrop,#hubLeave::backdrop{background:#142b4659}
+#hubArchive label{display:block;font-weight:600;margin:15px 0 0}
+#hubArchive :is(input,textarea,select){display:block;width:100%;padding:9px 12px;margin-top:6px;background:#fff;border:1px solid #cfdde9;border-radius:8px;resize:vertical;font-weight:400}
+:is(#hubArchive,#hubLeave) h2{font-size:21px;margin:0 0 6px}
+:is(#hubArchive,#hubLeave) p{font-size:14px;color:#597087;margin:8px 0}
+#hubArchive #hubMsg{color:#9c401e}
+.hub-buttons{margin-top:21px;display:flex;gap:10px;justify-content:flex-end}
+.hub-buttons button:last-child,.hub-loading button{background:#245f89;color:white;border-color:#245f89}
+#hubToast{position:fixed;z-index:10;bottom:26px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:11px;color:white;background:#183957;box-shadow:0 6px 25px #10233726;max-width:90vw}
+@media(max-width:930px){#hubBar small{display:none}.hub-brand{width:auto;margin-right:10px}#hubBar nav button{padding:0 13px}#hubNew span{display:none}}
+@media(max-width:745px){.hub-brand{display:none}#hubBar{gap:3px;padding-left:8px}#hubBar nav{gap:0}#hubBar nav button{padding:0 9px}#hubMember{min-width:60px;padding-inline:4px}#hubNew{padding:0 5px}}
+@media(max-width:480px){#hubNew{display:none}#hubBar nav button{padding:0 4px;font-size:13px}.hub-space{min-width:12px}}

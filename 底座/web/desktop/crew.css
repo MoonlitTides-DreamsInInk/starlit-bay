@@ -1,0 +1,163 @@
+/* Keep the desk's existing link row, cabinet and search controls independent. */
+#crewOpen {
+  flex:none;
+  height:35px;
+  margin:-7px 1px 11px;
+  padding:0 10px;
+  border:1px solid #cfe4e8;
+  border-radius:9px;
+  background:#e8f4f5;
+  color:#226063;
+  font-size:14px;
+  font-weight:600;
+}
+#crewOpen svg {width:17px;height:17px}
+#crewOpen svg:last-child {width:15px;height:15px;margin-left:auto}
+#crewOpen:hover,#crewOpen[aria-expanded=true] {background:#dbedef;border-color:#afd4d8}
+@media(max-height:570px) {#crewOpen {height:31px;margin-bottom:6px}}
+
+#crewDialog {
+  --crew-muted:#50697f;
+  --crew-pad:24px;
+  width:min(816px,100%);
+  max-height:calc(100dvh - 32px);
+  overflow:hidden;
+  font-size:14px;
+  overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
+}
+#crewDialog[open] {display:flex;flex-direction:column}
+#crewDialog :is(ol,ul) {list-style:none;padding:0;margin:0}
+#crewDialog small {color:var(--crew-muted)}
+#crewDialog h3 {font-size:16px}
+#crewDialog button {gap:6px}
+#crewDialog button svg {width:17px;height:17px}
+#crewDialog button.quiet {height:34px;color:var(--blue);padding-inline:8px}
+#crewDialog .crew-line,#crewDialog .crew-foot {display:flex;align-items:center;gap:5px}
+#crewDialog .crew-top {padding:14px 16px 14px var(--crew-pad);border-bottom:1px solid var(--rule)}
+#crewDialog .crew-top h2 {font-size:19px;white-space:nowrap}
+#crewScope {margin-left:9px}
+#crewRefresh,#crewCheck,#crewCount,#crewDesk {margin-left:auto}
+#crewDialog #crewClose svg {width:20px;height:20px}
+#crewError {
+  padding:7px 11px;
+  border-radius:8px;
+  color:#8f422c;
+  background:#fff2eb;
+  margin:8px 8px 0 0;
+}
+#crewDialog .crew-body,#crewEvents {overflow:auto;overscroll-behavior:contain;}
+#crewDialog .crew-grid {display:grid;grid-template-columns:44% minmax(0,1fr)}
+#crewForm {padding:20px var(--crew-pad) 15px}
+#crewForm h3 {font-size:18px}
+#crewForm p {color:var(--crew-muted);margin-top:3px}
+#crewForm .crew-values {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:13px 0 4px}
+#crewForm label {font-size:13px;color:#435f77;font-weight:600}
+#crewForm input {
+  display:block;
+  width:100%;
+  min-width:0;
+  margin-top:4px;
+  padding:6px 10px;
+  background:white;
+  color:var(--ink);
+  font-size:17px;
+  line-height:1.5;
+  border:1px solid #c8d8e5;
+  border-radius:8px;
+}
+#crewForm input:disabled {background:#f4f8fa;border-color:#e3ebf1;color:#415c74}
+#crewForm input[aria-invalid=true] {border-color:#b05030;outline-color:#c78665}
+#crewForm button {width:100%;margin-top:13px}
+#crewForm #crewHint {margin-top:8px;font-size:13px;line-height:1.55;min-height:3.1em}
+#crewDialog .crew-people {border-top:1px solid var(--rule);padding:10px var(--crew-pad) 18px}
+#crewDialog .crew-people .crew-line {margin-right:-8px;gap:0}
+#crewDialog #crewDisconnect:not(:disabled) {color:#954426}
+#crewDialog #crewDisconnect:hover:not(:disabled) {background:#fff2eb}
+#crewActors li {
+  display:grid;
+  grid-template-columns:auto 1fr auto;
+  align-items:center;
+  gap:0 11px;
+  margin-block:8px;
+}
+#crewDialog [data-alias=ink] {--tint:#e1edf9;--tone:#295e89}
+#crewDialog [data-alias=yue] {--tint:#e1f3ef;--tone:#276b5e}
+#crewDialog [data-alias=host] {--tint:#e4eaf0;--tone:#50697f}
+#crewActors i {grid-row:1/3;display:grid;place-items:center;width:35px;height:35px;border-radius:50%;color:var(--tone);background:var(--tint)}
+#crewActors svg {width:18px;height:18px}
+#crewActors span {font-size:13px;color:var(--crew-muted)}
+#crewActors [data-connected=true] span {color:#206f60}
+#crewActors [data-connected=true] span::before {content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#38957d;margin:0 5px 2px}
+#crewActors small {grid-column:2/-1}
+#crewDialog .crew-progress {
+  grid-column:2;
+  grid-row:1/3;
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  background:#f6f9fc;
+  border-left:1px solid var(--rule);
+  padding:22px var(--crew-pad) 16px;
+}
+#crewNow {display:flex;align-items:baseline;gap:10px;margin:12px 0 14px}
+#crewState {flex:none;border-radius:6px;font-size:13px;padding:3px 9px;background:#e6edf5;color:#435f77}
+#crewDialog[data-state=running] #crewState {background:#deedfb;color:#205880}
+#crewDialog:is([data-state=paused],[data-state=pausing],[data-state=failed],[data-state=unknown]) #crewState {background:#fcebdc;color:#8d4928}
+#crewDialog[data-state=done] #crewState,#crewResult {background:#e1f3ed;color:#20695a}
+#crewDialog #crewQuotes {white-space:pre-wrap;background:#e1f3ed;color:#306556;border-radius:9px 9px 0 0;padding:8px 14px 0}
+#crewResult {font-size:16px;font-weight:600;padding:1px 14px 9px;margin:0 0 12px;border-radius:0 0 9px 9px}
+#crewDialog #crewPlan {counter-reset:stage;display:grid;gap:17px;padding:11px 0}
+#crewPlan li {position:relative;padding-left:43px;color:var(--crew-muted);counter-increment:stage}
+#crewPlan b {display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+#crewPlan li::before {
+  content:counter(stage,decimal-leading-zero);
+  position:absolute;left:0;top:1px;
+  display:grid;place-items:center;
+  font-size:13px;font-weight:600;
+  width:30px;height:30px;
+  border-radius:50%;
+  color:#3b6587;
+  background:#e5eff8;
+}
+#crewPlan li:not(:last-child)::after {content:'';position:absolute;top:34px;bottom:-13px;left:15px;border-left:1px solid #cfdeeb}
+#crewEvents {contain:size;min-height:0;flex:1 1 0px;border-top:1px solid #dfe8f1;outline-offset:3px}
+#crewEvents li {
+  display:grid;
+  grid-template-columns:51px minmax(0,1fr);
+  gap:11px;
+  align-items:baseline;
+  padding:9px 5px 9px 0;
+}
+#crewEvents li+li {border-top:1px solid #e5edf4}
+#crewEvents b {text-align:center;font-size:13px;font-weight:500;border-radius:6px;padding:2px;color:var(--tone);background:var(--tint)}
+#crewDialog .crew-foot {border-top:1px solid var(--rule);padding:10px 16px;flex-wrap:wrap}
+@media(max-width:740px) {
+  #crewDialog {width:520px;--crew-pad:19px}
+  #crewDialog .crew-grid {grid-template-columns:minmax(0,1fr)}
+  #crewDialog .crew-progress {grid-area:auto;padding-block:15px;border-left:none;border-top:1px solid var(--rule)}
+  #crewDialog #crewPlan {gap:14px;padding-bottom:4px}
+  #crewForm {padding-block:14px}
+  #crewForm #crewHint {min-height:0}
+  #crewEvents {contain:none;flex:auto;max-height:40dvh;overscroll-behavior:auto}
+  #crewDialog .crew-people {padding-bottom:14px}
+  #crewDialog .crew-foot {padding:9px 11px}
+}
+@media(max-width:490px) {
+  #crewDialog {max-width:calc(100% - 18px);max-height:calc(100dvh - 18px);--crew-pad:15px;border-radius:14px}
+  #crewDialog .crew-top {padding:10px 8px 10px var(--crew-pad)}
+  #crewDialog .crew-top .crew-line {display:grid;grid-template-columns:1fr auto auto;gap:0 4px}
+  #crewScope {grid-column:1/-1;grid-row:2;margin:0}
+  #crewDialog .crew-foot {gap:1px;padding-inline:6px}
+  #crewDialog .crew-foot button {padding-inline:6px;gap:4px;font-size:13px}
+  #crewDialog #crewDesk svg {display:none}
+}
+@media(max-height:460px) {
+  #crewDialog {max-height:calc(100dvh - 12px)}
+  #crewDialog .crew-top {padding-block:5px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #crewDialog[open] {animation:none}
+  #crewDialog button,#crewOpen {transition:none}
+  #crewDialog button:active,#crewOpen:active {transform:none}
+}

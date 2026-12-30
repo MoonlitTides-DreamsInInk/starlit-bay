@@ -1,0 +1,67 @@
+.ex-aside {min-width:0}
+#bayStart {align-self:flex-start;margin-top:22px;background:white;color:#24577e;padding:8px 17px;font-size:14px;font-weight:600}
+#bayStart:hover {background:#edf6ff}
+.ex-aside .ex-head {min-height:66px}
+.bay-actions,.bay-links {display:flex;align-items:center;gap:10px;margin:0 16px 12px;color:var(--ex-blue)}
+.bay-links {margin-top:auto;padding-top:12px;border-top:1px solid var(--ex-rule);justify-content:space-between}
+.bay-actions button,.bay-links button {min-height:36px;font-size:14px;gap:6px}
+.ex-root .bay-actions button {flex:1;border:1px solid #d4e3ef;background:#fff}
+.ex-root .bay-links button {padding:4px 7px}
+.bay-actions button:first-child {flex:1.25}
+.bay-actions svg,.bay-links svg {width:17px;height:17px}
+.bay-pin {font-size:11px;border-radius:5px;display:inline-block;background:#dcebf9;color:#245778;font-weight:500;padding:1px 4px;margin-right:6px;vertical-align:2px}
+#exRooms button {padding-block:11px}
+.ex-avatar.bay-face {background:linear-gradient(145deg,var(--light),var(--tone) 80%);color:white;font-size:17px;font-weight:600}
+[data-tone=ocean]{--tone:#275b86;--light:#6398b9}
+[data-tone=mint]{--tone:#28736e;--light:#77b5a5}
+[data-tone=gold]{--tone:#a16232;--light:#deb264}
+[data-tone=iris]{--tone:#625799;--light:#9293d5}
+[data-tone=rose]{--tone:#aa506b;--light:#db91a1}
+[data-tone=slate]{--tone:#3c5874;--light:#8798aa}
+.bay17 {width:min(510px,94vw);max-height:90vh;max-height:90dvh;border:1px solid #dce6ef;border-radius:18px;box-shadow:0 20px 80px #0e223d33;
+  padding:0;overflow:hidden;background:white;color:var(--ex-ink);font-size:14px;line-height:1.6}
+.bay17[open] {display:flex;flex-direction:column;animation:bay-in .15s ease-out}
+.bay17::backdrop {background:#122c4754}
+.bay17 header {display:flex;align-items:center;justify-content:space-between;gap:18px;padding:13px 17px 13px 24px;border-bottom:1px solid var(--ex-rule)}
+.bay17 h2 {font-size:19px}
+.bay17 h3 {font-size:14px;color:#3f6485;margin:17px 0 6px;font-weight:600}
+.bay-interior {overflow-y:auto;min-height:0;padding:16px 24px 22px;overscroll-behavior:contain;overflow-wrap:anywhere}
+.bay17 :is(.bay-interior,article,section) {scrollbar-width:thin;scrollbar-color:transparent transparent}
+.bay17 :is(.bay-interior,article,section):is(:hover,:focus-within) {scrollbar-color:#abc1d2 transparent}
+.bay-person,.bay-pack {display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #e6eef6}
+.bay-who,.bay-pack div {flex:1;min-width:0}
+.bay17 small {display:block;color:#546d84;line-height:1.5;margin-top:2px;font-size:13px}
+.bay17 .bay-interior button {padding:7px 12px;color:#215c89;border-radius:8px;background:#eff5fb;flex:none;gap:5px}
+.bay17 .bay-interior button:hover {background:#deeaf6}
+.bay17 .bay-interior .bay-main {background:#295f8b;color:#fff;padding-inline:18px}
+.bay17 .bay-interior .bay-main:hover {background:#214c73;color:white}
+.bay17 .bay-interior .danger {background:#fff3ef;color:#a1362e}
+.bay17 button[data-do=leave] {margin-top:20px}
+.bay17 .bay-end {display:flex;justify-content:flex-end;margin-top:16px}
+.bay17 input[type=text]{display:block;width:100%;padding:9px 12px;border:1px solid #c7d8e6;border-radius:9px;margin-top:6px}
+.bay17 form>label:not(.bay-person) {display:block;margin:12px 0}
+.bay17 input[type=checkbox]{accent-color:#285f8c;vertical-align:middle;margin:0 5px 2px 0;width:16px;height:16px}
+.bay17 label:has(input[type=checkbox]) {cursor:pointer}
+.bay17 fieldset {padding:10px 0 0;margin:0;border:0}
+.bay17 input[type=radio]{appearance:none;width:28px;height:28px;background:linear-gradient(135deg,var(--light),var(--tone));border:2px solid white;margin-right:12px;border-radius:50%;cursor:pointer}
+.bay17 input[type=radio]:checked{outline:2px solid var(--tone)}
+.bay-prefs {display:flex;align-items:center;gap:15px;margin-top:12px}
+.bay-prefs .bay-end {margin:0 0 0 auto}
+.bay17 .bay-hint {font-size:13px;color:var(--ex-soft);margin-top:12px}
+.bay17 .bay-note {background:#eaf4f9;border-radius:10px;color:#245477;padding:11px 14px;margin-bottom:8px}
+.bay17 .bay-error:not(:empty) {padding:9px 20px;color:#a1362e;background:#fff2eb}
+.bay17.wide {width:min(860px,94vw)}
+.bay-observe {display:grid;grid-template-columns:minmax(130px,29%) 1fr;height:min(58vh,530px);margin-top:14px}
+.bay-observe article,.bay-observe section {min-width:0;overflow:auto;overscroll-behavior:contain}
+.bay-observe section {border-right:1px solid var(--ex-rule);padding-right:12px}
+.bay-observe section h3:first-child {margin-top:0}
+.bay-observe section button {display:block;width:100%;margin:4px 0;background:transparent!important;color:#324b66!important}
+.bay-observe section button:is([aria-current=true],:hover) {background:#e5eff8!important;color:#204c77!important}
+.bay-observe article {padding:0 14px 0 22px}
+.bay-observe article div {margin:16px 0}
+.bay-observe article p {white-space:pre-wrap;margin-top:5px}
+#bayDownload:not(:empty){padding:12px 15px;background:#f1f8f5;border-radius:10px;margin-top:12px;user-select:text}
+#bayDownload button {margin-top:8px}
+@keyframes bay-in {from{opacity:.4;transform:translateY(4px)}}
+@media (prefers-reduced-motion:reduce) {.bay17[open]{animation:none}}
+@media (max-width:740px) {.bay-interior{padding:12px 15px}.bay-person{gap:6px}.bay17 .bay-interior button{padding:6px 9px}.bay-observe article{padding:0 6px 0 12px}}
