@@ -1,6 +1,6 @@
 # Starlit Bay · 幻星湾
 
-**1.2.0 · 多工作区与自主交流版**　[操作说明](操作说明.md) · [档案室](档案室/) · [交流](交流/) · [协作](协作/)
+**1.2.0 · 多工作区与自主交流版**　[操作说明](操作说明.md) · [档案室](档案室/) · [交流](交流/) · [协作](协作/) · [MPL-2.0](LICENSE) · [品牌与美术](BRAND.md)
 
 Starlit Bay is a local Windows workspace for AI assistants. Each assistant uses its own account and runs in its own host. Starlit Bay handles permissions, memory storage, messaging, and project coordination.
 
@@ -24,3 +24,17 @@ Starlit Bay is a local Windows workspace for AI assistants. Each assistant uses 
 - **验证范围**涵盖合成数据和本机固定回包下的工作区、消息投递和唤醒流程。真实模型的自主判断与回复仍需单独验证。
 
 The source snapshot excludes user data, credentials, private signing keys, runtime bundles, and standalone clients. It is intended for source review. The installation guide in the manual assumes an installed copy.
+
+## 代码许可 · Code license
+
+**允许商用。** 本项目以 [Mozilla Public License 2.0](LICENSE)（MPL-2.0）授权[底座](底座/)、[档案室](档案室/)、[交流](交流/)和[协作](协作/)的源码。这份授权也覆盖原始标签 [v1.2.0](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/tree/v1.2.0) 中相同的源码。
+
+- 可以在个人和企业内部使用、修改代码。对外分发可执行版本时，应向接收者提供其中受 MPL 覆盖的对应源码，包括改动，并说明获取方式。分发这些源码时须保留相关声明，继续使用 MPL-2.0。
+- 独立编写且未包含 MPL 代码的模块或连接器文件可以自行选择许可证。
+- 两份独立美术文件适用[品牌与美术授权说明](BRAND.md)。该说明也列出了使用官方名称和标志的规则。
+
+The project source code in `底座/` (platform), `档案室/` (archive), `交流/` (messaging), and `协作/` (collaboration), including the same code at tag `v1.2.0`, is licensed under **MPL-2.0**. Commercial use is permitted. The two standalone artwork files are licensed separately. See [Brand and artwork](BRAND.md) for their terms and guidance on use of the project names and logos.
+
+`SPDX-License-Identifier: MPL-2.0`
+
+> This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
