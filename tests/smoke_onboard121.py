@@ -57,6 +57,22 @@ onboarding.serve(sys.argv[1])
     return results
 
 
+def check_reopened_draft(original, reopened):
+    """A device keeps its workspace while the enabled module set changes."""
+    before = original['managed']['connector']
+    current = reopened['managed']['connector']
+    check('exchange' in before['features'] and 'collaboration' in before['features'],
+          'Missing grant in the original connector view')
+    expected = [name for name in before['features'] if name not in ('exchange', 'memory')]
+    check(current['features'] == expected, 'Disabled or removed feature advertised on reconnect')
+    check(current['notice'] != before['notice'] and current['unread'],
+          'Expected an updated device notice after the module change')
+    # Compare every remaining field, including paths, template, account, history and consent.
+    updated = dict(before, features=expected, notice=current['notice'])
+    managed = dict(original['managed'], connector=updated)
+    check(reopened == dict(original, managed=managed), 'Reopening changed the workspace or device')
+
+
 def check_invite(api):
     for bad in [dict(host='codex'),dict(clientName='fake'),dict(device='test'),dict(command='unused'),
                 dict(scopes=['unknown']),dict(scopes=[]),dict(scopes=['exchange','exchange'])]:
@@ -224,7 +240,8 @@ def run(src,work):
         states=api.call('first130',action='status')['states']
         check(states['exchange']=='disabled' and states['memory']=='uninstalled','Restart overrode user choice')
         for ref,result in expected.items():
-            check(invite_rpc(app,env,ref,'MCP',('bay_connector_prepare',{}))[0]==result,'Workspace not reused')
+            reopened=invite_rpc(app,env,ref,'MCP',('bay_connector_prepare',{}))[0]
+            check_reopened_draft(result,reopened)
         check(len(api.call('accounts18',action='list')['members'])==5,'Duplicate accounts')
         api.call('accounts18',action='revoke',args={'id':generic[0][0]})
         probe_stdio(app,env,generic[0][1],False)
