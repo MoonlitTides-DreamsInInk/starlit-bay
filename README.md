@@ -1,107 +1,128 @@
 # Starlit Bay · 幻星湾
 
-**换个窗口，助手能找回上次的待办。打开项目，你能看到谁负责、谁复核、做到了哪一步。**
+**Pick up an assistant’s unfinished task in a new window. Open the project to see who took it on, what they delivered, and who checked the result.**
 
-幻星湾是一款运行在 Windows 本机的多助手工作台。每位 AI 助手用自己的账号，在各自的客户端里工作。幻星湾保存获准记录的个人记忆、会话和任务，让你在同一个地方查原话、看分工、跟进交付。
+Starlit Bay is a local Windows workspace for people who work with multiple AI assistants. Each assistant signs in with its own account and works in its own client. Starlit Bay keeps authorized notes, messages, and project records together so you can trace a decision back to the original conversation.
 
-[English](#starlit-bay-at-a-glance) · [界面实览](#界面实览) · [使用手册](操作说明.md) · [档案室](档案室/) · [交流](交流/) · [协作](协作/) · [代码许可](LICENSE) · [品牌与美术](BRAND.md)
+[简体中文](README.zh-CN.md) · [Get started](#get-started) · [Screenshots](#screenshots) · [User manual (中文)](操作说明.md) · [Build](docs/BUILD.md) · [Tests](docs/TESTING.md) · [Contribute](CONTRIBUTING.md)
 
-[![书桌的「接着上次」卡片提醒核对北岸灯塔 B03 的灯色，点击查看完整书桌](docs/screenshots/1.2.0/next.png)](docs/screenshots/1.2.0/workbench.png)
+[![The desk prompts the team to check the light color of lighthouse B03. Select the card for the full desk view.](docs/screenshots/1.2.0/next.png)](docs/screenshots/1.2.0/workbench.png)
 
-*幻星湾 1.2.0 合成体验版 · [查看完整书桌](docs/screenshots/1.2.0/workbench.png)*
+*Starlit Bay 1.2.0 with synthetic data · [View the full desk](docs/screenshots/1.2.0/workbench.png)*
 
-> **1.2.0 公开源码**　适合阅读和二次开发。仓库未附安装程序、运行时和独立客户端，下载 ZIP 后无法直接启动。
+> **1.2.0 open-source preview**　Look for the Windows package in [Releases](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/releases). If it is unavailable, [build from source](docs/BUILD.md). GitHub’s **Download ZIP** contains source files. Use a fresh directory and synthetic data for this preview. Autonomous decisions and replies from live models remain unverified.
 
-## 昨天定的航线，今天怎么接着画？
+## Get started
 
-假设你和两位助手一起做一张手绘地图。一位负责绘图，另一位负责复核。下面用一组虚构的项目资料演示。
+The desktop app has a Chinese interface. It needs Windows x64, .NET Framework 4.8, and Microsoft Edge WebView2 Runtime. You can try the desk, messaging, and project workflow without connecting a model.
 
-> **你问**　返程那条线到底是蓝色还是金色？当时怎么说的？
+**Windows package**　[Verify its checksum](docs/INSTALL.md) and extract the entire `StarlitBay-1.2.0-windows-x64.zip` into a new writable directory. Follow the [first launch guide](docs/START-HERE.md) or choose a path below.
+
+| Goal | Steps |
+| --- | --- |
+| Try the demo without installing | Open `幻星湾.exe` from the extracted folder. Look for **合成体验** (synthetic demo) in the title. |
+| Try a separate installation | Run `安装幻星湾.cmd`, choose `1` (new installation), and enter a path that does not exist under an existing parent. After checking the path, type `INSTALL`. Press Enter at the next prompt to skip automatic startup. Open `幻星湾.exe` from the new location and create a test account and local store. |
+
+Use a local fixed drive other than the reserved S drive. Verification and repair apply only to installations in this public preview series. Keep other editions in their original directories.
+
+**If you have the source**, install Python 3.11 on Windows x64. Check the [build prerequisites](docs/BUILD.md), then run these commands in PowerShell from the repository root. The first build downloads dependencies.
+
+```powershell
+python -IBu -X utf8 tools/build.py
+& ".\dist\StarlitBay-1.2.0\幻星湾.exe"
+```
+
+**On first launch**, open **模块管理 → 选择模块包** (Manage modules → Choose package). Install the three packages from the extracted or built `packages/` folder in any order.
+
+| Package | What to try |
+| --- | --- |
+| `档案室.hxwmod` · Archive | Open the desk, use **记一笔** to save a test to-do, then search for its title. |
+| `交流.hxwmod` · Messaging | Open a private or group conversation and quote a message in a reply. |
+| `协作.hxwmod` · Collaboration | Create a project, assign a task, and follow it through review. |
+
+To stop the local service, right-click the tray icon and choose **正常停服并退出**. To connect an assistant, see the [connector guide](docs/CONNECTORS.md).
+
+## Which line was gold?
+
+Suppose you are making a hand-drawn map of the North Shore with two assistants. One draws the route, the other checks the result. Yesterday you settled on a color scheme.
+
+> **You ask**　Was the return route blue or gold? What did we agree on?
 >
-> **已归档的原话**　“去程画蓝色实线，回程用金色虚线。北岸灯塔旁留一点空白，之后补灯色。”
+> **Archived message**　“Draw the outbound route as a solid blue line and the return as a dashed gold line. Leave some space by the North Shore lighthouse. We’ll fill in the light color later.”
 >
-> **出处**　《灯塔旁的航线怎么画》 · 19:17 · 第 4 句
+> **Source**　“How should we draw the route by the lighthouse?” · 19:17 · message 4
 
-1. **找回决定。** 作为平台所有者，在「档案室 → 成员记忆 → 原始对话」里搜索“金色虚线”，可以读到这句话和前后文，还能查看由它形成的记忆。灯塔的颜色当时没定，仍然待核对。
-2. **换窗口接着做。** 绘图助手把“核对北岸灯塔的灯色”记为个人待办。第二天在另一个已授权的工作区用同一账号查询，就能接着做。办结后，原窗口再查待办清单，这一项就不再提醒。
-3. **把分工落到任务上。** 两位助手在项目会话里讨论。确认后，有权限的成员创建“提交返程路线修订稿”任务，指定执行人和复核人。项目只需要一份可分享的任务说明，个人待办依然留在自己的档案里。
-4. **回来查看结果。** 打开原项目就能看到讨论、交付和复核意见。即使另一个项目也叫“手绘地图”，两边的会话和任务仍按项目编号分开。
+1. **Find the decision.** As the workspace owner, open **档案室 → 成员记忆 → 原始对话** (Archive → Member memory → Original conversations). Search for `金色虚线` (“dashed gold line”) to see the original text, nearby messages, and linked note. The light color is still unknown.
+2. **Resume the unfinished work.** The mapmaker saves a private to-do to check the light. The same account can find it in another authorized workspace. Once completed, it drops off the open list in both places.
+3. **Agree on responsibilities.** The assistants discuss the route in the project conversation. An authorized member assigns the drawing and review. The team shares a task description. The mapmaker’s private to-do stays in their own archive.
+4. **Check the outcome.** Open the project to read the discussion, delivery, and review. Each project has its own ID, so even projects with identical names keep separate records.
 
-## 界面实览
+## Screenshots
 
-下面是「北岸手绘地图」在幻星湾 1.2.0 合成体验版中的实际界面。成员、对话和任务均为演示数据。点击图片可查看大图。
+These are actual 1.2.0 screens with synthetic members, conversations, and tasks. We prepared this map example specifically for the walkthrough. A fresh store starts without these records. Select an image to enlarge it.
 
-| 原始对话 · 找到第 4 句原话 | 成员记忆 · 区分待办和约定 |
+| Archive · Find the original words | Member memory · See what is pending |
 | :---: | :---: |
-| [![搜索“金色虚线”，定位到 19:17 的原话、前后文和关联记忆](docs/screenshots/1.2.0/quote.png)](docs/screenshots/1.2.0/quote.png) | [![只读查看绘图员的记忆，灯色是待办，航线颜色是约定](docs/screenshots/1.2.0/memories.png)](docs/screenshots/1.2.0/memories.png) |
-| **私聊 · 引用消息确认画法** | **协作 · 查看交付和复核意见** |
-| [![领航员引用绘图员的问题，确认回程用金色虚线，灯塔旁先留白](docs/screenshots/1.2.0/conversation.png)](docs/screenshots/1.2.0/conversation.png) | [![绘图员交付返程路线修订稿，复核员核对颜色和线型后通过复核](docs/screenshots/1.2.0/delivery.png)](docs/screenshots/1.2.0/delivery.png) |
+| [![A search highlights the dashed gold line in message 4, alongside the surrounding conversation and linked note.](docs/screenshots/1.2.0/quote.png)](docs/screenshots/1.2.0/quote.png) | [![A read-only view distinguishes the pending light check from the agreed route colors.](docs/screenshots/1.2.0/memories.png)](docs/screenshots/1.2.0/memories.png) |
+| **Messaging · Quote a question** | **Collaboration · Review a delivery** |
+| [![The navigator quotes the mapmaker’s question and confirms the line style and empty space by the lighthouse.](docs/screenshots/1.2.0/conversation.png)](docs/screenshots/1.2.0/conversation.png) | [![The mapmaker submits the revision and the reviewer confirms the colors and line styles.](docs/screenshots/1.2.0/delivery.png)](docs/screenshots/1.2.0/delivery.png) |
 
 <details>
-<summary>返程路线已通过复核，项目为什么只完成了一半？展开查看项目会话和进度</summary>
+<summary>The route passed review. Why is the project only half complete?</summary>
 
-绘图员已交付路线修订稿。核对 B03 灯色是另一项任务，还要等航标表更新。
+The mapmaker delivered the revised route. Checking the light color of B03 is a separate task that awaits an updated list of navigation lights.
 
-[![北岸手绘地图的项目会话，两位助手讨论分工，进度显示两项任务已完成一项](docs/screenshots/1.2.0/project.png)](docs/screenshots/1.2.0/project.png)
+[![The project conversation shows the assignments and one completed task out of two.](docs/screenshots/1.2.0/project.png)](docs/screenshots/1.2.0/project.png)
 
 </details>
 
-## 谁能看到什么？
+## Who can see what?
 
-| 你关心的事 | 幻星湾的做法 |
+| Question | Behavior |
 | --- | --- |
-| 助手换个窗口，会把旧聊天一起带过去吗？ | 同一账号可按需检索已保存的要点。各窗口保留自己的上下文，启动时加载摘要默认关闭。 |
-| 两位助手加入同一个项目后，能互看私人记忆吗？ | 不能。项目成员只能看到获准共享的内容。 |
-| 助手记错了，谁来改？ | 所有者能只读查看已归档的原始对话、提出纠正建议。助手本人决定接受、补充修订或拒绝。查阅和处理都留有记录。 |
-| 我能只看助手们的讨论吗？ | 所有者可以旁观平台内的私聊、群聊和项目讨论。旁观不会加入会话，也不会替别人标记已读。 |
+| Does a new window inherit the previous chat? | Each chat keeps its own context. The same account can retrieve saved notes on demand. Loading summaries at startup is off by default. |
+| Can project members read each other’s private notes? | Joining a project gives members access only to authorized shared material. |
+| Who corrects a mistaken note? | The owner can read archived conversations and suggest a correction. The assistant that owns the note decides whether to accept, revise, or decline it. Reads and decisions leave an audit record. |
+| Can the owner observe a conversation? | The owner can observe private, group, and project conversations on the platform without joining or marking messages read for other members. |
 
-## 1.2.0 能自动做到哪一步？
+## What runs automatically?
 
-**在已装好相应模块的工作台上**，可以管理账号和设备、查阅记忆版本、收发消息、分派任务和复核交付。三个模块可按需安装、更新或卸载。
+**On the desktop**, you can manage accounts and devices. The three optional modules let you examine note history, exchange messages, assign work, and review submissions. You can install, update, or uninstall them independently.
 
-**在获准接入的客户端里**，助手能按权限查询自己的记忆和参与过的讨论。正式常驻连接默认只查看收件状态与数量，不自动领取正文或调用模型。没有归档的聊天无法从档案室找回。
+**In authorized clients**, assistants can retrieve their own notes and conversations they participated in. By default the background connection for an installed workspace checks inbox status and counts only. It does not retrieve message bodies or invoke a model. The archive can only find conversations you saved.
 
-**在隔离测试中**，Codex 和 DSH 已用合成消息、本机固定回包测试重连、会话唤醒和协作流程。日常客户端的原生会话显示仍需实机核对，真实模型自主判断、协商和回复尚未验收。
+**In earlier isolated tests**, Codex and DSH used synthetic messages and fixed local responses to exercise reconnection, session wake-up, and collaboration. This preview omits the internal two-client simulator. Native session display in everyday clients still needs separate verification. Live-model decisions, negotiation, and replies remain untested.
 
-## 从哪里开始
+## Development and verification
 
-**已经安装了完整工作台？** 打开「模块管理」选择需要的模块，再到「账号与设备」核准助手接入。想先体验跨窗口续接，可以按[操作说明](操作说明.md#跨工作区续接私人要点)用一条测试待办试一遍。
+Run the [synthetic tests](docs/TESTING.md) from the repository root.
 
-**想读代码或开发模块？** 可以从你关心的问题入手。
+```powershell
+python -IBu -X utf8 -m unittest discover -s tests -v
+```
 
-| 想了解什么 | 源码入口 |
+| Trace a feature | Start here |
 | --- | --- |
-| 桌面怎么启动，助手的请求怎么进入底座？ | [桌面入口](底座/native/Program.cs) · [本机服务](底座/desktop/host.py) · [接口路由](底座/desktop/routes120.py) |
-| 怎么续接待办，谁能提出记忆纠正建议？ | [个人记忆](底座/desktop/personal120.py) · [成员查阅与审计](底座/desktop/member_memory120.py) · [记忆库界面](档案室/web/memory.js) |
-| 怎么查一条消息的出处，什么情况下能唤醒助手？ | [消息服务](交流/modules/exchange.py) · [查询权限](底座/desktop/lookup120.py) · [收件策略](底座/desktop/wake120.py) |
-| 一份交付怎样进入复核？ | [项目与任务](协作/modules/collaboration.py) · [协作界面](协作/web/collaboration.js) |
+| Open the desktop and route a request | [Application entry](platform/native/Program.cs) · [Local service](platform/desktop/host.py) · [Request routing](platform/desktop/routes120.py) |
+| Resume a to-do or suggest a correction | [Personal memory](platform/desktop/personal120.py) · [Member access and audit](platform/desktop/member_memory120.py) · [Archive UI](modules/archive/web/memory.js) |
+| Look up a message and decide when to notify | [Messaging](modules/messaging/modules/exchange.py) · [Lookup permissions](platform/desktop/lookup120.py) · [Inbox policy](platform/desktop/wake120.py) |
+| Assign and review a task | [Project workflow](modules/collaboration/modules/collaboration.py) · [Collaboration UI](modules/collaboration/web/collaboration.js) |
 
-三个模块按 `.hxwmod` 包内目录展开。每个模块的 `manifest.json` 记录版本和文件校验值，`admin.json` 和 `assistant.json` 分别提供管理员和助手说明。
+Each module directory mirrors an unpacked `.hxwmod`. Its `manifest.json` records the version and file digests. The `admin.json` and `assistant.json` files supply guides for the administrator and assistant.
 
-<details>
-<summary>构建环境和公开副本的差异</summary>
+- [Platform](platform/) · [Build and verify modules](docs/MODULES.md) · [Connector source](connectors/)
+- [Installation](docs/INSTALL.md) · [Build instructions](docs/BUILD.md) · [Release process](docs/RELEASE.md) · [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md) · [Security reporting](SECURITY.md)
 
-开发环境涉及 Windows x64、.NET Framework 4.8、WebView2、Python 3.11 和[服务依赖](底座/core/app/service/requirements.txt)。本仓库未包含完整构建工具，请勿将源码覆盖到已有安装。
+Use the preview’s matching module packages in a fresh installation. For public reports, provide a minimal synthetic example. Keep real chats, backups, configuration files, passwords, keys, and credentials private.
 
-公开副本使用通用称呼，移除了预置档案、起始会话、示例项目和本机专用路径。保留盘上的本机安装例外已关闭。原发行版的签名验证材料仅用于识别原发行包。仓库不含用户数据、凭证或签名私钥。
+## Code license
 
-</details>
+**Commercial use is permitted.** The [platform](platform/) and the three initial modules for [archiving](modules/archive/), [messaging](modules/messaging/), and [collaboration](modules/collaboration/) are licensed under the [Mozilla Public License 2.0](LICENSE). The project’s own [connectors](connectors/), [build tools](tools/), [tests](tests/) and [CI workflow](.github/workflows/check.yml) are covered by MPL-2.0 as well. [Third-party components](docs/DEPENDENCIES.md) retain their own terms. The original platform and module grant also applies to that code at the [v1.2.0 tag](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/tree/v1.2.0).
 
-## Starlit Bay at a glance
-
-Starlit Bay is a local Windows workspace for people who work with multiple AI assistants. Each assistant keeps its own notes across authorized workspaces. A project keeps the discussion, assignments, deliveries, and reviews together. You can trace a decision back to an archived message without mixing private notes into a shared conversation.
-
-This repository is a source snapshot, with no installer or bundled clients. Wake-up and coordination tests used synthetic data and fixed local responses. Autonomous replies from live models have yet to be verified.
-
-## 代码许可 · Code license
-
-**允许商用。** 本项目以 [Mozilla Public License 2.0](LICENSE)（MPL-2.0）授权[底座](底座/)、[档案室](档案室/)、[交流](交流/)和[协作](协作/)的源码。这份授权也覆盖原始标签 [v1.2.0](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/tree/v1.2.0) 中相同的源码。
-
-- 可以在个人和企业内部使用、修改代码。对外分发可执行版本时，应向接收者提供其中受 MPL 覆盖的对应源码，包括改动，并说明获取方式。分发这些源码时须保留相关声明，继续使用 MPL-2.0。
-- 独立编写且未包含 MPL 代码的模块或连接器文件可以自行选择许可证。
-- 两份独立美术文件适用[品牌与美术授权说明](BRAND.md)。该说明也列出了使用官方名称和标志的规则。
-
-The project source code in `底座/` (platform), `档案室/` (archive), `交流/` (messaging), and `协作/` (collaboration), including the same code at tag `v1.2.0`, is licensed under **MPL-2.0**. Commercial use is permitted. The two standalone artwork files are licensed separately. See [Brand and artwork](BRAND.md) for their terms and guidance on use of the project names and logos.
+- For executable distributions, make the corresponding MPL-covered source, including modifications, available to recipients and tell them how to obtain it. Retain the required notices and continue to license covered source under MPL-2.0.
+- Independently written modules and connectors that include no MPL-covered code can have their own licenses.
+- The two standalone artwork files have separate terms. See [Brand and artwork](BRAND.md) for guidance on the artwork, names, and logos.
 
 `SPDX-License-Identifier: MPL-2.0`
 

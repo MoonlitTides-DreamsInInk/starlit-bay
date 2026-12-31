@@ -1,0 +1,8 @@
+# 用于 1.2.0 单机安装的新申请。仅在获批的根会话专用项目内单独登记。
+# 到 account_status = active 后，后续可增加 '--expect-account','<本人小写账号>' 核对身份。
+# 如只需收件，使用 receiver.example.toml 替换本节。不得向其他工作区复制本机代号或配置。
+[mcp_servers.bay20_account]
+command = '<单机安装目录>\core\app\runtime\python.exe'
+args = ['-IBu','-X','utf8','<解压目录>\bay18.py','--formal','--root','<单机安装目录>','--home','<已登记数据目录>','--profile','<本机代号>']
+startup_timeout_sec = 30
+tool_timeout_sec = 60

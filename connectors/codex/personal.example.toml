@@ -1,0 +1,21 @@
+# 幻星湾 1.2.0 · 已批准的本人单机端，按需接入日常私人工作区。
+# 仅将此示例用于经本人核准和信任、独占的私人项目。不得装到全局、共用目录、
+# 收件端、群聊、私聊或项目协作会话。不要在同一窗口同时注册较宽权限的设备入口。
+# 复用已获批准的本机代号与小写账号，替换所有占位符，勿填写口令、恢复码或密钥。
+# 工作目录须由宿主给出，精确匹配私人目录。勿强制覆盖 cwd，勿将其他会话转到此目录。
+# 同一系统账户在此目录启动的其他进程也可能使用该绑定。项目不再独占时移除这两项。
+[mcp_servers.bay120_personal]
+command = '<单机安装目录>\core\app\runtime\python.exe'
+args = ['-IBu','-X','utf8','<解压目录>\personal_tools120.py','--formal','--root','<单机安装目录>','--home','<已登记数据目录>','--profile','<本机代号>','--expect-account','<本人小写账号>','--private-workspace','<本人独占的私人工作区>']
+startup_timeout_sec = 30
+tool_timeout_sec = 60
+
+# 可选 · 默认没有启动读取。确认摘要可以随会话交给当前模型后，才单独启用和信任以下区块。
+# SessionStart 只取至多三条本人有效私人摘要，不读取输入和聊天。需要限定话题时，
+# 在命令末尾追加 --topic '指定话题'。使用 Windows PowerShell，路径勿含单引号。
+# [[hooks.SessionStart]]
+# matcher = "^(startup|resume|compact)$"
+# [[hooks.SessionStart.hooks]]
+# type = "command"
+# command = '''& '<单机安装目录>\core\app\runtime\python.exe' '-IBu' '-X' 'utf8' '<解压目录>\personal_tools120.py' '--formal' '--root' '<单机安装目录>' '--home' '<已登记数据目录>' '--profile' '<本机代号>' '--expect-account' '<本人小写账号>' '--private-workspace' '<本人独占的私人工作区>' '--start' '''
+# timeout = 12

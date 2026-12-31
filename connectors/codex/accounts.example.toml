@@ -1,0 +1,8 @@
+# 仅为隔离模板。每个助手和每台设备各用一个新的本机代号。
+# 获批且所有者开启接收后，可在 args 末尾加入 '--wake-account','<本人小写账号>','--wake-mode','observe'。
+# 仅限隔离的合成账号。模板不会自动安装。
+[mcp_servers.bay18]
+command = '<本版目录>\core\app\runtime\python.exe'
+args = ['-IBu','-X','utf8','<解压目录>\bay18.py','--root','<本版目录>','--home','<合成体验数据目录>','--profile','<本机代号>']
+startup_timeout_sec = 30
+tool_timeout_sec = 60

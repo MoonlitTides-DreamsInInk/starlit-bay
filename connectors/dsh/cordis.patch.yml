@@ -1,0 +1,15 @@
+- insert:
+    - id: bay20-receiver
+      name: '@local/dsh-bay20-receiver'
+      config:
+        enabled: false
+        formal: true
+        nativeWake: false
+        wakeMode: 'observe'
+        statusOnly: true
+        root: ''
+        home: ''
+        profile: ''
+        account: ''
+        channel: ''
+        identity: ''

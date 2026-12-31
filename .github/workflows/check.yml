@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: MPL-2.0
+name: Source and Windows checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source:
+    name: Portable source checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -IBu -X utf8 tools/check_source.py
+      - run: python -IBu -X utf8 -m unittest discover -s tests -v
+
+  windows:
+    name: Windows distribution and synthetic workflows
+    needs: source
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - run: python -IBu -X utf8 tools/check_source.py
+      - run: python -IBu -X utf8 -m unittest discover -s tests -v
+      - run: python -IBu -X utf8 tools/release.py --out artifacts
+      - run: git diff --exit-code

@@ -1,0 +1,7 @@
+# 仅限 1.2.0 单机安装已批准的本人账号。只公开 bay20_status，无发言、正文或档案工具。
+# observe 仅接收状态。正式安装仅支持此模式。
+[mcp_servers.bay20_inbox]
+command = '<单机安装目录>\core\app\runtime\python.exe'
+args = ['-IBu','-X','utf8','<解压目录>\bay18.py','--formal','--root','<单机安装目录>','--home','<已登记数据目录>','--profile','<本机代号>','--wake-account','<本人小写账号>','--wake-mode','observe','--status-only']
+startup_timeout_sec = 30
+tool_timeout_sec = 60

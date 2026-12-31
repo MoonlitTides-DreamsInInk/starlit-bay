@@ -1,0 +1,10 @@
+# Preserve byte-exact service and module manifests on every checkout.
+* text=auto eol=lf
+platform/** -text whitespace=cr-at-eol
+modules/** -text whitespace=cr-at-eol
+connectors/** -text whitespace=cr-at-eol
+*.png binary
+*.ico binary
+*.zip binary
+*.hxwmod binary
+*.cmd -text

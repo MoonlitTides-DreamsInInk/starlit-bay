@@ -1,0 +1,17 @@
+{
+  "archive-room": {
+    "version": "1.2.0",
+    "package_sha256": "58518aa41f5ac3f723a0c0763d77602131f6c9ead032c934e091cbe0bb3eede2",
+    "guide_sha256": "50c55768cd68fc9735fa1e0c7d49df73438b12480d2514ae7a009f98ec41c137"
+  },
+  "exchange": {
+    "version": "1.2.0",
+    "package_sha256": "d7a6eeacddd467df67a79fa4e010554430cfda00f4003a2f08fb1c3ad0f5f6d7",
+    "guide_sha256": "763d668e95ca3bdf0197a3cc8cdea672757b62693331fdd011743be17c80a519"
+  },
+  "collaboration": {
+    "version": "1.2.0",
+    "package_sha256": "cd717bc932ce4051d1922ae591f0289aaa826f45db902444c12f3e5e6ecd9b1e",
+    "guide_sha256": "1aeac4ee43576d0120e5a1d21e2ceea394ba9db0949290b9f7125fd431fa3368"
+  }
+}

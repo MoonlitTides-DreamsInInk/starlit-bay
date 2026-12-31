@@ -1,0 +1,10 @@
+# 幻星湾 1.2.0 · 已批准的 Codex 个人端。只在本人可信的日常根会话登记。
+# 替换占位符后与现有同一身份入口择一使用，保留原项目和个人配置。
+# --workspace 指向单独授权的工作区父目录，由客户端为本人建立专属的「幻星湾」。
+# observe 只查看连接和待收数量，不自动收正文、不回信、不启动模型。
+# 不把本配置或通用 MCP 凭证放入群聊、私聊、项目工作区。业务会话应使用限权入口。
+[mcp_servers.bay120_workspace]
+command = '<单机安装目录>\core\app\runtime\python.exe'
+args = ['-IBu','-X','utf8','<解压目录>\bay18.py','--formal','--root','<单机安装目录>','--home','<已登记数据目录>','--profile','<本机代号>','--expect-account','<本人小写账号>','--workspace','<单独授权的工作区父目录>','--wake-host','codex','--workspace-mode','observe']
+startup_timeout_sec = 30
+tool_timeout_sec = 60

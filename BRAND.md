@@ -7,10 +7,10 @@
 | 对象 | 适用范围 |
 | --- | --- |
 | 官方名称 | 幻星湾、Starlit Bay |
-| 官方标志 | [书本星标](底座/web/mark.svg)、由它生成的应用图标、[启动页标志](底座/native/Startup.cs)、[工作台标志](底座/web/hub.html)和[帆船标志](底座/web/base/index.html) |
-| 湖景插画 | [湖景背景](底座/web/lake.png) |
+| 官方标志 | [书本星标](platform/web/mark.svg)、由它生成的应用图标、[启动页标志](platform/native/Startup.cs)、[工作台标志](platform/web/hub.html)和[帆船标志](platform/web/base/index.html) |
+| 湖景插画 | [湖景背景](platform/web/lake.png) |
 
-四个源码目录中，单独适用本说明的美术文件只有 `底座/web/mark.svg` 和 `底座/web/lake.png`。绘制或引用标志的 C#、HTML、脚本及样式表仍受 [MPL-2.0](LICENSE) 授权。代码中的名称和图形可以随源码保留，代码许可不授予第三方以官方品牌对外经营的权利。
+四个源码目录中，单独适用本说明的美术文件只有 `platform/web/mark.svg` 和 `platform/web/lake.png`。绘制或引用标志的 C#、HTML、脚本及样式表仍受 [MPL-2.0](LICENSE) 授权。代码中的名称和图形可以随源码保留，代码许可不授予第三方以官方品牌对外经营的权利。
 
 ## 可以直接使用的情形
 
@@ -30,7 +30,7 @@
 
 ## Brand and artwork
 
-The project names are **幻星湾** and **Starlit Bay**. Project logos include the book and star, its app icon, the startup and workspace marks, and the sailboat. The only standalone artwork files excluded from the MPL-2.0 code grant in the four source directories are [mark.svg](底座/web/mark.svg) and [lake.png](底座/web/lake.png).
+The project names are **幻星湾** and **Starlit Bay**. Project logos include the book and star, its app icon, the startup and workspace marks, and the sailboat. The only standalone artwork files excluded from the MPL-2.0 code grant in the four source directories are [mark.svg](platform/web/mark.svg) and [lake.png](platform/web/lake.png).
 
 Code that draws or references a logo remains under [MPL-2.0](LICENSE). You may retain names and graphics in that source code. The code license does not grant permission to brand a third-party product as official.
 

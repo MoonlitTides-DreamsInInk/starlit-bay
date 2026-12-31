@@ -1,0 +1,159 @@
+"""Reproduce the reviewed public .hxwmod files in a fresh, isolated desktop build."""
+# SPDX-License-Identifier: MPL-2.0
+import argparse
+from hashlib import sha256
+from importlib.util import module_from_spec, spec_from_file_location
+from io import BytesIO
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+PLATFORM = ROOT / 'platform'
+sys.path.insert(0, str(PLATFORM))
+from desktop import business110 as biz
+from desktop.hxwmod104 import _json, read_json
+
+DIRECTORIES = {'archive-room': 'archive', 'exchange': 'messaging', 'collaboration': 'collaboration'}
+LOCK = ROOT / 'tools/public_modules.json'
+LEDGER = 'desktop/trust110.py'
+MARKERS = ('单机数据', '体验数据', '桌面缓存', 'data48', 'LDC13.sha256')
+
+
+def read(path):
+    """Read an expected regular source file without following aliases."""
+    if (path.resolve(strict=True) != path or not path.is_file()
+            or not 0 < path.stat().st_size <= biz.MAX_BYTES):
+        raise ValueError(f'Invalid source file: {path.name}')
+    return path.read_bytes()
+
+
+def assemble(mid, folder):
+    manifest = read_json(read(folder / 'manifest.json'))
+    if not isinstance(manifest, dict) or manifest.get('id') != mid:
+        raise ValueError(f'{mid}: wrong module identity')
+    book = {k: manifest[k] for k in ('id', 'name', 'version', 'scope', 'summary')}
+    book.update(admin=read_json(read(folder / 'admin.json')),
+                assistant=read_json(read(folder / 'assistant.json')),
+                changes=read(folder / 'changes.txt').decode('utf-8'),
+                tool={'kind': 'business'})
+    # Paths come from the host contract, never from a manifest or a recursive glob.
+    parts = {name: read(folder / name) for name in biz.PATHS[mid]}
+    for name, data in parts.items():
+        data.decode('utf-8')
+        if name.endswith('.py'):
+            compile(data, name, 'exec', dont_inherit=True)
+    raw = biz.encode(book, parts)
+    # Both manuals and the source manifest must be byte-for-byte canonical too.
+    with ZipFile(BytesIO(raw)) as archive:
+        for name in ('manifest.json', 'admin.json', 'assistant.json', 'changes.txt'):
+            if archive.read(name) != read(folder / name):
+                raise ValueError(f'{mid}: {name} differs from canonical package (check LF and file hashes)')
+    return raw, book
+
+
+def add_release(mid, pin, current, releases, guides):
+    """Keep previous public pins for installed versions and retained manuals."""
+    if not isinstance(pin, dict):
+        raise ValueError(f'{mid}: malformed release')
+    history = pin.get('history', [])
+    if (not isinstance(history, list) or
+            {k: v for k, v in pin.items() if k != 'history'} != current):
+        raise ValueError(f'{mid}: public_modules.json does not match the reviewed release')
+    previous = ()
+    for row in (*history, current):
+        if not isinstance(row, dict) or set(row) != set(current):
+            raise ValueError(f'{mid}: malformed history')
+        version = row['version']
+        number = tuple(map(int, version.split('.'))) if biz.newer(version) else ()
+        if number < (1, 2, 0) or number <= previous:
+            raise ValueError(f'{mid}: expected increasing public versions starting at 1.2.0 or later')
+        previous = number
+        digest, guide = row['package_sha256'], row['guide_sha256']
+        if not all(isinstance(h, str) and re.fullmatch('[0-9a-f]{64}', h)
+                   for h in (digest, guide)) or digest in guides:
+            raise ValueError(f'{mid}: invalid or duplicate digest')
+        releases[mid, version] = digest
+        guides[digest] = guide
+
+
+def build(modules=ROOT / 'modules'):
+    pins = read_json(read(LOCK))
+    if not isinstance(pins, dict) or set(pins) != set(biz.IDS):
+        raise ValueError('Expected exactly the three published module identities')
+    releases, guides, packages = {}, {}, {}
+    for mid in biz.IDS:
+        raw, book = assemble(mid, modules / DIRECTORIES[mid])
+        digest = sha256(raw).hexdigest()
+        guide = sha256(_json(book)).hexdigest()
+        current = dict(version=book['version'], package_sha256=digest, guide_sha256=guide)
+        add_release(mid, pins[mid], current, releases, guides)
+        packages[biz.NAMES[mid] + '.hxwmod'] = raw
+
+    # Isolate readback from the official ledger imported by other code in this process.
+    spec = spec_from_file_location('desktop._verify_public', PLATFORM / 'desktop/business110.py')
+    reader = module_from_spec(spec)
+    spec.loader.exec_module(reader)
+    reader.RELEASES, reader.BOOK_DIGESTS = releases, guides
+    for mid in biz.IDS:
+        raw = packages[biz.NAMES[mid] + '.hxwmod']
+        record = reader.parse(raw)
+        reader.validate(record)
+        if record['id'] != mid or tuple(reader.payload(record)) != biz.PATHS[mid]:
+            raise ValueError(f'{mid}: package failed readback')
+    lines = ['"""Public source build. The original distribution has a separate release ledger."""']
+    for name, rows in (('RELEASES', releases), ('BOOK_DIGESTS', guides)):
+        lines.append(name + ' = {')
+        lines.extend(f'    {k!r}: {v!r},' for k, v in rows.items())
+        lines.append('}')
+    return packages, ('\n'.join(lines) + '\n').encode('ascii')
+
+
+def check_stage(dest):
+    if (dest.resolve(strict=True) != dest or not dest.is_dir() or dest.is_relative_to(PLATFORM)
+            or dest.is_relative_to(ROOT / 'modules') or dest == ROOT
+            or any(p.name.lower().startswith('.ldc') or p.name in MARKERS for p in dest.iterdir())):
+        raise ValueError('Use a fresh, unregistered staging copy of platform/')
+    for name in (LEDGER, 'desktop/business110.py', 'desktop/hxwmod104.py', 'desktop/catalog.py'):
+        if read(dest / name) != read(PLATFORM / name):
+            raise ValueError(f'Staging host is not a clean source copy: {name}')
+    if os.path.lexists(dest / 'packages'):
+        raise ValueError('Staging packages/ already exists. Rebuild into a new directory.')
+
+
+def stage(dest, packages, ledger):
+    dest = Path(os.path.abspath(dest))
+    check_stage(dest)
+    # The old ledger stays in force until every byte of the new set is on disk.
+    with tempfile.TemporaryDirectory(dir=dest, prefix='.modules-') as job:
+        temp = Path(job)
+        (temp / 'packages').mkdir()
+        for name, body in packages.items():
+            (temp / 'packages' / name).write_bytes(body)
+        (temp / 'trust110.py').write_bytes(ledger)
+        check_stage(dest)
+        (temp / 'packages').rename(dest / 'packages')
+        (temp / 'trust110.py').replace(dest / LEDGER)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument('--check', action='store_true', help='Rebuild and verify in memory only')
+    group.add_argument('--dest', type=Path, help='Fresh, disposable copy of platform/')
+    args = parser.parse_args()
+    packages, ledger = build()
+    if args.dest:
+        stage(args.dest, packages, ledger)
+    for mid, body in zip(biz.IDS, packages.values()):
+        print(f'{mid} {sha256(body).hexdigest()}')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (KeyError, TypeError, ValueError, SyntaxError, OSError) as exc:
+        raise SystemExit(f'Module build failed: {exc}') from None
