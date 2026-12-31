@@ -187,23 +187,53 @@
 #team .tm-records h3 {display:flex; align-items:center; gap:7px}
 #team .tm-records svg {width:17px; height:17px; color:#537794}
 #team .tm-timeline {padding:0; list-style:none; font-size:14px}
-#team .tm-timeline li {position:relative; padding:0 0 19px 25px}
-#team .tm-timeline li:not(:last-child)::before {
+#team .tm-timeline>li {position:relative; padding:0 0 19px 25px}
+#team .tm-timeline>li:not(:last-child)::before {
   content:''; position:absolute; left:6px; width:1px; top:10px; bottom:-10px; background:#d5e0eb;
 }
-#team .tm-timeline li::after {
+#team .tm-timeline>li::after {
   content:''; position:absolute; left:2px; top:7px; width:9px; height:9px; border-radius:50%;
   background:#86a4bf; box-shadow:0 0 0 3px #fff;
 }
-#team .tm-timeline li[data-op=submit]::after {background:#8675b7}
-#team .tm-timeline li[data-op=return]::after {background:#d68462}
-#team .tm-timeline li[data-op=approve]::after {background:#47967f}
-#team .tm-timeline li:is([data-op=decline],[data-op=request_reassign])::after {background:#cc8055}
-#team .tm-timeline li:is([data-op=ask_help],[data-op=answer_help])::after {background:#4f969e}
-#team .tm-timeline li>div {display:flex; align-items:center; flex-wrap:wrap; gap:2px 8px}
-#team .tm-timeline span {color:var(--tm-muted)}
+#team .tm-timeline>li[data-op=submit]::after {background:#8675b7}
+#team .tm-timeline>li[data-op=return]::after {background:#d68462}
+#team .tm-timeline>li[data-op=approve]::after {background:#47967f}
+#team .tm-timeline>li:is([data-op=decline],[data-op=request_reassign])::after {background:#cc8055}
+#team .tm-timeline>li:is([data-op=ask_help],[data-op=answer_help])::after {background:#4f969e}
+#team .tm-timeline>li>div {display:flex; align-items:center; flex-wrap:wrap; gap:2px 8px}
+#team .tm-timeline>li>div>span {color:var(--tm-muted)}
 #team .tm-timeline time {margin-left:auto}
 #team .tm-timeline p {margin-top:5px}
+/* The original criteria stay visible. Review results belong to individual events. */
+#team #teamCriteria {margin-top:19px}
+#team #teamCriteria .tm-description {flex-wrap:wrap;gap:5px 10px}
+#team .tm-criteria-list {
+  list-style:none; padding:0; font-size:14px; color:#324d66;
+  overflow-wrap:anywhere; border-block:1px solid var(--tm-rule);
+}
+#team .tm-criteria-list>li {
+  display:flex; align-items:baseline; gap:9px; padding:8px 2px;
+}
+#team .tm-criteria-list>li+li {border-top:1px solid var(--tm-rule)}
+#team .tm-criteria-list>li::before {
+  content:attr(data-criterion); min-width:21px; padding:0 3px;
+  border-radius:6px; font-size:12px; text-align:center;
+  color:var(--tm-blue); background:var(--tm-wash); font-variant-numeric:tabular-nums;
+}
+#team .tm-criteria-list span {min-width:0; flex:1}
+#team .tm-criteria-list small {
+  display:inline-flex; align-items:center; gap:3px; font-size:12px;
+  color:#925128; flex:none;
+}
+#team .tm-criteria-list small svg {width:14px; height:14px}
+#team .tm-criteria-list [data-check=true] small {color:#23745f}
+#team .tm-timeline .tm-criteria-list {
+  padding:3px 12px; margin-top:7px; border:none; border-radius:9px;
+  font-size:13px; background:#f5f8fb;
+}
+#team .tm-timeline .tm-criteria-list>li {padding-block:5px}
+#team .tm-submit-criteria {font-size:14px}
+#team .tm-submit-criteria ol {margin-top:7px}
 #team .tm-compose {
   flex:none; margin:10px var(--tm-g) 20px; border:1px solid #d3e0eb;
   border-radius:13px; padding:12px 14px; background:white; box-shadow:0 2px 8px #15355208;
@@ -320,6 +350,26 @@
 #team .tm-field textarea {min-height:85px}
 #team .tm-roles {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 15px}
 #team .tm-roles small {grid-column:1/-1}
+#team .tm-review-checks {border:none; min-width:0; padding:0}
+#team .tm-review-checks legend {padding:0; font-size:15px; font-weight:600; overflow-wrap:anywhere}
+#team #teamReviewProgress {
+  display:inline-block; font-size:12px; font-weight:500; margin-left:10px;
+  padding:2px 8px; border-radius:6px; background:var(--tm-wash);
+  color:var(--tm-blue); font-variant-numeric:tabular-nums;
+}
+#team .tm-review-checks small {display:block; margin:5px 0 9px}
+#team .tm-review-checks label {
+  display:flex; align-items:flex-start; gap:10px; font-size:14px; color:#304d68;
+  border:1px solid #dce6ef; border-radius:9px; padding:9px 12px;
+  cursor:pointer; overflow-wrap:anywhere;
+}
+#team .tm-review-checks label+label {margin-top:7px}
+#team .tm-review-checks label:hover {border-color:#7c9fbe}
+#team .tm-review-checks label:has(:checked) {color:#225d50; background:#eef8f5; border-color:#a8d5c9}
+#team .tm-review-checks input {
+  accent-color:#287862; flex:none; width:16px; height:16px; padding:0;
+  margin-top:3px; cursor:pointer; scroll-margin-block:92px;
+}
 #team .tm-partners {min-width:0; border:none; padding:0}
 #team .tm-partners legend {font-size:14px; margin-bottom:4px; padding:0}
 #team .tm-partners>div {margin-top:10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
@@ -407,3 +457,28 @@
 #team .tm-ack {font-size:12px;line-height:1.8;color:#546b80;text-align:center;overflow-wrap:anywhere}
 #team .tm-ack summary {cursor:pointer;padding:2px 8px;border-radius:6px}
 #team .tm-ack summary:hover {color:#245c8b;background:#edf5fd}
+
+/* On small screens, wrap a long action instead of clipping the status or title. */
+#team:lang(en) .tm-section {flex-wrap:wrap;gap:5px}
+#team:lang(en) .tm-section .tm-link {font-size:13px;padding-inline:2px}
+#team:lang(en) .tm-actionbar {
+  height:auto;flex-wrap:wrap;row-gap:6px;padding-block:10px;
+}
+#team:lang(en) .tm-actionbar :is(.tm-primary,.tm-outline) {
+  height:auto;min-height:34px;padding:6px 12px;white-space:normal;text-align:center;
+}
+#team:lang(en) .tm-thread-open span {font-size:11.5px;text-align:right}
+#team:lang(en) .tm-filters select {max-width:56%}
+#team:lang(en) :is(.tm-progress,.tm-compose>div,.tm-dialog-foot) {flex-wrap:wrap;row-gap:7px}
+#team:lang(en) .tm-progress span {white-space:normal}
+#team:lang(en) .tm-people {gap:12px}
+#team:lang(en) .tm-people small {font-size:12px}
+@media (max-width:1100px) {
+  #team:lang(en) .tm-section {padding-left:0;margin-inline:0}
+  #team:lang(en) .tm-people {gap:7px}
+  #team:lang(en) .tm-people .tm-avatar {width:26px;height:26px}
+}
+@media (max-width:490px) {
+  #team:lang(en) .tm-actionbar {gap:5px}
+  #team:lang(en) .tm-actionbar :is(.tm-primary,.tm-outline) {padding-inline:8px}
+}

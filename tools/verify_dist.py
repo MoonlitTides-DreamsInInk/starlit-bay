@@ -14,6 +14,7 @@ from build import PY, VERSION, GUIDES, packaged_doc, read_file, require, sha, so
 
 
 def verify(dest, seal=False):
+    from pack_clients import VERSION as CLIENT_VERSION
     dest = Path(os.path.abspath(dest))
     require(dest.resolve(strict=True) == dest and dest.is_dir(), 'Invalid desktop location')
     require(all(not p.name.startswith('.ldc') and p.name not in ('体验数据','单机数据','桌面缓存')
@@ -42,7 +43,7 @@ def verify(dest, seal=False):
         installer.make_manifest(dest)
     files = installer._release(dest)
     actual = {p.relative_to(dest).as_posix() for p in dest.rglob('*') if p.is_file()}
-    require(actual == set(files) | extras, 'Unexpected files outside the release inventory')
+    require(extras <= set(files) and actual == set(files), 'Unexpected files outside the release inventory')
     require(all(p.resolve(strict=True) == p for p in dest.rglob('*')), 'Links in package')
     guard = (dest/'core/app/runtime/python.exe', *PY)
     subprocess.run([*guard, dest/'core/tools/verify_files.py'], check=True, cwd=dest)
@@ -58,7 +59,7 @@ print('PACKS', __import__('json').dumps(clients17_manifest.PACKS))
     clients = json.loads(out.split('PACKS ',1)[1])
     require(set(clients) == {'codex','dsh','sdk'}, 'Missing public client')
     for key, record in clients.items():
-        path = dest/'clients17/packages'/f'Bay-{key}-{VERSION}.zip'
+        path = dest/'clients17/packages'/f'Bay-{key}-{CLIENT_VERSION}.zip'
         raw = read_file(path)
         require(record['file'] == path.name and record['sha256'] == sha(raw) and len(raw) == record['size'],
                 f'Client mismatch: {key}')

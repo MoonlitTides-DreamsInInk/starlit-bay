@@ -9,10 +9,13 @@ from .foundation import n,dpapi
 from .recovery13 import before_commit
 from .members import Lease,TALK,WORK,READ,WRITE
 from .auto14 import welcome,help_page
+from . import cap121, connector_registry142 as connectors
 
 PENDING_TTL=24*3600
 LEASE_SECONDS=300
 PRESENCE=45
+
+
 def now():return int(time.time())
 def valid_text(v,limit,empty=False):
     require(type(v)==str and (empty or v.strip()) and v==v.strip() and len(v)<=limit and
@@ -99,6 +102,10 @@ class Accounts:
         self.taken={}
         self.seen={}
         self.trials={}
+        self.probes121={}
+        self.managed142={}
+        self.receivers143={}
+        self.test142={}
         self.wake=Wake(self)
         # The dual-host QA harness is not part of the public distribution.
         self.demo=None
@@ -113,6 +120,7 @@ class Accounts:
 
     def _drop(self,did):
         self.wake.dropped(did)
+        connectors.drop(self,did)
         f=self.wake.get(self.rows.get(did,{}).get('account','')).get('flight')
         if f and f['device']==did:self.wake.instances.discard((did,f['instance']))
         self.live.pop(did,None)
@@ -141,6 +149,7 @@ class Accounts:
 
     def describe(self,d):
         p=public(d)
+        if 'client121' in d:p['client121']=d['client121']
         if p['state']=='pending' and now()-d['submitted']>=PENDING_TTL:p['state']='expired'
         member=self.people.get(d['account'])
         if member and p['state']=='active':
@@ -150,7 +159,10 @@ class Accounts:
         return p
 
     def _apply(self,sid,info,key):
-        require(set(info)=={'mode','account','device','name','bio','color','scopes'})
+        require(set(info)-{'client121'}=={'mode','account','device','name','bio','color','scopes'})
+        if 'client121' in info:
+            require(info['mode']=='join')
+            cap121.metadata(info['client121'])
         mode,alias=info['mode'],info['account']
         require(mode in ('join','add','recover') and type(alias)==str)
         valid_text(info['device'],32)
@@ -279,8 +291,8 @@ class Accounts:
         return new
 
     def _tools(self,lease):
-        result=list(MANAGE)+list(WAKE)+['bay_help','bay_manual_seen']+lease.tools
-        if ROOM in lease.parts:
+        result=list(MANAGE)+list(WAKE)+list(cap121.TOOLS)+list(connectors.TOOLS)+['bay_help','bay_manual_seen']+lease.tools
+        if ROOM in lease.parts and self.bus.supervisor.available('memory'):
             from .daily_memory12 import SCHEMAS
             result+=list(SCHEMAS)
         from .routes120 import available
@@ -316,7 +328,24 @@ class Accounts:
     def _call(self,d,instance,name,args):
         require(type(args)==dict and type(name)==str)
         a=d['account']
-        if name in WAKE:return self.wake.invoke(d,instance,name,args)
+        if name in connectors.INTERNAL or name in ('bay_connector_updates','bay_connector_seen'):
+            return connectors.invoke(self,d,instance,name,args)
+        if name=='bay_connector_manage':
+            raise DeliveryError(409,'请使用带本机维护功能的客户端。')
+        if name in cap121.TOOLS:
+            require(not args)
+            return cap121.guide() if name=='bay_connector_guide' else cap121.report(self,d)
+        if name=='connector_begin121':return cap121.begin(self,d,instance,args)
+        if name=='connector_finish121':return cap121.finish(self,d,instance,args)
+        if name in WAKE:
+            consume=(name=='wake_next' and args.get('observe') is not True) or name in ('wake_validate','wake_confirm')
+            # Production and every managed 1.2 receiver need an explicit per-device grant.
+            # Older isolated fixtures continue to exercise the independent protocol.
+            if consume and (self.base.formal or connectors.eligible(d) or connectors.attached(self,d,instance)):
+                require(connectors.active(self,d) and connectors.attached(self,d,instance),403,'本设备尚未开启主动收件。')
+                if name=='wake_next':
+                    require(args.get('host')==connectors.get(d)['template'] and args.get('routed') is True,403)
+            return self.wake.invoke(d,instance,name,args)
         if name=='account_devices':
             require(not args)
             return dict(account=a,current=d['id'],devices=[self.describe(x) for x in self.rows.values()
@@ -360,6 +389,9 @@ class Accounts:
             self.base.labels={**self.base.labels,a:label}
         if name=='member_me':
             result.update(tools=tools,onboarding=welcome(tools,lease),account=a,device=d['device'],auto_login=True)
+            result['connectorGuide']=cap121.guide()
+            result['connectorUpdate']=connectors.summary(self,d)
+            cap121.witness(self,d,instance)
         return result
 
     def request(self,signature,b):
@@ -386,6 +418,10 @@ class Accounts:
             if op=='apply':return self._apply(sid,p['data'],secret)
             if op=='close':
                 self.wake.dropped(sid,instance)
+                self.managed142.pop((sid,instance),None)
+                if self.receivers143.get(sid,(None,))[0]==instance:
+                    self.receivers143.pop(sid,None)
+                    self.wake.instances.discard((sid,instance))
                 live=self.live.get(sid,{})
                 live.pop(instance,None)
                 if not live:self._drop(sid)
@@ -441,6 +477,7 @@ class Accounts:
         require(alias=='star',403,'仅平台所有者可审核入驻与找回。')
         with self.lock:
             if op.startswith('wake_'):return self.wake.owner(alias,op,args)
+            if op=='connector142':return connectors.owner(self,args)
             if op=='review':return self._review(args)
             if op=='revoke':return self._revoke(args)
             if op=='freeze':return self._freeze(args)
@@ -452,4 +489,9 @@ class Accounts:
             for k,v in self.people.items():
                 rows.append(dict(v,devices=[self.describe(d) for d in self.rows.values()
                             if d['account']==k and d['state']=='active']))
+            for member in rows:
+                for device in member['devices']:
+                    d=self.rows[device['id']]
+                    device['connector142']=connectors.summary(self,d)
+                    if d.get('checked121'):device['diagnosis121']=cap121.report(self,d,owner=True)
             return dict(requests=sorted(pending,key=lambda d:d['submitted']),members=rows)

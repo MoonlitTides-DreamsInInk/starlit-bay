@@ -161,3 +161,8 @@
   #crewDialog button,#crewOpen {transition:none}
   #crewDialog button:active,#crewOpen:active {transform:none}
 }
+html:lang(en) #crewOpen {font-size:13px}
+html:lang(en) #crewDialog .crew-people .crew-line {flex-wrap:wrap;row-gap:3px}
+html:lang(en) #crewMembers {flex-basis:100%}
+html:lang(en) #crewCheck {margin-left:-8px}
+html:lang(en) #crewEvents li {grid-template-columns:76px minmax(0,1fr)}

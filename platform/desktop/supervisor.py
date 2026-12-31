@@ -16,6 +16,9 @@ class Supervisor:
         self.worker=None
         self.last_restart=None
         self.generation=0
+        from . import parts140
+        self.parts={mid:parts140.Part(self,mid) for mid in parts140.IDS}
+        self.features=frozenset()
         self.start_job=None
         self.watcher=None
         self.on_online=lambda:None
@@ -25,11 +28,20 @@ class Supervisor:
     def online(self):
         return self.status=='enabled' and self.worker is not None and self.worker.alive
 
+    def available(self, mid):
+        return self.online and mid in self.features
+
+    def invalidate(self):
+        self.generation+=1
+        self.status='disabled'
+        if self.worker:self.worker.stop()
+        self.worker=None
+
     def boot(self,first):
         # If a payload is absent or invalid the workbench can still start and exit.
         try:
             row=self.base.registration(ROOM)
-            if self.image is None:self.status='uninstalled'
+            if self.image is None:self.status=self.wanted
             elif self.wanted!='enabled':self.status='disabled'
             elif not row and not getattr(self.base,'locked14',False):self.control('enable')
             elif not row or row['status']!='enabled' or row['manifest']!=ARCHIVE:self.status='failed'
@@ -114,7 +126,7 @@ class Supervisor:
                     self.base.member(alias)
                     health=child.request(alias,'health',{},timeout=9)
                     if not health.get('ok'):raise ValueError()
-                    if not seeded and health['writable']:
+                    if not seeded and health['writable'] and len(self.features)==2:
                         # Do not invalidate a simultaneous module registration between read and commit.
                         with self.base.module_write:
                             child.request(alias,'seed',{},timeout=90)
@@ -125,7 +137,7 @@ class Supervisor:
                     row['revision']!=self.revision or not child.alive):raise ValueError()
             with self.lock:
                 if self.stop_event.is_set() or generation!=self.generation:return
-                if not seeded:n.put(marker,b'archive-room/v1')
+                if not seeded and len(self.features)==2:n.put(marker,b'archive-room/v1')
                 self.status='enabled'
         except Exception:
             if child:child.stop()

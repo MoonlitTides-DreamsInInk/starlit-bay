@@ -36,15 +36,35 @@ def _text(value, limit=4000, *, title=False):
     return value.strip() if title else value
 
 
-def _new_task(tid, actor, project, title, text, assignee, reviewer, at, source=''):
+# Optional on creation for compatibility with old packages and task histories.
+# The position of each criterion is fixed for all subsequent review rounds.
+CRITERIA = dict(type='array', minItems=1, maxItems=12, uniqueItems=True,
+                items=dict(type='string', minLength=1, maxLength=160,
+                           pattern=r'^(?=[\s\S]*\S)[^\u0000-\u001f\u007f-\u009f\u2028\u2029\ud800-\udfff]+$'))
+CHECKS = dict(type='array', minItems=1, maxItems=12, items=dict(type='boolean'))
+
+
+def _criteria(values):
+    require(type(values) is list and 1 <= len(values) <= CRITERIA['maxItems'],
+            400, '验收标准须为 1 至 12 项，无清单时请省略。')
+    rows = [_text(value, CRITERIA['items']['maxLength'], title=True) for value in values]
+    require(len(set(rows)) == len(rows), 400, '验收标准不能重复。')
+    return rows
+
+
+def _new_task(tid, actor, project, title, text, assignee, reviewer, at, source='', *, criteria=None):
     require(type(assignee) is str and type(reviewer) is str and
             assignee in project['members'] and reviewer in project['members'],
             400, '执行人和复核人必须是项目成员。')
     require(assignee != reviewer, 400, '请指定另一位成员复核。')
-    return dict(id=tid, project=project['id'], title=_text(title, 90, title=True),
+    task = dict(id=tid, project=project['id'], title=_text(title, 90, title=True),
                 text=_text(text), creator=actor, assignee=assignee, reviewer=reviewer,
                 source=source, status='assigned', rev=1, at=at, updated=at,
                 history=[dict(op='create', actor=actor, at=at, text='', rev=1)])
+    if criteria is not None:
+        task['criteria'] = _criteria(criteria)
+        task['history'][0]['criteria'] = task['criteria'].copy()
+    return task
 
 
 def _advance(task, project, actor, action, args, at):
@@ -54,6 +74,10 @@ def _advance(task, project, actor, action, args, at):
         text = _text(text)
     rev = task['rev'] + 1
     change = dict(op=action, actor=actor, at=at, text=text, rev=rev)
+    # Only a fresh review event can carry the outcome. Old checklists are
+    # never inferred from the latest delivery or inherited after a return.
+    require('criteria' not in args and ('checks' not in args or
+            (action in ('approve', 'return') and 'criteria' in task)))
     if action == 'discuss':
         require(status != 'done', 409, '已办结的任务不再追加讨论。')
     else:
@@ -62,6 +86,13 @@ def _advance(task, project, actor, action, args, at):
         require(actor == member, 403, '这一步需要指定的成员操作。')
         require(status in allowed, 409, '当前任务状态不支持此操作，请刷新。')
         require(task['assignee'] != task['reviewer'], 409, '请核对执行人和复验人。')
+        if action in ('approve', 'return') and 'criteria' in task:
+            checks = args.get('checks')
+            require(type(checks) is list and len(checks) == len(task['criteria'])
+                    and all(type(item) is bool for item in checks),
+                    400, '请按本轮验收标准逐项核对。')
+            require(action != 'approve' or all(checks), 400, '全部验收标准通过后才能办结。')
+            change['checks'] = checks.copy()
         if action == 'reassign':
             assignee = args['assignee']
             require(type(assignee) is str and assignee in project['members'] and
@@ -86,6 +117,29 @@ def _advance(task, project, actor, action, args, at):
         status = target
     task['history'].append(change)
     task.update(status=status, rev=rev, updated=at)
+
+
+def check_task_commit(before, after, actor, action, args, tid):
+    """Block an older worker that would discard criteria or skip review.
+
+    The host reprojects just the affected task, without importing the worker
+    or changing the format of legacy tasks. Replays do not commit new state.
+    """
+    if action == 'create' and 'criteria' in args:
+        expected = _new_task(tid, actor, before['projects'][args['project']],
+                             args['title'], args['text'], args['assignee'], args['reviewer'],
+                             after['clock'], args.get('source', ''), criteria=args['criteria'])
+    elif 'criteria' in before['tasks'].get(args.get('id'), {}):
+        prior = before['tasks'][args['id']]
+        require(tid == prior['id'] and args.get('rev') == prior['rev'], 409)
+        expected = dict(prior, history=prior['history'].copy())
+        _advance(expected, before['projects'][prior['project']], actor, action, args, after['clock'])
+    else:
+        return
+    current = after['tasks'].get(tid)
+    require(current == expected and
+            all(type(flag) is bool for flag in current['history'][-1].get('checks', ())),
+            409, '请更新协作模块后再核对验收标准。')
 
 
 # Transcript format 1, including group membership and quote boundaries.

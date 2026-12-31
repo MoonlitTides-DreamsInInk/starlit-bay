@@ -1,21 +1,29 @@
 (() => {
   'use strict';
+  const tr=(source,params)=>window.BayI18n.t('aux',source,params);
+  // Escape translated UI labels before inserting them into static markup.
+  const escapeLabel=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;')
+    .replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+  const ht=source=>escapeLabel(tr(source));
+  function bindingTime(date){
+    return date.toLocaleString(document.documentElement.lang,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  }
   const names={ink:'助手甲',yue:'助手乙',xi:'助手丙'};
-  const modes={read:'只读',talk:'交流',work:'协作'};
-  const reported={ready:'已适配',needs_approval:'需管理员确认',unsupported:'暂不支持'};
+  const modes={read:tr('只读'),talk:tr('交流'),work:tr('协作')};
+  const reported={ready:tr('已适配'),needs_approval:tr('需管理员确认'),unsupported:tr('暂不支持')};
   const handoff=[
-    '欢迎接入幻星湾。请先核对你的运行环境支持哪些本机接入和新会话启动方式。',
-    '请使用本人获准的独立身份，保留现有权限。需要安装、修改设置或信任启动命令时，先请管理员确认。',
-    '能连接时，先用 member_me 核对本人，再用 bay_help 查看入驻指南和获准的工具。仅用合成内容验证新会话读取和重连。',
-    '请回复可用方式、已验证的步骤和仍需协助之处。若未连通，说明卡在哪一步即可。请勿发送本机路径、口令、配置或聊天原文。'
+    tr('欢迎接入幻星湾。请先核对你的运行环境支持哪些本机接入和新会话启动方式。'),
+    tr('请使用本人获准的独立身份，保留现有权限。需要安装、修改设置或信任启动命令时，先请管理员确认。'),
+    tr('能连接时，先用 member_me 核对本人，再用 bay_help 查看入驻指南和获准的工具。仅用合成内容验证新会话读取和重连。'),
+    tr('请回复可用方式、已验证的步骤和仍需协助之处。若未连通，说明卡在哪一步即可。请勿发送本机路径、口令、配置或聊天原文。')
   ].join('\n');
-  const states={idle:'未连接',waiting:'等待客户端',pending:'待你确认',online:'已连接',saved:'已记住，未连接'};
-  const labels={exchange:'交流',collaboration:'任务'};
-  const reconnect='保持工作台运行，用原配置启动客户端即可自动重连。到期或权限变更后需重新配对。';
+  const states={idle:tr('未连接'),waiting:tr('等待客户端'),pending:tr('待你确认'),online:tr('已连接'),saved:tr('已记住，未连接')};
+  const labels={exchange:tr('交流'),collaboration:tr('任务')};
+  const reconnect=tr('保持工作台运行，用原配置启动客户端即可自动重连。到期或权限变更后需重新配对。');
   const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   const plug=svg('M8 7V3m8 4V3M5 8h14v3a7 7 0 0 1-14 0zM12 18v3');
   const copy=svg('M9 8h11v13H9z M5 16H4V3h11v1');
-  const label=(kind,id)=>`<label><input type="radio" name="linkMode" id="link${id}" value="${kind}" ${kind==='read'?'checked':''}><b>${modes[kind]}</b><span id="link${id}Scope"></span></label>`;
+  const label=(kind,id)=>`<label><input type="radio" name="linkMode" id="link${id}" value="${kind}" ${kind==='read'?'checked':''}><b>${escapeLabel(modes[kind])}</b><span id="link${id}Scope"></span></label>`;
   const line=x=>typeof x==='string'&&!/[\x00-\x1f\x7f]/.test(x);
   const count=x=>Number.isSafeInteger(x)&&x>=0;
   const bound=x=>x?.remember&&['online','saved'].includes(x.state);
@@ -63,15 +71,18 @@
         x.mode==='work'?x.sources.includes('collaboration'):x.sources.length>0||x.memory)&&
       ('daily' in x?dailyBinding(x):launchable(x));
   }
+  function scopeLabel(scope,mode){
+    return mode==='read'?tr('{scope}只读',{scope}):tr('{scope}可读写',{scope});
+  }
   function access(x){
     if(x.daily){
-      const scope=[x.memory_write?(x.alias==='xi'?'仅可记录一条潮汐演练待办':'个人记忆可记短要点'):'个人记忆只读'];
-      for(const id of x.sources)scope.push(labels[id]+(x.mode==='read'?'只读':'可读写'));
-      if(!x.sources.length)scope.push('不开放交流与任务');
+      const scope=[x.memory_write?(x.alias==='xi'?tr('仅可记录一条潮汐演练待办'):tr('个人记忆可记短要点')):tr('个人记忆只读')];
+      for(const id of x.sources)scope.push(scopeLabel(labels[id],x.mode));
+      if(!x.sources.length)scope.push(tr('不开放交流与任务'));
       return scope.join(' · ');
     }
-    const scope=Object.entries(labels).map(([id,name])=>x.sources.includes(id)?name+(x.mode==='read'?'只读':'可读写'):'不开放'+name);
-    scope.push(x.memory_write?'可查看本人档案、主动记录私人工作记忆':x.memory?'本人档案只读':'不开放档案');
+    const scope=Object.entries(labels).map(([id,name])=>x.sources.includes(id)?scopeLabel(name,x.mode):tr('不开放{scope}',{scope:name}));
+    scope.push(x.memory_write?tr('可查看本人档案、主动记录私人工作记忆'):x.memory?tr('本人档案只读'):tr('不开放档案'));
     return scope.join(' · ');
   }
   let previous;
@@ -80,12 +91,12 @@
     const candidate=document.documentElement.dataset.edition==='candidate';
     if(!host||(candidate?viewer!=='star':!Object.hasOwn(names,viewer)))return ()=>{};
     let alias=candidate?'':viewer;
-    const who='<span class="lk-who">'+(names[alias]||'助手')+'</span>';
-    const warning=candidate?'同一 Windows 账户下的其他程序也能使用这个助手身份。':'同一 Windows 账户下的其他程序也能使用这个合成身份。';
+    const who='<span class="lk-who">'+(names[alias]||ht('助手'))+'</span>';
+    const warning=candidate?tr('同一 Windows 账户下的其他程序也能使用这个助手身份。'):tr('同一 Windows 账户下的其他程序也能使用这个合成身份。');
     const trigger=document.createElement('button'),panel=document.createElement('dialog');
     trigger.type='button';
     trigger.id='linkOpen';
-    trigger.innerHTML=plug+'助手接入'+svg('M9 5l7 7-7 7');
+    trigger.innerHTML=plug+ht('助手接入')+svg('M9 5l7 7-7 7');
     trigger.setAttribute('aria-haspopup','dialog');
     trigger.setAttribute('aria-controls','linkDialog');
     trigger.setAttribute('aria-expanded','false');
@@ -95,154 +106,154 @@
     panel.setAttribute('aria-describedby','linkScope');
     panel.innerHTML=`
       <div class="lk-top">
-        <h2 id="linkTitle">助手接入</h2>
-        <button id="linkRefresh" type="button" class="quiet">${svg('M20 4v6h-6M4 20v-6h6 M20 10A8.2 8.2 0 0 0 5 7 M4 14a8.2 8.2 0 0 0 15 3')}刷新</button>
-        <button id="linkClose" type="button" class="bare" aria-label="关闭助手接入" autofocus>${svg('M6 6l12 12M6 18L18 6')}</button>
+        <h2 id="linkTitle">${ht('助手接入')}</h2>
+        <button id="linkRefresh" type="button" class="quiet">${svg('M20 4v6h-6M4 20v-6h6 M20 10A8.2 8.2 0 0 0 5 7 M4 14a8.2 8.2 0 0 0 15 3')}${ht('刷新')}</button>
+        <button id="linkClose" type="button" class="bare" aria-label="${ht('关闭助手接入')}" autofocus>${svg('M6 6l12 12M6 18L18 6')}</button>
       </div>
       <p id="linkError" role="alert" hidden></p>
       <div class="lk-body">
-        ${candidate?`<div class="lk-assistants" role="group" aria-label="选择要管理的助手">
-          <span>管理助手</span>
+        ${candidate?`<div class="lk-assistants" role="group" aria-label="${ht('选择要管理的助手')}">
+          <span>${ht('管理助手')}</span>
           <button type="button" id="linkPickInk" aria-pressed="false">助手甲</button>
           <button type="button" id="linkPickYue" aria-pressed="false">助手乙</button>
         </div>`:''}
         <div class="lk-member">
           <i>${plug}</i>
-          <div><b id="linkMember">${names[alias]||'请选择一位助手'}</b><span id="linkState" role="status"></span>
-          <p id="linkScope">${candidate?'两位助手的授权和个人记忆相互独立。':'本机合成成员 · 不接入真实聊天，不调用模型'}</p></div>
+          <div><b id="linkMember">${names[alias]||ht('请选择一位助手')}</b><span id="linkState" role="status"></span>
+          <p id="linkScope">${candidate?ht('两位助手的授权和个人记忆相互独立。'):ht('本机合成成员 · 不接入真实聊天，不调用模型')}</p></div>
           <div id="linkClock" hidden><small></small><b id="linkTime" role="timer"></b></div>
         </div>
         <p id="linkAccess" hidden></p>
         <p id="linkBinding" hidden></p>
-        <div class="lk-choice" id="linkChoice" role="group" aria-label="接入方式" hidden>
-          <button type="button" id="linkAuto" aria-pressed="true" aria-controls="linkDailySetup">自动接入</button>
-          <button type="button" id="linkGeneral" aria-pressed="false" aria-controls="linkSetup">通用配对</button>
-          <button type="button" id="linkDaily" aria-pressed="false" aria-controls="linkDailySetup">日常续接</button>
+        <div class="lk-choice" id="linkChoice" role="group" aria-label="${ht('接入方式')}" hidden>
+          <button type="button" id="linkAuto" aria-pressed="true" aria-controls="linkDailySetup">${ht('自动接入')}</button>
+          <button type="button" id="linkGeneral" aria-pressed="false" aria-controls="linkSetup">${ht('通用配对')}</button>
+          <button type="button" id="linkDaily" aria-pressed="false" aria-controls="linkDailySetup">${ht('日常续接')}</button>
         </div>
         <section id="linkDailySetup" hidden>
-          <label for="linkDailyPath">助手工作目录</label>
-          <textarea id="linkDailyPath" rows="1" dir="ltr" autocomplete="off" spellcheck="false" placeholder="粘贴本机已有文件夹的完整路径" aria-describedby="linkDailyHint"></textarea>
+          <label for="linkDailyPath">${ht('助手工作目录')}</label>
+          <textarea id="linkDailyPath" rows="1" dir="ltr" autocomplete="off" spellcheck="false" placeholder="${ht('粘贴本机已有文件夹的完整路径')}" aria-describedby="linkDailyHint"></textarea>
           <p id="linkDailyHint"></p>
           <div id="linkAutoFields" hidden>
             <div class="lk-selects">
-              <label>接入范围<select id="linkAutoMode" aria-describedby="linkAutoScope">
-                <option value="personal">仅个人记忆</option>
-                <option value="read">个人记忆与查看工作</option>
-                <option value="talk">个人记忆与交流</option>
-                <option value="work">个人记忆与协作</option>
+              <label>${ht('接入范围')}<select id="linkAutoMode" aria-describedby="linkAutoScope">
+                <option value="personal">${ht('仅个人记忆')}</option>
+                <option value="read">${ht('个人记忆与查看工作')}</option>
+                <option value="talk">${ht('个人记忆与交流')}</option>
+                <option value="work">${ht('个人记忆与协作')}</option>
               </select></label>
-              <label>绑定期限<select id="linkAutoTerm">
-                <option value="week">7 天</option>
-                <option value="permanent">长期，直至撤销</option>
+              <label>${ht('绑定期限')}<select id="linkAutoTerm">
+                <option value="week">${ht('7 天')}</option>
+                <option value="permanent">${ht('长期，直至撤销')}</option>
               </select></label>
             </div>
             <p id="linkAutoScope"></p>
           </div>
-          <label class="lk-check"><input type="checkbox" id="linkDailyWrite" aria-describedby="linkDailyEffect">允许助手记录合成短要点</label>
+          <label class="lk-check"><input type="checkbox" id="linkDailyWrite" aria-describedby="linkDailyEffect">${ht('允许助手记录合成短要点')}</label>
           <p id="linkDailyEffect"></p>
           <div class="lk-duration">
             <p id="linkDailyPolicy"></p>
-            <p class="lk-warn">${warning}</p>
+            <p class="lk-warn">${escapeLabel(warning)}</p>
             <label class="lk-check"><input type="checkbox" id="linkDailyConfirm"><span id="linkDailyConsent"></span></label>
           </div>
         </section>
         <section id="linkDailyStatus" hidden>
           <h3 id="linkDailyHeading"></h3>
           <p id="linkDailyWork" dir="ltr"></p>
-          <div class="lk-stats" aria-label="本轮工作台统计">
-            <div><b id="linkDailyStarts"></b>启动读取</div>
-            <div><b id="linkDailyTools"></b>工具调用</div>
-            <div><b id="linkDailyAuto"></b>新增待核对</div>
+          <div class="lk-stats" aria-label="${ht('本轮工作台统计')}">
+            <div><b id="linkDailyStarts"></b>${ht('启动读取')}</div>
+            <div><b id="linkDailyTools"></b>${ht('工具调用')}</div>
+            <div><b id="linkDailyAuto"></b>${ht('新增待核对')}</div>
           </div>
           <p id="linkDailyEvidence"></p>
           <p id="linkReport" hidden></p>
           <p id="linkDailyNext"></p>
           <details id="linkDailyPreview">
-            <summary>查看 Codex 配置预览</summary>
-            <textarea id="linkDailyConfig" aria-label="Codex 配置预览" rows="4" spellcheck="false" readonly></textarea>
+            <summary>${ht('查看 Codex 配置预览')}</summary>
+            <textarea id="linkDailyConfig" aria-label="${ht('Codex 配置预览')}" rows="4" spellcheck="false" readonly></textarea>
             <div class="lk-row">
-              <small>含本机路径，请勿分享。</small>
-              <button type="button" id="linkDailyCopy" class="quiet">${copy}复制 TOML</button>
+              <small>${ht('含本机路径，请勿分享。')}</small>
+              <button type="button" id="linkDailyCopy" class="quiet">${copy}${ht('复制 TOML')}</button>
             </div>
           </details>
-          <p class="lk-warn">${warning}接入后，摘要会随请求交给该会话的模型。</p>
+          <p class="lk-warn">${escapeLabel(warning)}${ht('接入后，摘要会随请求交给该会话的模型。')}</p>
         </section>
         <section id="linkSetup" hidden>
-          <p>此处用于预置成员配对。已批准的独立账号请在「账号与设备」管理收件，无需重复配对。仅使用合成资料。</p>
-          <fieldset><legend>交流与任务权限</legend>
+          <p>${ht('此处用于预置成员配对。已批准的独立账号请在「账号与设备」管理收件，无需重复配对。仅使用合成资料。')}</p>
+          <fieldset><legend>${ht('交流与任务权限')}</legend>
             ${label('read','Read')}${label('talk','Talk')}${label('work','Work')}
           </fieldset>
-          <label class="lk-check"><input type="checkbox" id="linkMemory"><span>允许查看${who}本人的档案（只读）</span></label>
-          <label class="lk-check"><input type="checkbox" id="linkMemoryWrite" aria-describedby="linkWriteHint" disabled>允许助手主动记录私人工作记忆</label>
+          <label class="lk-check"><input type="checkbox" id="linkMemory"><span>${ht('允许查看')}${who}${ht('本人的档案（只读）')}</span></label>
+          <label class="lk-check"><input type="checkbox" id="linkMemoryWrite" aria-describedby="linkWriteHint" disabled>${ht('允许助手主动记录私人工作记忆')}</label>
           <p id="linkWriteHint"></p>
           <div class="lk-duration">
-            <label class="lk-check"><input type="checkbox" id="linkRemember" aria-describedby="linkDuration"><span>在本机记住${who}的绑定 7 天</span></label>
+            <label class="lk-check"><input type="checkbox" id="linkRemember" aria-describedby="linkDuration"><span>${ht('在本机记住')}${who}${ht('的绑定 7 天')}</span></label>
             <p id="linkDuration"></p>
-            <p id="linkWarning" hidden>${warning}</p>
+            <p id="linkWarning" hidden>${escapeLabel(warning)}</p>
           </div>
         </section>
         <section id="linkWaiting" hidden>
           <details id="linkBay17" hidden>
-            <summary>使用下载的交流客户端</summary>
-            <p>解压后在客户端目录打开 PowerShell。先核对下面的本机参数，再运行这条命令，核对码只在本机使用。不要发送参数或截图。</p>
-            <textarea readonly id="linkBay17Pair" aria-label="仅本机的配对命令" spellcheck="false" rows="5"></textarea>
-            <p>核准后再启动客户端。下面是 DSH 插件的绑定字段，默认关闭。工作台不会修改插件设置。</p>
-            <textarea readonly id="linkBay17Fields" aria-label="本机插件绑定字段" spellcheck="false" rows="6"></textarea>
+            <summary>${ht('使用下载的交流客户端')}</summary>
+            <p>${ht('解压后在客户端目录打开 PowerShell。先核对下面的本机参数，再运行这条命令，核对码只在本机使用。不要发送参数或截图。')}</p>
+            <textarea readonly id="linkBay17Pair" aria-label="${ht('仅本机的配对命令')}" spellcheck="false" rows="5"></textarea>
+            <p>${ht('核准后再启动客户端。下面是 DSH 插件的绑定字段，默认关闭。工作台不会修改插件设置。')}</p>
+            <textarea readonly id="linkBay17Fields" aria-label="${ht('本机插件绑定字段')}" spellcheck="false" rows="6"></textarea>
           </details>
-          <div class="lk-row"><h3 id="linkConfig">在客户端设置 MCP stdio</h3>
-            <button id="linkCopy" type="button" class="quiet">${copy}复制 JSON</button>
+          <div class="lk-row"><h3 id="linkConfig">${ht('在客户端设置 MCP stdio')}</h3>
+            <button id="linkCopy" type="button" class="quiet">${copy}${ht('复制 JSON')}</button>
           </div>
-          <p id="linkSetupHint">在本机客户端填入下面两项并启动。工作台不会修改个人配置。</p>
-          <div class="lk-row"><label for="linkCommand">启动程序</label>
-            <button type="button" class="quiet" id="linkCopyCommand" aria-label="复制启动程序">${copy}复制</button></div>
+          <p id="linkSetupHint">${ht('在本机客户端填入下面两项并启动。工作台不会修改个人配置。')}</p>
+          <div class="lk-row"><label for="linkCommand">${ht('启动程序')}</label>
+            <button type="button" class="quiet" id="linkCopyCommand" aria-label="${ht('复制启动程序')}">${copy}${ht('复制')}</button></div>
           <textarea id="linkCommand" rows="2" readonly spellcheck="false"></textarea>
-          <div class="lk-row"><label for="linkArgs">参数（JSON 数组）</label>
-            <button type="button" class="quiet" id="linkCopyArgs" aria-label="复制参数">${copy}复制</button></div>
+          <div class="lk-row"><label for="linkArgs">${ht('参数（JSON 数组）')}</label>
+            <button type="button" class="quiet" id="linkCopyArgs" aria-label="${ht('复制参数')}">${copy}${ht('复制')}</button></div>
           <textarea id="linkArgs" rows="3" readonly spellcheck="false"></textarea>
-          <p id="linkStatusHint">启动后，在该客户端调用 <code>link_status</code> 查看核对码。现在还没有授权。</p>
+          <p id="linkStatusHint">${ht('启动后，在该客户端调用 ')}<code>link_status</code>${ht(' 查看核对码。现在还没有授权。')}</p>
         </section>
         <section id="linkPending" hidden>
-          <h3>核对客户端申请</h3>
-          <p>在你启动的客户端调用 <code>link_status</code>，逐位核对它显示的短码。</p>
+          <h3>${ht('核对客户端申请')}</h3>
+          <p>${ht('在你启动的客户端调用 ')}<code>link_status</code>${ht('，逐位核对它显示的短码。')}</p>
           <strong id="linkCode"></strong>
-          <label class="lk-check"><input type="checkbox" id="linkConfirm" aria-describedby="linkAccess linkBinding linkCode">已核对来源和权限，两端短码一致</label>
-          <p>如果短码不同，或你没有发起申请，请点「取消接入」。</p>
+          <label class="lk-check"><input type="checkbox" id="linkConfirm" aria-describedby="linkAccess linkBinding linkCode">${ht('已核对来源和权限，两端短码一致')}</label>
+          <p>${ht('如果短码不同，或你没有发起申请，请点「取消接入」。')}</p>
         </section>
         <section id="linkOnline" hidden>
-          <h3>本次连接</h3>
-          <div class="lk-row"><span>工具调用</span><b id="linkCalls"></b></div>
+          <h3>${ht('本次连接')}</h3>
+          <div class="lk-row"><span>${ht('工具调用')}</span><b id="linkCalls"></b></div>
           <p id="linkSession"></p>
-          <p>已提交的操作可能继续完成，结果请回对应页面查看。</p>
+          <p>${ht('已提交的操作可能继续完成，结果请回对应页面查看。')}</p>
         </section>
         <div id="linkGuides">
           <div class="lk-guide-actions">
-            <button type="button" id="linkGuide" class="quiet">入驻指南</button>
-            <button type="button" id="linkManual" class="quiet">使用手册</button>
-            <button type="button" id="linkHandoff" class="quiet" aria-controls="linkLetter" aria-expanded="false">离线转交</button>
+            <button type="button" id="linkGuide" class="quiet">${ht('入驻指南')}</button>
+            <button type="button" id="linkManual" class="quiet">${ht('使用手册')}</button>
+            <button type="button" id="linkHandoff" class="quiet" aria-controls="linkLetter" aria-expanded="false">${ht('离线转交')}</button>
           </div>
           <div id="linkLetter" hidden>
-            <p>助手暂时连不上时，可先把这段说明转给它。未包含本机配置和身份凭据。</p>
-            <textarea id="linkLetterText" aria-label="离线入驻说明" rows="5" readonly spellcheck="false"></textarea>
+            <p>${ht('助手暂时连不上时，可先把这段说明转给它。未包含本机配置和身份凭据。')}</p>
+            <textarea id="linkLetterText" aria-label="${ht('离线入驻说明')}" rows="5" readonly spellcheck="false"></textarea>
             <div class="lk-row">
               <small id="linkLetterNote" role="status"></small>
-              <button type="button" id="linkLetterCopy" class="quiet">${copy}复制转交说明</button>
+              <button type="button" id="linkLetterCopy" class="quiet">${copy}${ht('复制转交说明')}</button>
             </div>
           </div>
         </div>
       </div>
       ${candidate?`<div id="linkDecision" class="lk-foot" hidden>
         <p id="linkPrompt" role="alert"></p>
-        <button type="button" id="linkBack" class="border">返回</button>
-        <button type="button" id="linkRevokeYes" class="border">确认撤销</button>
-        <button type="button" id="linkSwitchYes" class="primary">放弃更改并切换</button>
+        <button type="button" id="linkBack" class="border">${ht('返回')}</button>
+        <button type="button" id="linkRevokeYes" class="border">${ht('确认撤销')}</button>
+        <button type="button" id="linkSwitchYes" class="primary">${ht('放弃更改并切换')}</button>
       </div>`:''}
       <div class="lk-foot" id="linkActions">
         <small id="linkNote" role="status"></small>
         <button id="linkStop" type="button" class="border" hidden></button>
         <button id="linkRevoke" type="button" class="border" hidden></button>
-        <button id="linkStart" type="button" class="primary" hidden>开始配对${svg('M4 12h16m-6-6 6 6-6 6')}</button>
-        <button id="linkDailyBind" type="button" class="primary" hidden disabled>绑定并预览配置</button>
-        <button id="linkApprove" type="button" class="primary" hidden disabled>同意接入 10 分钟</button>
+        <button id="linkStart" type="button" class="primary" hidden>${ht('开始配对')}${svg('M4 12h16m-6-6 6 6-6 6')}</button>
+        <button id="linkDailyBind" type="button" class="primary" hidden disabled>${ht('绑定并预览配置')}</button>
+        <button id="linkApprove" type="button" class="primary" hidden disabled>${ht('同意接入 10 分钟')}</button>
       </div>`;
     document.body.append(panel);
     const get=id=>panel.querySelector('#link'+id);
@@ -267,8 +278,8 @@
       for(const [id,key] of [['PickInk','ink'],['PickYue','yue']]){
         get(id).setAttribute('aria-pressed',String(alias===key));
       }
-      announce('Member',names[alias]||'请选择一位助手');
-      for(const span of body.querySelectorAll('.lk-who'))span.textContent=names[alias]||'助手';
+      announce('Member',names[alias]||tr('请选择一位助手'));
+      for(const span of body.querySelectorAll('.lk-who'))span.textContent=names[alias]||tr('助手');
       get('Error').hidden=true;
       render(null);
       if(alias)request();
@@ -277,8 +288,8 @@
       // Approval is scoped to the visible member and grant. A poll can supersede either.
       decision={target,channel:model?.channel};
       const revoke=target==='revoke';
-      announce('Prompt',revoke?'撤销'+names[alias]+'的本机绑定？下次接入需要重新授权。':
-        '切换到'+names[target]+'将清除'+names[alias]+'尚未提交的设置。');
+      announce('Prompt',revoke?tr('撤销{name}的本机绑定？下次接入需要重新授权。',{name:names[alias]}):
+        tr('切换到{next}将清除{name}尚未提交的设置。',{next:names[target],name:names[alias]}));
       get('SwitchYes').hidden=revoke;
       get('RevokeYes').hidden=!revoke;
       get('Actions').hidden=body.inert=true;
@@ -298,33 +309,33 @@
       mode:get('AutoMode').value,term:get('AutoTerm').value});
     const autoScopes=()=>{
       const talk=model?.sources.includes('exchange'),work=model?.sources.includes('collaboration');
-      const scope=[talk?'交流':'',work?'任务':''].filter(Boolean).join('和');
+      const scope=[talk?tr('交流'):'',work?tr('任务'):''].filter(Boolean).join(tr('和'));
       return {
-        personal:'可查本人的记忆要点和对应出处，不开放交流和任务。',
-        read:scope&&('可以查看'+scope+'，无权发送消息或更改任务。'),
-        talk:talk?'允许收发消息和标记已读，不开放任务。':'',
-        work:work?(talk?'允许收发消息、管理群聊和名片、标记已读并处理任务。':'允许查看并处理任务，不开放交流。'):''
+        personal:tr('可查本人的记忆要点和对应出处，不开放交流和任务。'),
+        read:scope&&(tr('可以查看{scope}，无权发送消息或更改任务。',{scope})),
+        talk:talk?tr('允许收发消息和标记已读，不开放任务。'):'',
+        work:work?(talk?tr('允许收发消息、管理群聊和名片、标记已读并处理任务。'):tr('允许查看并处理任务，不开放交流。')):''
       };
     };
     function dailyOptions(){
       get('DailyConfirm').checked=false;
       const invalid=!!pathValue()&&!workspace(pathValue());
       get('DailyPath').setAttribute('aria-invalid',String(invalid));
-      announce('DailyHint',invalid?'请检查盘符、路径或特殊字符，不能选根目录或网络路径。':
-        flow==='auto14'?'首次配置后，在此目录新开会话即可按授权续接。每个目录只绑定一位助手。':
-        '仅此目录有效。请选择普通文件夹，每个目录只绑定一位成员。');
+      announce('DailyHint',invalid?tr('请检查盘符、路径或特殊字符，不能选根目录或网络路径。'):
+        flow==='auto14'?tr('首次配置后，在此目录新开会话即可按授权续接。每个目录只绑定一位助手。'):
+        tr('仅此目录有效。请选择普通文件夹，每个目录只绑定一位成员。'));
       const scopes=autoScopes();
       for(const opt of get('AutoMode').options)opt.disabled=!scopes[opt.value];
       if(!scopes[get('AutoMode').value])get('AutoMode').value='personal';
       announce('AutoScope',scopes[get('AutoMode').value]);
       const long=flow==='auto14'&&get('AutoTerm').value==='permanent';
-      announce('DailyConsent','确认'+names[alias]+'的目录与权限，'+(long?'长期绑定直至撤销':'在本机绑定 7 天'));
+      announce('DailyConsent',long?tr('确认{name}的目录与权限，长期绑定直至撤销',{name:names[alias]}):tr('确认{name}的目录与权限，在本机绑定 7 天',{name:names[alias]}));
       announce('DailyPolicy',flow==='auto14'?
-        '只生成配置预览。接入后，授权摘要会随请求交给该会话的模型。':
-        '只绑定'+names[alias]+'的个人记忆，不开放交流与任务。接入后，记忆摘要会随请求交给该会话的模型。');
+        tr('只生成配置预览。接入后，授权摘要会随请求交给该会话的模型。'):
+        tr('只绑定{name}的个人记忆，不开放交流与任务。接入后，记忆摘要会随请求交给该会话的模型。',{name:names[alias]}));
       announce('DailyEffect',get('DailyWrite').checked?
-        '可记笔记、待办。另开启「自动整理」后，每轮结束可整理已存的合成档案，供你核对。':
-        '个人记忆默认只读，不采集聊天原文。');
+        tr('可记笔记、待办。另开启「自动整理」后，每轮结束可整理已存的合成档案，供你核对。'):
+        tr('个人记忆默认只读，不采集聊天原文。'));
       disabled();
     }
     function choose(value){
@@ -341,17 +352,17 @@
     }
     function setup(sources){
       const talk=sources.includes('exchange'),work=sources.includes('collaboration');
-      announce('ReadScope',talk&&work?'查看交流和任务':talk?'查看交流':work?'查看任务':'请勾选本人档案，或启用交流、协作后刷新');
-      announce('TalkScope',talk?'收发消息、管理群聊和名片、标记已读，不开放任务':'交流未启用或无权访问');
-      announce('WorkScope',work?(talk?'收发消息、管理群聊和名片、标记已读并处理任务':'查看和处理任务，不开放交流'):'协作未启用或无权访问');
+      announce('ReadScope',talk&&work?tr('查看交流和任务'):talk?tr('查看交流'):work?tr('查看任务'):tr('请勾选本人档案，或启用交流、协作后刷新'));
+      announce('TalkScope',talk?tr('收发消息、管理群聊和名片、标记已读，不开放任务'):tr('交流未启用或无权访问'));
+      announce('WorkScope',work?(talk?tr('收发消息、管理群聊和名片、标记已读并处理任务'):tr('查看和处理任务，不开放交流')):tr('协作未启用或无权访问'));
     }
     function options(){
       const memory=get('Memory').checked,remember=get('Remember').checked;
       if(!memory)get('MemoryWrite').checked=false;
-      const writeHint='可新增本人的笔记、待办。约定和偏好须有出处并经人工确认。';
-      announce('WriteHint',memory?writeHint+(model?.sources.length?'':'未开放交流或任务，无法关联工作来源。'):'先允许查看本人档案，才能单独开启记录权限。');
-      announce('Duration',remember?'2 分钟内核对短码。工作台运行时，用原配置启动客户端可自动重连，随时可撤销。':
-        '一次接入一个本机客户端。2 分钟内核对短码，同意后可用 10 分钟。');
+      const writeHint=tr('可新增本人的笔记、待办。约定和偏好须有出处并经人工确认。');
+      announce('WriteHint',memory?writeHint+(model?.sources.length?'':tr('未开放交流或任务，无法关联工作来源。')):tr('先允许查看本人档案，才能单独开启记录权限。'));
+      announce('Duration',remember?tr('2 分钟内核对短码。工作台运行时，用原配置启动客户端可自动重连，随时可撤销。'):
+        tr('一次接入一个本机客户端。2 分钟内核对短码，同意后可用 10 分钟。'));
       get('Warning').hidden=!remember;
       get('Remember').setAttribute('aria-describedby',remember?'linkDuration linkWarning':'linkDuration');
       disabled();
@@ -422,7 +433,7 @@
       clearTimeout(tick);
       if(!foreground()||!model||model.state==='idle')return;
       if(persistent(model)){
-        announce('Time','直至撤销');
+        announce('Time',tr('直至撤销'));
         return;
       }
       const n=remaining();
@@ -431,8 +442,8 @@
         return;
       }
       const days=Math.floor(n/86400),hours=Math.floor(n%86400/3600),minutes=Math.floor(n%3600/60);
-      announce('Time',days?days+' 天'+(hours?' '+hours+' 时':''):
-        hours?hours+' 时'+(minutes?' '+minutes+' 分':''):pad(minutes)+':'+pad(n%60));
+      announce('Time',days?days+tr(' 天')+(hours?' '+hours+tr(' 时'):''):
+        hours?hours+tr(' 时')+(minutes?' '+minutes+tr(' 分'):''):pad(minutes)+':'+pad(n%60));
       tick=setTimeout(clock,Math.max(1,Math.min(1000,expires-Date.now())));
     }
     function render(next,phase='loading',started=Date.now()){
@@ -445,13 +456,13 @@
       if(changed){
         clean();
         body.scrollTop=0;
-        announce('Note',state==='idle'?'不会自动修改 Codex 设置':next?.daily?'仅预览，未自动安装配置':bound(next)?'收起面板后仍保留绑定':
-          state==='online'?'收起面板后仍保持连接':state==='waiting'||state==='pending'?'收起面板后仍会等待':
-          state==='expired'?'请刷新核对接入状态':'');
+        announce('Note',state==='idle'?tr('不会自动修改 Codex 设置'):next?.daily?tr('仅预览，未自动安装配置'):bound(next)?tr('收起面板后仍保留绑定'):
+          state==='online'?tr('收起面板后仍保持连接'):state==='waiting'||state==='pending'?tr('收起面板后仍会等待'):
+          state==='expired'?tr('请刷新核对接入状态'):'');
       }
       model=next;
       panel.dataset.state=state;
-      announce('State',!alias?'':next?.daily?.auto14?'自动接入已绑定':next?.daily?'日常续接已绑定':states[state]||({loading:'正在核对…',paused:'已隐藏接入信息',expired:'已到期，待核对'})[state]||'状态待核对');
+      announce('State',!alias?'':next?.daily?.auto14?tr('自动接入已绑定'):next?.daily?tr('日常续接已绑定'):states[state]||({loading:tr('正在核对…'),paused:tr('已隐藏接入信息'),expired:tr('已到期，待核对')})[state]||tr('状态待核对'));
       get('Actions').hidden=!alias||!!decision;
       const activeGrant=!!next&&state!=='idle';
       get('Clock').hidden=get('Access').hidden=!activeGrant;
@@ -467,7 +478,7 @@
           get('DailyWrite').checked=draft.write;
           get('AutoMode').value=draft.mode;
           get('AutoTerm').value=draft.term;
-          announce('Note','只预览配置，不修改 Codex 设置');
+          announce('Note',tr('只预览配置，不修改 Codex 设置'));
         }
         draft=null;
       }
@@ -477,41 +488,41 @@
       get('Online').hidden=state!=='online';
       if(state==='idle'&&changed){
         setup(next.sources);options();dailyOptions();
-        if(writing==='revoke')announce('Note','已撤销绑定');
-        else if(writing==='stop')announce('Note',old?.state==='online'?'连接已断开':'已取消接入');
-        else if(wasActive)announce('Note','接入已结束或失效，请重新配对');
+        if(writing==='revoke')announce('Note',tr('已撤销绑定'));
+        else if(writing==='stop')announce('Note',old?.state==='online'?tr('连接已断开'):tr('已取消接入'));
+        else if(wasActive)announce('Note',tr('接入已结束或失效，请重新配对'));
       }
       if(next)wasActive=activeGrant;
       if(activeGrant){
         expires=started+(bound(next)?next.remember_seconds:next.seconds)*1000;
-        get('Clock').querySelector('small').textContent=persistent(next)?'长期绑定':bound(next)?'绑定剩余':state==='online'?'授权剩余':'配对剩余';
+        get('Clock').querySelector('small').textContent=persistent(next)?tr('长期绑定'):bound(next)?tr('绑定剩余'):state==='online'?tr('授权剩余'):tr('配对剩余');
         announce('Access',access(next));
-        announce('Stop',state==='online'?'断开连接':'取消接入');
+        announce('Stop',state==='online'?tr('断开连接'):tr('取消接入'));
         if(bound(next)){
           const end=new Date(expires);
-          announce('Binding',persistent(next)?'可随时撤销。身份、权限或工作目录变更后需重新核对。':
-            '本机绑定将于 '+(end.getMonth()+1)+' 月 '+end.getDate()+' 日 '+pad(end.getHours())+':'+pad(end.getMinutes())+' 到期。'+
-            (next.daily?'请保持工作台运行，撤销后将停止新的访问。':reconnect));
-          announce('Revoke',state==='online'?'撤销绑定并断开':'撤销绑定');
-        }else if(next.remember)announce('Binding','同意后在本机记住 7 天，可随时撤销。'+warning);
+          announce('Binding',persistent(next)?tr('可随时撤销。身份、权限或工作目录变更后需重新核对。'):
+            tr('本机绑定将于 {time} 到期。',{time:bindingTime(end)})+
+            (next.daily?tr('请保持工作台运行，撤销后将停止新的访问。'):reconnect));
+          announce('Revoke',state==='online'?tr('撤销绑定并断开'):tr('撤销绑定'));
+        }else if(next.remember)announce('Binding',tr('同意后在本机记住 7 天，可随时撤销。')+warning);
         if(next.daily){
           const d=next.daily;
           get('DailyPreview').hidden=alias==='xi';
-          announce('DailyHeading',d.auto14?(alias==='xi'?'DSH 联调 · ':'自动接入 · ')+d.capabilities.length+' 项已授权工具':'日常续接');
+          announce('DailyHeading',d.auto14?(alias==='xi'?tr('DSH 联调 · '):tr('自动接入 · '))+tr('{count} 项已授权工具',{count:d.capabilities.length}):tr('日常续接'));
           announce('DailyWork',d.work);
-          announce('DailyStarts',d.starts+' 次');
-          announce('DailyTools',d.tools+' 次');
-          announce('DailyAuto',d.auto+' 条');
+          announce('DailyStarts',tr('{count} 次',{count:d.starts}));
+          announce('DailyTools',tr('{count} 次',{count:d.tools}));
+          announce('DailyAuto',tr('{count} 条',{count:d.auto}));
           if(d.auto14){
             const at=new Date(d.last_seen);
-            const when=(at.getMonth()+1)+' 月 '+at.getDate()+' 日 '+pad(at.getHours())+':'+pad(at.getMinutes());
-            announce('DailyEvidence',d.last_seen?'本轮最近成功调用于 '+when+'。计数仅代表请求已返回。':'本轮还没有收到助手请求。');
-            announce('DailyNext',alias==='xi'?(next.memory_write?'测试会话 A 记录合成待办，B 只续接。两端调用都计入工具调用。':'助手丙的 DSH 测试入口仅读取合成资料。'):
-              d.starts?'请在新会话核对合成记忆，确认首轮是否正确续接。':
-              '请先核对下方配置，按入驻指南完成本机设置，再到这个目录新开会话验证。');
+            const when=bindingTime(at);
+            announce('DailyEvidence',d.last_seen?tr('本轮最近成功调用于 {time}。计数仅代表请求已返回。',{time:when}):tr('本轮还没有收到助手请求。'));
+            announce('DailyNext',alias==='xi'?(next.memory_write?tr('测试会话 A 记录合成待办，B 只续接。两端调用都计入工具调用。'):tr('助手丙的 DSH 测试入口仅读取合成资料。')):
+              d.starts?tr('请在新会话核对合成记忆，确认首轮是否正确续接。'):
+              tr('请先核对下方配置，按入驻指南完成本机设置，再到这个目录新开会话验证。'));
             get('Report').hidden=!d.report;
-            announce('Report',d.report?'助手自报 · '+(d.report.harness==='codex'?'Codex':'其他客户端')+' · '+reported[d.report.result]:'');
-          }else announce('DailyEvidence','仅统计本次工作台运行期间的接入。日常聊天首轮续接仍待验证。');
+            announce('Report',d.report?tr('助手自报 · ')+(d.report.harness==='codex'?'Codex':tr('其他客户端'))+' · '+reported[d.report.result]:'');
+          }else announce('DailyEvidence',tr('仅统计本次工作台运行期间的接入。日常聊天首轮续接仍待验证。'));
         }
         if(configurable(next)){
           const useKit=!candidate&&next.remember&&next.mode==='talk'&&!next.memory;
@@ -525,7 +536,7 @@
             const snippet=JSON.stringify({enabled:false,...fields},null,2);
             if(get('Bay17Fields').value!==snippet)get('Bay17Fields').value=snippet;
           }
-          announce('Config',state==='saved'?'重连配置 · MCP stdio':'在客户端设置 MCP stdio');
+          announce('Config',state==='saved'?tr('重连配置 · MCP stdio'):tr('在客户端设置 MCP stdio'));
           get('SetupHint').hidden=get('StatusHint').hidden=state==='saved';
           const args=JSON.stringify(next.args);
           if(get('Command').value!==next.command)get('Command').value=next.command;
@@ -533,11 +544,11 @@
         }
         if(state==='pending'){
           announce('Code',next.code);
-          announce('Approve',next.remember?'同意并记住 7 天':'同意接入 10 分钟');
+          announce('Approve',next.remember?tr('同意并记住 7 天'):tr('同意接入 10 分钟'));
         }
         if(state==='online'){
-          announce('Calls',next.calls+' 次');
-          announce('Session',next.remember?'在有效期内按原授权自动续接。退出客户端会保留绑定，撤销后立即断开。':'到期后自动断开。');
+          announce('Calls',tr('{count} 次',{count:next.calls}));
+          announce('Session',next.remember?tr('在有效期内按原授权自动续接。退出客户端会保留绑定，撤销后立即断开。'):tr('到期后自动断开。'));
         }
       }
       clock();
@@ -556,7 +567,7 @@
       const ctrl=reader=new AbortController();
       if(!read){
         writing=action;
-        announce('Note',{start:'正在准备配对…',daily:'正在核对目录…',auto14:'正在确认自动接入…',approve:'正在确认授权…',stop:'正在结束接入…',revoke:'正在撤销绑定…'}[action]);
+        announce('Note',{start:tr('正在准备配对…'),daily:tr('正在核对目录…'),auto14:tr('正在确认自动接入…'),approve:tr('正在确认授权…'),stop:tr('正在结束接入…'),revoke:tr('正在撤销绑定…')}[action]);
       }
       get('Error').hidden=true;
       disabled();
@@ -576,17 +587,17 @@
         const binding=action==='daily'||action==='auto14';
         if(binding&&error?.status===400){
           get('DailyConfirm').checked=false;
-          announce('Error','无法使用此目录。请核对文件夹是否存在，并排除链接、网络目录和特殊字符。');
-          announce('Note','请重新核对目录后确认');
+          announce('Error',tr('无法使用此目录。请核对文件夹是否存在，并排除链接、网络目录和特殊字符。'));
+          announce('Note',tr('请重新核对目录后确认'));
           get('Error').hidden=false;
           return;
         }
         if(binding)draft=settings();
         render(null,'unknown');
-        announce('Error',error?.status===403?'权限不足或接入已失效，请刷新后核对权限。':
-          binding&&error?.status===409?'请刷新核对，确认目录未被占用，所选模块已启用。':
-          error?.status===409?'申请或权限已变化，请刷新后重新核对。':
-          read?'无法核对连接状态，请刷新重试。':'未能确认操作结果，请先刷新核对当前状态。');
+        announce('Error',error?.status===403?tr('权限不足或接入已失效，请刷新后核对权限。'):
+          binding&&error?.status===409?tr('请刷新核对，确认目录未被占用，所选模块已启用。'):
+          error?.status===409?tr('申请或权限已变化，请刷新后重新核对。'):
+          read?tr('无法核对连接状态，请刷新重试。'):tr('未能确认操作结果，请先刷新核对当前状态。'));
         get('Error').hidden=false;
       }finally{
         if(token===generation&&active()){
@@ -616,14 +627,14 @@
       try{
         await navigator.clipboard.writeText(text);
         if(serial!==copySerial||!foreground())return;
-        if(letter)announce('LetterNote','说明已复制，请自行转交');
-        else announce('Note',preview?'已复制配置，未安装':id==='Command'?'已复制启动程序':id==='Args'?'已复制参数':'已复制启动程序和参数');
+        if(letter)announce('LetterNote',tr('说明已复制，请自行转交'));
+        else announce('Note',preview?tr('已复制配置，未安装'):id==='Command'?tr('已复制启动程序'):id==='Args'?tr('已复制参数'):tr('已复制启动程序和参数'));
       }catch{
         if(serial!==copySerial||!foreground())return;
         const field=get(letter?'LetterText':preview?'DailyConfig':id==='Args'?'Args':'Command');
         if(preview)get('DailyPreview').open=true;
         field.focus();field.select();
-        announce(letter?'LetterNote':'Note',id?'请按 Ctrl+C 手动复制':'请分别手动复制启动程序和参数');
+        announce(letter?'LetterNote':'Note',id?tr('请按 Ctrl+C 手动复制'):tr('请分别手动复制启动程序和参数'));
       }
     }
     trigger.onclick=e=>{
@@ -717,7 +728,7 @@
           if(model?.state!=='idle'||flow===next)break;
           get('DailyWrite').checked=false;
           choose(next);dailyOptions();
-          announce('Note',flow!=='general'?'只预览配置，不修改 Codex 设置':'配对前不会开放访问');
+          announce('Note',flow!=='general'?tr('只预览配置，不修改 Codex 设置'):tr('配对前不会开放访问'));
           if(flow!=='general')get('DailyPath').focus();
           break;
         }

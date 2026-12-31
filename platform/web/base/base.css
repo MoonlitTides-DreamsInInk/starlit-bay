@@ -21,12 +21,22 @@ button.primary {padding:9px 18px;color:white;background:#285d87;box-shadow:0 2px
 button.primary:not(:disabled):hover {background:#194b73}
 svg:not(.brand svg) {height:20px;width:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 #baseDesk {min-height:100dvh;display:flex;flex-direction:column}
+/* Do not paint the empty catalog while the record service is warming up. */
+#baseDesk[data-preparing] > :is(main,footer),#deskPending {display:none}
+#baseDesk[data-preparing] > #deskPending {
+  display:flex;align-items:center;justify-content:center;gap:12px;flex:1;
+  color:var(--muted);font-size:14px;animation:deskPendingIn .14s ease-out .22s backwards
+}
+@keyframes deskPendingIn {from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  #baseDesk[data-preparing] > #deskPending{animation:none}
+}
 header {display:flex;gap:24px;align-items:center;padding:16px clamp(22px,5vw,70px);border-bottom:1px solid #e0e9f0;background:white}
-.brand {display:flex;align-items:center;gap:12px;letter-spacing:.07em;font-size:21px;font-weight:650;color:#203f59}
+.brand {white-space:nowrap;display:flex;align-items:center;gap:12px;letter-spacing:.07em;font-size:21px;font-weight:650;color:#203f59}
 .brand svg {width:36px;height:36px}
 .scope {margin-left:auto;font-size:13px;color:var(--muted)}
-.scope span,footer span {margin:0 5px}
-#baseExit {color:#425970;margin-right:-12px}
+.scope span:not([data-i18n]),footer span:not([data-i18n]) {margin:0 5px}
+#baseExit {color:#425970}
 main {width:min(910px,calc(100% - 88px));margin:clamp(23px,4.8vh,54px) auto 0}
 .lake {position:relative;isolation:isolate;overflow:hidden;border-radius:19px;background:#123566 url('/lake.png') center 58%/cover;color:white}
 .lake::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#071f43f0,#0e2d56ce 38%,#12295420 72%,transparent)}
@@ -35,9 +45,12 @@ main {width:min(910px,calc(100% - 88px));margin:clamp(23px,4.8vh,54px) auto 0}
 .lake-actions button:not(:disabled):hover{color:white;background:#ffffff25}
 .lake-actions button:focus-visible{outline-color:#fff}
 .lake-actions button svg{width:17px;height:17px}
-#baseDesk #desktopModules{width:auto;height:auto;background:white;color:#1a476a}
-#baseDesk #desktopModules:hover{background:#eef6ff}
+#baseDesk #desktopModules{width:auto;height:auto;color:white}
+#baseDesk #desktopModules:is(:hover,[aria-expanded="true"]){background:#ffffff2e}
+#baseDesk #bayQuickStart,#bayQuickStart[hidden]+#desktopModules{background:white;color:#1a476a}
+#baseDesk #bayQuickStart:not(:disabled):hover,#bayQuickStart[hidden]+#desktopModules:hover{color:#1a476a;background:#eef6ff}
 .copy {padding:26px 36px;min-height:224px;display:flex;flex-direction:column;justify-content:center;max-width:65%}
+.copy h1 {overflow-wrap:anywhere}
 .eyebrow {display:flex;align-items:center;gap:9px;font-size:14px;color:#d2e4f3}
 .eyebrow i {width:8px;height:8px;border-radius:50%;background:#e6bc83}
 #baseDesk[data-connected] .eyebrow i {background:#8bd6bc}
@@ -46,21 +59,24 @@ h1 {font-size:clamp(23px,3vw,30px);letter-spacing:.035em;line-height:1.35;margin
 h2 {font-size:20px}
 h3 {font-size:16px}
 #baseHint {color:#e7f2fb;max-width:30em;text-wrap:pretty}
-.heading {display:flex;align-items:center;justify-content:space-between;margin:23px -8px 9px 2px}
+.heading {display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:23px -8px 10px 2px}
 #baseRefresh {font-size:14px}
-#baseDesk #bay18Open {margin:0 5px 0 0;font-size:14px}
+#baseDesk :is(#bay18Open,#inboxOpen) {margin:0;font-size:14px;gap:7px}
+#baseDesk #inboxOpen span:last-child {display:none}
+#baseDesk #inboxOpen svg {height:17px;width:17px}
 #baseDesk #bay18Open em {display:none}
 @media(max-width:580px){#baseDesk .heading {flex-wrap:wrap;gap:8px} #baseDesk .heading #baseProfile {order:1;flex-basis:100%;max-width:100%}}
 #baseProfile {margin-left:auto;margin-right:17px;color:var(--muted);font-size:13px}
 [data-edition=candidate] #baseProfile {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42%}
 #baseEdition {font-weight:inherit}
-#baseMember {font:inherit;font-size:14px;color:var(--blue);border-radius:8px;border:1px solid #d9e4ee;padding:5px 7px;margin-left:8px;background:white}
+#baseMember {max-width:min(166px,22vw);font:inherit;font-size:14px;color:var(--blue);border-radius:8px;border:1px solid #d9e4ee;padding:5px 7px;margin-left:8px;background:white}
 @media(max-width:480px) {#baseProfile span {display:none} #baseProfile {margin-right:5px}}
 .modules {list-style:none;background:white;border-radius:16px;border:1px solid #dde7f0;padding:2px 25px}
-.modules li {display:flex;align-items:center;gap:16px;min-height:79px;padding:16px 2px}
+.modules li {display:flex;align-items:center;gap:16px;min-height:76px;padding:12px 2px}
 .modules li+li {border-top:1px solid #e5ecf2}
 .symbol {flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;color:var(--muted);background:#eef3f7}
 #baseArchive .symbol {background:#e5eff8;color:var(--blue)}
+#baseMemory .symbol {background:#eeeafa;color:#6b54a7}
 [data-module=exchange] .symbol{background:#e2f3ed;color:#297867}
 [data-module=collaboration] .symbol{background:#fff0df;color:#975d21}
 .modules .badge{min-width:64px;text-align:right}
@@ -84,8 +100,8 @@ body:has(#desktopModulePanel[open]){overflow:hidden}
 .description p,.badge,#baseNotice,#baseQueue,footer {color:var(--muted);font-size:14px}
 .description p {margin-top:3px}
 .badge {margin-left:auto;white-space:nowrap}
-#baseArchive[data-state="failed"] .badge {color:#ac5037}
-#baseArchive:is([data-state="starting"],[data-state="recovering"]) .badge {color:#285d87}
+.modules [data-state="failed"] .badge {color:#ac5037}
+.modules :is([data-state="starting"],[data-state="recovering"]) .badge {color:#285d87}
 #baseQueue {margin:14px 0 0 4px}
 #baseNotice {color:#934f34;margin-top:10px}
 footer {margin-top:auto;text-align:center;padding:24px 12px;font-size:13px}
@@ -119,3 +135,56 @@ dialog#baseConfirm div {display:flex;align-items:center;justify-content:flex-end
   .eyebrow,.badge {font-size:13px}
 }
 @media(prefers-reduced-motion:no-preference){button{transition:background-color .14s}}
+
+/* Leave space for the language selector and the three native window controls. */
+html:lang(en) #baseDesk :is(.brand,h1){letter-spacing:normal}
+html:lang(en) #baseDesk .modules .description{min-width:0}
+html:lang(en) #baseDesk .heading h2{white-space:nowrap}
+html:lang(en) #baseDesk #baseProfile{margin-right:8px}
+html:lang(en) #baseDesk .lake-actions button{padding-inline:12px}
+@media(max-width:1000px){
+  #baseDesk header{gap:10px}
+  #baseDesk #baseProfile {margin-right:4px}
+  #baseDesk #baseProfile span {display:none}
+  #baseDesk #baseMember {margin-left:0;max-width:min(150px,18vw)}
+  html:lang(en) #baseDesk #baseProfile{margin-right:2px}
+  html:lang(en) #baseDesk #transitOpen span{display:none}
+  html:lang(en) #baseDesk .heading{flex-wrap:wrap;gap:5px}
+  html:lang(en) #baseDesk .heading button{padding-inline:6px}
+}
+@media(max-width:860px){
+  html:lang(en) #baseDesk .scope{display:none}
+  html:lang(en) #baseDesk .brand{margin-right:auto}
+  #baseDesk .heading{gap:5px}
+  #baseDesk .heading button{padding-inline:7px}
+}
+@media(max-width:680px){
+  html:lang(en) #baseDesk :is(#baseExit,#baseRefresh) span{display:none}
+  #baseDesk .heading {margin-right:0}
+  #baseDesk .heading #baseProfile {order:1;flex-basis:100%;max-width:100%;margin-top:4px}
+  #baseDesk #baseProfile span {display:inline}
+  #baseDesk #baseMember {margin-left:8px;max-width:65vw}
+  #baseDesk .heading h2 {margin-right:auto}
+  html:lang(en) #baseDesk #baseRefresh{gap:0;padding-inline:6px}
+  html:lang(en) #baseDesk .modules li{flex-wrap:wrap;gap:9px}
+  html:lang(en) #baseDesk .description p{display:none}
+}
+@media(max-width:560px){
+  #baseDesk header{gap:4px;padding-left:9px}
+  #baseDesk header .brand span{display:none}
+  #baseDesk #baseExit{font-size:0;gap:0}
+  #baseDesk #transitOpen,#baseDesk #baseExit{padding-inline:6px}
+  html:lang(en) #baseDesk .lake-actions{gap:6px}
+  html:lang(en) #baseDesk .lake-actions button{padding-inline:9px}
+  html:lang(en) #baseDesk .lake-actions svg{display:none}
+  #baseDesk #baseProfile{margin-right:0}
+}
+
+@media(max-height:815px) and (min-width:621px){
+  #baseDesk main {margin-top:22px}
+  #baseDesk .copy {min-height:202px;padding-block:19px}
+  #baseDesk .lake-actions {margin-top:14px}
+  #baseDesk .heading {margin-top:17px}
+  #baseDesk .modules li {min-height:66px;padding-block:8px}
+  #baseDesk footer {padding-block:12px}
+}

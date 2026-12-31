@@ -46,3 +46,8 @@
 #ibList .ib-empty svg{width:29px;height:29px;color:#597e99}
 #ibHint{font-size:12px;color:#54738c;line-height:1.65;border-top:1px solid #dfeaf3;margin:0;padding:13px 23px}
 @media(max-width:520px){#ibPeople,#ibTabs{margin-inline:12px}#ibTabs{gap:1px}#inboxPanel #ibTabs button{padding-inline:4px;font-size:12px}#ibList{padding-inline:5px}#inboxPanel .ib-row{gap:8px}#inboxPanel .ib-tag{min-width:53px;padding-inline:3px}#ibHint{padding:8px 13px}}
+
+html:lang(en) #inboxOpen{font-size:13px}
+html:lang(en) #inboxPanel #ibTabs{gap:6px;flex-wrap:wrap}
+html:lang(en) #inboxPanel #ibTabs button{padding-inline:6px;font-size:13px}
+html:lang(en) #inboxPanel .ib-tag{max-width:29%;overflow-wrap:anywhere;line-height:1.35}

@@ -19,10 +19,10 @@ namespace LdcDesktop
         {
             if (first == null || !first.IsAbsoluteUri || first.Scheme != Uri.UriSchemeHttp ||
                 first.Host != "127.0.0.1" || first.Port <= 0 || first.UserInfo.Length != 0)
-                throw new ArgumentException("请使用本次本机工作台入口。");
+                throw new ArgumentException(UiLanguage.T("请使用本次本机工作台入口。"));
             root = first.GetLeftPart(UriPartial.Authority) + "/";
             if (!Ticket(first.OriginalString))
-                throw new ArgumentException("本次工作台入口无效。");
+                throw new ArgumentException(UiLanguage.T("本次工作台入口无效。"));
         }
 
         internal bool Ticket(string value)
@@ -108,7 +108,8 @@ namespace LdcDesktop
             this.onFailure = onFailure;
 
             SuspendLayout();
-            Text = Program.Caption+" · 书桌";
+            // The desk title is set only after the first successful navigation.
+            Text = Program.Caption;
             if (icon != null) Icon = icon;
             StartPosition = FormStartPosition.CenterScreen;
             AutoScaleDimensions = new SizeF(96F, 96F);
@@ -118,7 +119,7 @@ namespace LdcDesktop
             MinimumSize = new Size(420, 460);
             Size = new Size(1250, 850);
             Browser = new WebView2 {
-                AccessibleName = "幻星湾工作台",
+                AccessibleName = UiLanguage.T("幻星湾工作台"),
                 Dock = DockStyle.Fill,
                 DefaultBackgroundColor = BackColor
             };
@@ -169,12 +170,22 @@ namespace LdcDesktop
                     (WindowState==FormWindowState.Maximized?"true":"false")+")");
             }catch(Exception){/* a navigation may retire this document */}
         }
+        internal Action RefreshTitle;
         internal Action RequestExit;
         void WindowCommand(object sender, CoreWebView2WebMessageReceivedEventArgs e)
         {
             if (failed || IsDisposed || !policy.Document(e.Source) || !policy.Document(Browser.CoreWebView2.Source)) return;
             string command;
             try{command=e.TryGetWebMessageAsString();}catch(Exception){return;}
+            if (command=="language:en" || command=="language:zh-CN") {
+                string locale=command.Substring("language:".Length);
+                bool saved=UiLanguage.Save(locale);
+                try {
+                    Browser.CoreWebView2.PostWebMessageAsString(saved?"language:saved:"+locale:"language:error");
+                } catch(InvalidOperationException) { /* document retired */ }
+                  catch(COMException) { /* controller closed */ }
+                return;
+            }
             if (command=="desk:ready"){content.TrySetResult(true);return;}
             if (command=="frame:ready"){
                 frameReady=true; SetFrame(true); ShowWindowState();return;
@@ -330,7 +341,7 @@ namespace LdcDesktop
                 try
                 {
                     using (var save = new SaveFileDialog {
-                        Title = "另存副本", Filter = "本地副本 (*" + ext + ")|*" + ext,
+                        Title = UiLanguage.T("另存副本"), Filter = UiLanguage.T("本地副本 (*") + ext + ")|*" + ext,
                         DefaultExt = ext.Substring(1), FileName = Path.GetFileName(e.ResultFilePath),
                         AddExtension = true, RestoreDirectory = true, OverwritePrompt = true
                     })

@@ -8,7 +8,7 @@ from hashlib import sha256
 import re
 
 from . import exchange20, manualmedia104, member_memory120, recovery13, staging
-from .catalog import SIDES, ROOM
+from .catalog import SIDES
 from .foundation import n, dpapi
 from .outbox import eligible, operation, Outbox
 from . import work_schema110 as schema
@@ -122,7 +122,8 @@ def _work(state, aliases):
                and task['source'] in ('', 'exchange') and len(events) == task['rev'] > 0)
         first = next((e['from_assignee'] for e in events if e['op'] == 'reassign'), task['assignee'])
         current = schema._new_task(tid, task['creator'], project, task['title'], task['text'],
-                                          first, task['reviewer'], task['at'], task['source'])
+                                   first, task['reviewer'], task['at'], task['source'],
+                                   criteria=events[0].get('criteria'))
         for event in events[1:]:
             _check(event['actor'] in project['members'] and event['at'] > current['updated'])
             schema._advance(current, project, event['actor'], event['op'], event, event['at'])
@@ -176,7 +177,8 @@ def validate(data, aliases, documents, modules):
     if 'manual104' in data:
         manualmedia104.validate(data['manual104'], aliases)
     if any(meta.get('timed') for rows in documents.values() for meta in rows.values()):
-        _check(data.get('manual104', {}).get('modules', {}).get(ROOM, {}).get('minimum') == '1.2.0')
+        from .manual104 import supports_timed
+        _check(supports_timed(data.get('manual104', {}).get('modules', {})))
     if 'review120' in data:
         member_memory120.validate(data['review120'], aliases, portable=True, documents=documents)
     for field in _AREAS:

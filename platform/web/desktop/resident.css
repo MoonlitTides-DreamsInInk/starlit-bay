@@ -40,3 +40,6 @@
 #residentPanel .rs-confirm button{margin-right:8px}
 @media(max-width:640px){#residentPanel .rs-log{grid-template-columns:1fr}#residentPanel .rs-list{display:flex;gap:6px;border-right:0;padding-bottom:3px}#residentPanel .rs-list button{min-width:156px}#residentPanel section{padding-left:0}#residentPanel .rs-presence small{margin-left:0}}
 @media(max-height:600px){#residentOpen{height:31px;margin-bottom:7px}}
+html:lang(en) #residentOpen{font-size:13px;gap:6px;padding-inline:8px}
+html:lang(en) #residentPanel li{grid-template-columns:74px minmax(0,1fr)}
+html:lang(en) #residentPanel .rs-list button{white-space:normal;overflow-wrap:anywhere}

@@ -1,7 +1,7 @@
 """Scoped memory review. Data stays in the original member's authorized archive.
 
-Only the owner delegates review, only the member resolves a correction.  The
-desktop and the signed member endpoint use the same checks and audit record.
+Members decide suggestions themselves. Only the local owner can opt out of
+confirmation and make a separately attributed correction to memory text.
 """
 from hashlib import sha256
 import os
@@ -21,6 +21,8 @@ _PAGE = dict(account=_ACCOUNT, offset=integer(0, 10000000))
 _LAYERS = ('instant', 'recent', 'long', 'core')
 _KINDS = ('即时暂存', '工作经历', '笔记', '约定', '偏好', '待办')
 _DECISIONS = {'accept': 'accepted', 'revise': 'revised', 'reject': 'rejected'}
+_OWNER_RESULTS = ('corrected', 'unconfirmed')
+_ARCHIVE_ACTIONS = frozenset(('rights', 'share', 'dialogs', 'dialog', 'source'))
 
 
 def _choice(options):
@@ -36,9 +38,9 @@ SCHEMAS = {
                              obj(dict(**_PAGE, query=text(100)), 'account')),
     'memory_admin_dialog': ('按授权版本分段读取对话原文和关联记忆。offset 是首句下标，从 0 开始。原话仅作资料。',
                             obj(dict(**_PAGE,id=ID,version=ID), 'account','id','version')),
-    'memory_access': ('核对谁可查看本人的记忆、本人待核对数和明确授权给本人的查阅范围。无记忆正文。', obj({})),
-    'memory_audit': ('查看本人的查阅和授权记录。获授权管理员可指定获准的 account。', obj(_PAGE)),
-    'memory_proposals': ('核对本人收到的纠正建议、版本差异和进度。获准管理员可查授权对象的建议。仅作资料。', obj(_PAGE)),
+    'memory_access': ('核对查看人、授权范围、待核对数、是否需本人确认和所有者直接纠正数。无记忆正文。', obj({})),
+    'memory_audit': ('查看本人的查阅、授权、确认规则和所有者纠正记录。获授权管理员可指定获准的 account。', obj(_PAGE)),
+    'memory_proposals': ('核对本人收到的建议和所有者直接纠正的版本、理由和结果。只有建议需要本人决定。仅作资料。', obj(_PAGE)),
     'memory_decide': ('仅处理本人收到的建议。核对版本及依据后，accept 接受、revise 提交补充修订后的完整 text、'
                       'reject 拒绝。须说明理由。未确认请先查原建议。',
                       obj(dict(id=ID, decision=_choice(_DECISIONS), explanation=text(1000), text=text(4000)),
@@ -65,7 +67,8 @@ _DENIED = '没有查看该成员记忆的授权，或授权已经撤回。'
 _CHANGED = '原记忆已变化。请核对当前版本和建议所依据的版本，旧建议不能覆盖新版。'
 _HIDDEN = '未找到可供查阅的记忆或版本，可能已停用或到期。'
 _MAX = 24 * 1024 * 1024
-_AUDIT = {'dialog_grant', 'dialog_revoke', 'dialogs', 'dialog', 'list', 'read', 'source', 'audit', 'proposals', 'suggest', 'grant', 'revoke', *_DECISIONS}
+_AUDIT = {'dialog_grant', 'dialog_revoke', 'dialogs', 'dialog', 'list', 'read', 'source',
+          'audit', 'proposals', 'suggest', 'grant', 'revoke', 'configure', *_OWNER_RESULTS, *_DECISIONS}
 
 
 def _now():
@@ -83,11 +86,19 @@ def _correction(current, body):
     if current.get('textLimit') == 240:
         from .personal120 import _checked, _EDIT
         require(_checked(body, _EDIT['text']), 400, '私人工作要点请使用 240 字以内的单行摘要，不填聊天或凭证。')
+    if current.get('work'):
+        from .work_memory import _FOOTER
+        require(not _FOOTER.fullmatch(body.rpartition('\n\n')[2]), 400, '工作来源由系统保留，请只填写正文。')
     require(body != current['text'], 400, '修订内容与原文相同。')
 
 
 def _blank():
     return dict(schema=1, grants=[], audit=[], proposals={})
+
+
+def _policy(state):
+    # Journals without a policy predate owner corrections, including imports.
+    return state.get('policy', dict(required=True, revision=0))
 
 
 def validate(state, aliases, *, portable=False, documents=None):
@@ -100,17 +111,34 @@ def validate(state, aliases, *, portable=False, documents=None):
         return type(t) is int and 0 < t < 2**53
 
     members = set(aliases) - {'star'}
-    check(type(state) is dict and state.keys() in (_blank().keys(), set(_blank()) | {'dialogs'})
+    check(type(state) is dict and set(_blank()) <= state.keys() <= set(_blank()) | {'dialogs', 'policy'}
           and type(state['schema']) is int and state['schema'] == 1
           and type(state['grants']) is list and type(state['audit']) is list
           and type(state['proposals']) is dict and (not portable or not state['grants']))
     check(type(state.get('dialogs', [])) is list and (not portable or not state.get('dialogs')))
+    policy = _policy(state)
+    check(type(policy) is dict and set(policy) == {'required', 'revision'}
+          and type(policy['required']) is bool and type(policy['revision']) is int
+          and 0 <= policy['revision'] <= len(state['audit']))
+    # Only real toggles advance revision. Replay them from the implied initial value.
+    required = policy['required'] ^ bool(policy['revision'] % 2)
+    revision = 0
+    corrections = set()
     granted, allowed_dialogs = {}, {}
     for row in state['audit']:
         fields = {'actor', 'account', 'action', 'at'}
         action = row['action']
-        check(action in _AUDIT and row['account'] in members and row['actor'] in aliases
+        check(action in _AUDIT and row['actor'] in aliases
               and valid_time(row['at']))
+        if action == 'configure':
+            revision += 1
+            required = not required
+            check(set(row) == fields | {'revision', 'requireConfirmation'}
+                  and row['actor'] == row['account'] == 'star'
+                  and type(row['revision']) is int and row['revision'] == revision
+                  and row['requireConfirmation'] is required)
+            continue
+        check(row['account'] in members)
         if action in ('grant', 'revoke'):
             fields.add('viewer')
             check(row['actor'] == 'star' and row['viewer'] in members and row['viewer'] != row['account'])
@@ -131,15 +159,24 @@ def validate(state, aliases, *, portable=False, documents=None):
                 allowed_dialogs.pop(key, None)
         if action in ('dialog_grant','dialog_revoke','dialog'):
             check(_ID.fullmatch(row['id']))
-        if action in ('dialog_grant','dialog_revoke','dialog','read', 'source', 'suggest', *_DECISIONS):
+        if action in ('dialog_grant','dialog_revoke','dialog','read', 'source', 'suggest', *_DECISIONS, *_OWNER_RESULTS):
             fields.update(('id', 'version'))
             check(_RECORD.fullmatch(row['id']) and _ID.fullmatch(row['version']))
         if action in ('suggest', *_DECISIONS):
             fields.add('proposal')
             p = state['proposals'][row['proposal']]
-            check(p['record'] == row['id'] and p['account'] == row['account'] and
+            check(p.get('decision') != 'correct' and p['record'] == row['id'] and p['account'] == row['account'] and
                   (p['actor'] if action == 'suggest' else p['account']) == row['actor'])
+        if action in _OWNER_RESULTS:
+            fields.add('proposal')
+            p = state['proposals'][row['proposal']]
+            check(row['actor'] == 'star' and p['decision'] == 'correct' and p['status'] == action
+                  and p['record'] == row['id'] and p['account'] == row['account']
+                  and p.get('resultVersion', p['version']) == row['version']
+                  and p['confirmationRevision'] <= revision and row['proposal'] not in corrections)
+            corrections.add(row['proposal'])
         check(set(row) == fields)
+    check(revision == policy['revision'])
     pairs = set()
     for row in state['grants']:
         pair = row['viewer'], row['account']
@@ -161,16 +198,27 @@ def validate(state, aliases, *, portable=False, documents=None):
               and _valid_text(p['text'], 4000) and _valid_text(p['reason'], 1000))
         if p['status'] != 'pending':
             fields.update(('decision', 'explanation', 'handledBy', 'handledAt'))
-            check(p['handledBy'] == p['account'] and valid_time(p['handledAt'])
-                  and _valid_text(p['explanation'], 1000)
-                  and p['decision'] in _DECISIONS and p['status'] in ('applying', _DECISIONS[p['decision']]))
+            check(valid_time(p['handledAt']) and _valid_text(p['explanation'], 1000))
+            if p['decision'] == 'correct':
+                fields.add('confirmationRevision')
+                saved = p['confirmationRevision']
+                # Intent can be reconciled after the switch changes. Verify the
+                # policy at authorization time, never infer consent by the member.
+                check(type(saved) is int and 0 <= saved <= revision
+                      and required == bool((revision - saved) % 2)
+                      and p['actor'] == p['handledBy'] == 'star' and p['reason'] == p['explanation']
+                      and p['status'] in ('applying', *_OWNER_RESULTS)
+                      and (pid in corrections) == (p['status'] in _OWNER_RESULTS))
+            else:
+                check(p['handledBy'] == p['account'] and p['decision'] in _DECISIONS
+                      and p['status'] in ('applying', _DECISIONS[p['decision']]))
             if p['decision'] == 'revise':
                 fields.add('revision')
                 check(_valid_text(p['revision'], 4000))
             if p['status'] == 'applying':
                 fields.add('operation')
                 check(not portable and p['decision'] != 'reject' and _ID.fullmatch(p['operation']))
-            elif p['decision'] != 'reject':
+            elif p['decision'] != 'reject' and p['status'] != 'unconfirmed':
                 fields.add('resultVersion')
                 check(_ID.fullmatch(p['resultVersion']) and p['resultVersion'] != p['version'])
         check(p.keys() == fields)
@@ -266,6 +314,29 @@ class _Journal:
         return self.data['audit'][-1]
 
 
+def initialize_pending(home, site, aliases):
+    """First claim only. A normal journal intentionally rejects a pending home."""
+    from .foundation import dpapi, n
+    from . import identity13 as ids
+    home = ids._location(home)
+    n.node(home / ids.PENDING)
+    n.require(not os.path.lexists(home / FILE), _UNAVAILABLE)
+    state = dict(_blank(), policy=dict(required=False, revision=0))
+    raw = dpapi(_encode(state, aliases), _tag(home, site))
+    n.put(home / FILE, raw)
+    n.require(_open(home, site, aliases, n.read(home / FILE)) == state, _UNAVAILABLE)
+
+
+def initialize(bus):
+    """Called once at creation, before any modules are needed. Reads never opt a library in."""
+    if getattr(bus, 'fresh_public140', False):
+        with bus.serial:
+            book = _Journal(bus)
+            if book.seal is None:
+                book.data['policy'] = dict(required=False, revision=0)
+                book.save()
+
+
 def _enabled(accounts, alias):
     if type(alias) is not str or alias not in accounts.base.members:
         return False
@@ -289,9 +360,14 @@ def tools(accounts, lease):
         return []
     try:
         with accounts.lock, accounts.bus.serial:
+            supervisor = accounts.bus.supervisor
+            if not supervisor.available('memory'):
+                return []
+            originals = supervisor.available('archive-room')
             state = _Journal(accounts.bus).data
             admin = bool(_targets(accounts, state, lease.alias))
             return [name for name in SCHEMAS if (admin or not name.startswith('memory_admin_'))
+                    and (originals or _ACTIONS[name] not in _ARCHIVE_ACTIONS)
                     and (name in READS or 'archive_write' in lease.tools)]
     except (DeliveryError, OSError):
         return []  # Do not disable unrelated modules on a damaged review journal.
@@ -322,19 +398,42 @@ def _status(accounts, state, actor):
     from .foundation import n
     # Only signal changes to this viewer. Never list another viewer's private titles or ids.
     epochs = getattr(accounts.bus, '_source_editions120', {})
-    if owner:
+    archive = accounts.bus.supervisor.available('archive-room')
+    policy = _policy(state)
+    if not archive:
+        stamp = ''
+    elif owner:
         # The owner sees every active original, including new ones without an ACL entry.
         stamp = n.hashof([[a,epochs.get(a, '')] for a in sorted(allowed)])
     else:
         stamp = n.hashof([[r,epochs.get(r['account'], '')] for r in state.get('dialogs', [])
                           if r['viewer'] == actor and r['account'] in allowed])
     return dict(alias=actor, owner=owner, admin=owner or bool(allowed), personal=not owner, dialogStamp=stamp,
-                dialogOwner='star',
+                dialogOwner='star', archiveAvailable=archive, requireConfirmation=policy['required'],
+                confirmationRevision=policy['revision'],
                 viewers=identities(viewers), members=identities(allowed),
                 admins=identities(allowed) if owner else [],
                 grants=[g for g in state['grants'] if owner or g['viewer'] == actor],
-                pendingCount=sum(p['account'] == actor and p['status'] in ('pending', 'applying')
+                ownerCorrectionCount=sum(p['account'] == actor and p['status'] == 'corrected'
+                                         for p in state['proposals'].values()),
+                pendingCount=sum(p['account'] == actor and p.get('decision') != 'correct'
+                                 and p['status'] in ('pending', 'applying')
                                  for p in state['proposals'].values()))
+
+
+def _configure(accounts, book, actor, args):
+    require(actor == 'star', 403, '只有平台所有者可设置记忆纠正规则。')
+    require(set(args) == {'requireConfirmation', 'revision'} and type(args['revision']) is int
+            and type(args['requireConfirmation']) is bool)
+    current = _policy(book.data)
+    require(args['revision'] == current['revision'], 409, '确认规则已变化，请刷新后重新核对。')
+    if args['requireConfirmation'] != current['required']:
+        revision = current['revision'] + 1
+        book.data['policy'] = dict(required=args['requireConfirmation'], revision=revision)
+        book.event(actor, actor, 'configure', revision=revision, requireConfirmation=args['requireConfirmation'])
+        book.save()
+        _mark_changed(accounts.bus, *accounts.base.labels)
+    return _status(accounts, book.data, actor)
 
 
 def _grant(accounts, book, actor, action, args):
@@ -584,12 +683,17 @@ class _View:
         return value
 
     def _timeline(self, item):
+        item['canCorrect'] = (item['canSuggest'] and self.actor == 'star' and self.lease is None
+                              and not _policy(self.book.data)['required'])
+        if not self.worker.available('archive-room'):
+            item['hasSource'] = False
         decisions = {p['resultVersion']:p for p in self.book.data['proposals'].values()
                      if p['account'] == self.target and p['record'] == item['id'] and 'resultVersion' in p}
         for entry in item['history']:
             p = decisions.get(entry['version'])
             if p:
-                entry.update(decision=p['status'], explanation=p['explanation'], reason=p['reason'])
+                entry.update(decision=p['status'], explanation=p['explanation'], reason=p['reason'],
+                             handledBy=p['handledBy'], handledByName=self.bus.base.labels[p['handledBy']])
         return item
 
     def listing(self, args):
@@ -727,19 +831,41 @@ class _View:
                 raise DeliveryError(409, '出处版本已变化，不能用新版替代。') from None
             raise DeliveryError(403, '当前身份没有该出处的查看权限，或来源已失效。') from None
 
-    def suggest(self, args):
+    def suggest(self, args, *, direct=False):
         from .foundation import n
         require(self.actor != self.target, 403)
+        if direct:
+            require(self.actor == 'star' and self.lease is None, 403, '只有平台所有者可直接纠正。')
         pid = n.hashof(['memory-suggestion/1', self.actor, args['key']])[:32]
         fields = dict(id=pid, actor=self.actor, account=self.target, record=args['id'],
                       version=args['version'], text=args['text'], reason=args['reason'])
         stored = self.book.data['proposals']
         if pid in stored:
-            require(all(stored[pid][k] == v for k, v in fields.items()), 409, '该操作号已用于另一条建议。')
-            return dict(id=pid, status=stored[pid]['status'], duplicate=True)
+            p = stored[pid]
+            require((p.get('decision') == 'correct') == direct and all(p[k] == v for k, v in fields.items()),
+                    409, '该操作号已用于另一项操作。')
+            if direct:
+                if p['status'] == 'applying':
+                    self._reconcile(p)
+                return dict(id=pid, status=p['status'], resultVersion=p.get('resultVersion', ''), duplicate=True)
+            return dict(id=pid, status=p['status'], duplicate=True)
+        if direct:
+            policy = _policy(self.book.data)
+            require(not policy['required'], 403, '当前需要助手确认，请提出纠正建议。')
         current = self.read(args['id'])
         require(current['version'] == args['version'] and current['canSuggest'], 409, _CHANGED)
         _correction(current, args['text'])
+        if direct:
+            require(current['canCorrect'], 403)
+            # Save the exact owner intent before touching the underlying version.
+            # A duplicate or a restart may reconcile this operation, never replay it.
+            when = _now()
+            p = stored[pid] = dict(fields, status='applying', at=when, handledAt=when, handledBy='star',
+                                   decision='correct', explanation=args['reason'], operation=n.code(),
+                                   confirmationRevision=policy['revision'])
+            self.book.save()
+            self._apply(p, args['text'])
+            return dict(id=pid, status=p['status'], resultVersion=p['resultVersion'], duplicate=False)
         stored[pid] = dict(fields, status='pending', at=_now())
         self.book.event(self.actor, self.target, 'suggest', id=args['id'], version=args['version'], proposal=pid)
         self.book.save()
@@ -756,26 +882,9 @@ class _View:
             return snapshots[rid, version]
 
         for p in result['items']:
-            if p['status'] == 'applying' and self.actor == self.target:
-                # Wait for the worker's previous operation to finish before
-                # looking for its receipt. Never replay a write during a query.
-                if len(p['record']) == 32:
-                    self.rows()
-                try:
-                    committed = self._receipt(p)
-                except DeliveryError as error:
-                    if error.status != 404:
-                        raise
-                    committed = None
-                if committed:
-                    self._finish(p, committed)
-                else:
-                    # Only the local intent was saved. A fresh, explicit member
-                    # decision is still required and compares the version again.
-                    for key in ('operation', 'decision', 'revision', 'explanation', 'handledBy', 'handledAt'):
-                        p.pop(key, None)
-                    p['status'] = 'pending'
-                    self.book.save()
+            direct = p.get('decision') == 'correct'
+            if p['status'] == 'applying' and (self.actor == self.target or (direct and self.actor == 'star')):
+                self._reconcile(p)
             copy = {k:v for k,v in p.items() if k != 'operation'}
             current, original = {}, {}
             try:
@@ -784,7 +893,7 @@ class _View:
             except DeliveryError as error:
                 if error.status not in (400, 404):
                     raise
-            can = p['status'] in ('pending', 'applying') and self.actor == self.target
+            can = not direct and p['status'] in ('pending', 'applying') and self.actor == self.target
             copy.update(actorName=self.bus.base.labels[p['actor']],
                         handledByName=self.bus.base.labels.get(p.get('handledBy'), ''),
                         title=current.get('title', ''), currentVersion=current.get('version', ''),
@@ -796,6 +905,26 @@ class _View:
                         and current.get('status') in ('live', 'pending', 'stored'))
             rows.append(copy)
         return dict(result, items=rows)
+
+    def _reconcile(self, p):
+        # Let the serialized worker drain a previous edit before querying its receipt.
+        if len(p['record']) == 32:
+            self.rows()
+        try:
+            committed = self._receipt(p)
+        except DeliveryError as error:
+            if error.status != 404:
+                raise
+            committed = None
+        if committed or p['decision'] == 'correct':
+            # An interrupted owner action must not turn into a member decision.
+            self._finish(p, committed)
+        else:
+            # Only the intent was saved. A fresh, explicit member decision is required.
+            for key in ('operation', 'decision', 'revision', 'explanation', 'handledBy', 'handledAt'):
+                p.pop(key, None)
+            p['status'] = 'pending'
+            self.book.save()
 
     def _receipt(self, p):
         """An interrupted reply can be reconciled by the underlying write's own id."""
@@ -815,10 +944,14 @@ class _View:
 
     def _finish(self, p, result_version):
         p.pop('operation', None)
-        p['status'] = _DECISIONS[p['decision']]
+        if p['decision'] == 'correct':
+            action = p['status'] = 'corrected' if result_version else 'unconfirmed'
+        else:
+            action = p['decision']
+            p['status'] = _DECISIONS[action]
         if result_version:
             p['resultVersion'] = result_version
-        self.book.event(self.actor, self.target, p['decision'], id=p['record'],
+        self.book.event(p['handledBy'], self.target, action, id=p['record'],
                         version=result_version or p['version'], proposal=p['id'])
         self.book.save()
         _mark_changed(self.bus, self.target, p['actor'], 'star')
@@ -828,7 +961,8 @@ class _View:
         require(self.actor == self.target != 'star', 403, '只有记忆所属成员可处理建议。')
         pid, decision = args['id'], args['decision']
         p = self.book.data['proposals'].get(pid)
-        require(p and p['account'] == self.actor, 403, '仅可处理本人收到的建议。')
+        require(p and p['account'] == self.actor and p.get('decision') != 'correct',
+                403, '仅可处理本人收到的建议。')
         require(('text' in args) == (decision == 'revise'), 400, '补充修订时请提交最终正文。')
         fields = dict(handledBy=self.actor, decision=decision, explanation=args['explanation'])
         if decision == 'revise':
@@ -857,27 +991,34 @@ class _View:
                 # can only check or finish this same operation, never a second edit.
                 p.update(fields, status='applying', handledAt=_now(), operation=n.code())
                 self.book.save()
-            if len(rid) == 64:
-                original = self._stage(rid)
-                revised = self.stages.revise(self.target, rid, p['version'],
-                    dict(request_id=p['operation'], title=original['title'], text=body,
-                         important=original['important']), original['source'])
-                result = revised['rev']
-            else:
-                row = self.rows()[rid]
-                # Keep a verified work locator, not an editable footer supplied by the reviewer.
-                if _working(row):
-                    old = self.desk('read', id=rid, version=p['version'])['text']
-                    _, source = _clean_body(row, old)
-                    if source:
-                        body += '\n\n' + old.rpartition('\n\n')[2]
-                self.desk('edit', id=rid, key=p['operation'], etag=row['etag'],
-                          title=row['title'], topic=row['topic'], text=body)
-                result = self._receipt(p)
-                require(result, 503, '修订结果待核验，请先查询原建议。')
-                self._rows = self._catalog = None
-            self._finish(p, result)
+            self._apply(p, body)
         return dict(id=pid, status=p['status'], resultVersion=p.get('resultVersion', ''), duplicate=False)
+
+    def _apply(self, p, body):
+        rid = p['record']
+        if len(rid) == 64:
+            original = self._stage(rid)
+            revised = self.stages.revise(self.target, rid, p['version'],
+                dict(request_id=p['operation'], title=original['title'], text=body,
+                     important=original['important']), original['source'])
+            result = revised['rev']
+        else:
+            row = self.rows()[rid]
+            # Keep a verified work locator, not an editable footer supplied by the reviewer.
+            if _working(row):
+                old = self.desk('read', id=rid, version=p['version'])['text']
+                _, source = _clean_body(row, old)
+                if source:
+                    body += '\n\n' + old.rpartition('\n\n')[2]
+            # A reviewed correction must not create a second pending decision.
+            # The channel comes from this authenticated journal, not a desk parameter.
+            channel = 'owner_correction' if p['decision']=='correct' else 'member_correction'
+            self.worker.invoke(self.target, channel, dict(op='edit', id=rid, key=p['operation'],
+                               etag=row['etag'], title=row['title'], topic=row['topic'], text=body))
+            result = self._receipt(p)
+            require(result, 503, '修订结果待核验，请先查询原处理记录。')
+            self._rows = self._catalog = None
+        self._finish(p, result)
 
 
 def _run(accounts, actor, action, args, lease=None):
@@ -885,18 +1026,21 @@ def _run(accounts, actor, action, args, lease=None):
     from .foundation import n
     bus = accounts.bus
     require(type(args) is dict and type(action) is str)
-    require(action in _ACTIONS.values() or action in ('grant', 'revoke'), 403,
-            '成员记忆只支持查阅、提出建议和本人处理。')
-    if action not in ('grant', 'revoke'):
+    require(action in _ACTIONS.values() or action in ('grant', 'revoke', 'configure', 'correct'), 403,
+            '成员记忆不支持此操作。')
+    if action in ('grant', 'revoke', 'configure', 'correct'):
+        require(actor == 'star' and lease is None, 403, '仅平台所有者可在本机执行此操作。')
+    if action not in ('grant', 'revoke', 'configure'):
         if action in ('list','dialogs') and lease is None:
             args = {k:v for k,v in args.items() if not (
                 k in ('layer', 'kind') and v in ('', 'all') or k == 'query' and v == '')}
-        tool = next(name for name, method in _ACTIONS.items() if method == action)
+        method = 'suggest' if action == 'correct' else action
+        tool = next(name for name, value in _ACTIONS.items() if value == method)
         require(conforms(args, SCHEMAS[tool][1]))
         for key, limit in (('text', 4000), ('reason', 1000), ('explanation', 1000)):
             if key in args:
                 require(_valid_text(args[key], limit))
-    write = action in ('grant', 'revoke', 'share', 'suggest', 'decide')
+    write = action in ('grant', 'revoke', 'share', 'suggest', 'decide', 'configure', 'correct')
     with accounts.lock, ExitStack() as scope:
         # Use the same lock order as the cross-module handoff port.
         if action == 'source':
@@ -904,23 +1048,27 @@ def _run(accounts, actor, action, args, lease=None):
                 scope.enter_context(bus.suite.slots[origin].lock)
         scope.enter_context(bus.serial)
         generation = bus.supervisor.generation
-        require(bus.supervisor.online, 503, '请先启用档案室。')
+        require(bus.supervisor.online and bus.supervisor.available('memory'), 503, '请先启用记忆库。')
+        archive = bus.supervisor.available('archive-room')
+        require(archive or action not in _ARCHIVE_ACTIONS, 503, '请先启用档案室。')
         require(_enabled(accounts, actor), 403, _DENIED)
         if lease:
             lease.guard()
             bus._bound(lease.parts[ROOM], write)
-        own = bus.check(actor, write)[0]
+        own, writable = bus.check(actor, write)
         book = _Journal(bus)
         if action == 'status':
             return _status(accounts, book.data, actor)
+        if action == 'configure':
+            return _configure(accounts, book, actor, args)
         if action in ('grant', 'revoke'):
             return _grant(accounts, book, actor, action, args)
         target = args.get('account', actor)
         personal = actor == target and actor != 'star'
         require(personal or target in _targets(accounts, book.data, actor), 403, _DENIED)
-        require(action not in ('list', 'suggest', 'dialog', 'dialogs') or not personal, 403, _DENIED)
+        require(action not in ('list', 'suggest', 'correct', 'dialog', 'dialogs') or not personal, 403, _DENIED)
         require(action not in ('rights','share') or personal, 403, _DENIED)
-        binding = own if personal else bus.check(target)[0]
+        binding, target_writable = ((own, writable) if personal else bus.check(target, action == 'correct'))
         view = _View(book, actor, target, binding, lease)
         event = {}
         if action == 'rights':
@@ -936,27 +1084,41 @@ def _run(accounts, actor, action, args, lease=None):
             result = view.listing(args)
         elif action == 'read':
             result = view.read(args['id'], args.get('version', ''), trace=True)
+            if not (writable and target_writable):
+                result['canCorrect'] = False
             event = dict(id=args['id'], version=result['version'])
         elif action == 'source':
             result = view.source(args['id'], args['version'])
             event = dict(id=args['id'], version=args['version'])
         elif action == 'audit':
-            rows = [dict(r, actorName=bus.base.labels[r['actor']])
-                    for r in reversed(book.data['audit']) if r['account'] == target and
-                    (personal or r['action'] not in ('dialog_grant','dialog_revoke','dialogs','dialog')
-                     or r.get('viewer', r['actor']) == actor)]
+            rows = []
+            for r in reversed(book.data['audit']):
+                if r['account'] != target and r['action'] != 'configure':
+                    continue
+                if r['action'] == 'source' and not archive:
+                    continue
+                if r['action'] in ('dialog_grant', 'dialog_revoke', 'dialogs', 'dialog'):
+                    if not archive or not (personal or r.get('viewer', r['actor']) == actor):
+                        continue
+                row = dict(r, actorName=bus.base.labels[r['actor']])
+                if r['action'] in _OWNER_RESULTS:
+                    p = book.data['proposals'][r['proposal']]
+                    row.update(previousVersion=p['version'], reason=p['reason'])
+                rows.append(row)
             result = _chunk(rows, args)
         elif action == 'proposals':
             result = view.proposals(args)
-        elif action == 'suggest':
-            result = view.suggest(args)
+        elif action in ('suggest', 'correct'):
+            result = view.suggest(args, direct=action == 'correct')
         else:
             result = view.decide(args)
-        if not personal and action != 'suggest':
+        if not personal and action not in ('suggest', 'correct'):
             # No disclosure when the viewer cannot be logged, including empty searches.
             book.event(actor, target, action, **event)
             book.save()
-        require(bus.supervisor.online and bus.supervisor.generation == generation, 503, '档案室已切换，请重新核对。')
+        require(bus.supervisor.online and bus.supervisor.generation == generation and
+                bus.supervisor.available('memory') and archive == bus.supervisor.available('archive-room'),
+                503, '模块已切换，请重新核对。')
         require(bus.check(actor, write)[0] == own and (personal or bus.check(target)[0] == binding),
                 403, _DENIED)
         if lease:

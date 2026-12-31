@@ -91,7 +91,7 @@
   overflow-anchor:none;
 }
 #exLog:focus-visible {outline-offset:-3px}
-#exLog:empty[aria-busy=true]::after {content:'正在读取消息…';display:block;text-align:center;color:var(--ex-soft);font-size:14px;padding-top:28px;animation:ex-wait .22s step-end}
+#exLog:empty[aria-busy=true]::after {content:attr(data-loading);display:block;text-align:center;color:var(--ex-soft);font-size:14px;padding-top:28px;animation:ex-wait .22s step-end}
 .ex-empty {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:100%;padding:12px;text-align:center;color:var(--ex-soft);font-size:14px;overflow-wrap:anywhere}
 .ex-empty svg {width:32px;height:32px;color:#7897b1}
 .ex-date,.ex-divider {text-align:center;font-size:12px;color:var(--ex-soft);margin:4px 0 16px}
@@ -212,3 +212,13 @@
 .ex-root .ex-receipt details {font-size:12px;line-height:1.8;color:#546b80;text-align:center;overflow-wrap:anywhere}
 .ex-root .ex-receipt details summary {cursor:pointer;padding:2px 8px;border-radius:6px}
 .ex-root .ex-receipt details summary:hover {color:#245c8b;background:#edf5fd}
+
+/* Give longer labels space while keeping the message editor usable. */
+:lang(en).ex-root #exMenu {width:min(228px,calc(100vw - 16px))}
+:lang(en).ex-root .ex-sendbar {flex-wrap:wrap;row-gap:4px}
+:lang(en).ex-root #exHelp {line-height:1.45}
+:lang(en).ex-root #exFeedback {overflow-wrap:anywhere}
+:lang(en).ex-root .ex-meta {flex-wrap:wrap;row-gap:3px}
+@media (max-width:1100px) {
+  :lang(en).ex-root #exHelp:has(~ .ex-request:not([hidden])) {display:none}
+}

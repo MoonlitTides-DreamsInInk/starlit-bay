@@ -12,13 +12,22 @@ from tempfile import TemporaryDirectory
 import unittest
 
 
+PACKAGES = {'archive-room': '档案室', 'exchange': '交流', 'collaboration': '协作', 'memory': '记忆库'}
+STORE_MODULES = ('archive-room', 'memory')
+
+
 def initialize_transcript(server, root):
     """Only the test can create this synthetic transcript. Normal UI requests cannot."""
     from desktop.business110 import load_payload
-    from desktop.payload110 import _Bundle
+    from desktop.payload110 import _Bundle, store_files
 
-    raw = (root / 'packages' / '档案室.hxwmod').read_bytes()
-    finder = _Bundle(load_payload(raw, 'archive-room'))
+    if server.formal or server.bus.base.formal:
+        raise RuntimeError('Only an isolated synthetic store can receive a test transcript')
+    payloads = {}
+    for mid in STORE_MODULES:
+        raw = (root / 'packages' / (PACKAGES[mid] + '.hxwmod')).read_bytes()
+        payloads[mid] = load_payload(raw, mid)
+    finder = _Bundle(store_files(payloads))
     sys.meta_path.insert(0, finder)
     try:
         from records import Archive
@@ -36,9 +45,20 @@ def initialize_transcript(server, root):
 
 
 class Distribution(unittest.TestCase):
+    def wait_store(self, bus, expected=STORE_MODULES):
+        store = bus.supervisor
+        job = store.start_job
+        if job:
+            job.join(100)
+            self.assertFalse(job.is_alive(), 'Record store startup timed out')
+        self.assertEqual(store.online, bool(expected))
+        for mid in STORE_MODULES:
+            self.assertEqual(store.available(mid), mid in expected, mid)
+
     @contextmanager
     def session(self, first):
         from desktop.bus import Bus
+        from desktop.first130 import BUNDLE_VERSION as VERSION
         from desktop.foundation import open_base, check_stopped
         from desktop.gateway import serve
         from desktop.host import verify
@@ -51,16 +71,15 @@ class Distribution(unittest.TestCase):
             try:
                 bus.start(first)
                 if first:
-                    for name in ('档案室', '交流', '协作'):
+                    for mid, name in PACKAGES.items():
                         raw = (self.root / 'packages' / (name + '.hxwmod')).read_bytes()
                         data = b64encode(raw).decode('ascii')
                         preview = bus.manuals.page('star', dict(action='inspect', data=data))
-                        self.assertEqual(preview['operation'], 'install')
-                        bus.manuals.page('star', dict(action='install', data=data,
-                                                      stamp=preview['stamp']))
-                if bus.supervisor.start_job:
-                    bus.supervisor.start_job.join(100)
-                self.assertTrue(bus.supervisor.online, bus.supervisor.status)
+                        self.assertEqual(preview['operation'], 'same')
+                        item = preview['item']
+                        self.assertEqual((item['id'], item['version']), (mid, VERSION))
+                        self.assertEqual(preview['item']['status'],'enabled')
+                self.wait_store(bus)
                 self.assertEqual({k: v.status for k, v in bus.suite.slots.items()},
                                  dict(exchange='enabled', collaboration='enabled'))
                 with serve(bus) as server:
@@ -130,10 +149,76 @@ class Distribution(unittest.TestCase):
                 self.memory(actor, 'decide', **decision)
         result = self.memory('ink', 'decide', **decision)
         self.assertEqual(result['status'], 'accepted')
+        self.assertEqual(self.memory('star','read', **record)['status'], 'live')
         self.assertNotEqual(result['resultVersion'], original['version'])
         self.assertEqual(self.memory('star', 'read', **record, version=original['version'])['text'],
                          original['text'])
         return record
+
+    def check_store_switches(self, transcript, record):
+        """A shared worker must not grant access to the disabled sibling."""
+        from desktop.errors import DeliveryError
+
+        def change(mid, action, expected):
+            self.server.page('star', dict(op='module_control', id=mid, action=action))
+            self.wait_store(self.server.bus, expected)
+
+        def folders(op, **kwargs):
+            return self.server.page('ink', dict(op='folder_' + op, **kwargs))
+        original_tree = folders('list')
+        created = folders('create', name='合成归档', parent='', revision=original_tree['revision'])
+        fid = created['id']
+        folders('assign', ids=[record['id'], transcript['id']], folder=fid, revision=created['revision'])
+        change('archive-room', 'disable', ('memory',))
+        import time
+        from desktop import transfer_modules203
+        bus = self.server.bus
+        due = int(time.time()*1000) + 3600000
+        args = dict(request_id='exercise_timed_140', kind='笔记', title='灯塔复查',
+                    topic='航线', text='核对返航方向。', source='合成记录', until=due)
+        packet = dict(name='archive_write', daily12='personal_record', arguments=args)
+        bus.manuals.require_expiry(lambda: bus.supervisor.invoke(
+            'ink','agent', dict(packet,preflight=True)).get('ready'))
+        stored = bus.supervisor.invoke('ink','agent',packet)
+        self.assertTrue(stored['confirmed'])
+        self.assertEqual(self.memory('star','read', id=stored['id'],account='ink')['expires'], due)
+        ledger = bus.manuals._read()
+        self.assertEqual(ledger['modules']['memory']['minimum'], '1.4.0')
+        self.assertNotIn('minimum', ledger['modules']['archive-room'])
+        projected = dict(memories={},attachments={},staging={},outbox={},links={},slots={},manual104=ledger)
+        transfer_modules203.validate(projected,set(bus.base.labels),{'ink':{stored['id']:{'timed':True}}},set())
+        print('PASS memory-only timed note and portable catalog validation')
+        memory = self.memory('star', 'read', **record)
+        self.assertEqual(memory['text'], '回程用金色虚线。')
+        self.assertFalse(memory['hasSource'])
+        self.assertFalse(self.memory('star', 'status')['archiveAvailable'])
+        with self.assertRaises(DeliveryError):
+            self.memory('star', 'dialog', **transcript)
+        with self.assertRaises(DeliveryError):
+            self.memory('star', 'source', **record, version=memory['version'])
+
+        change('memory', 'disable', ())
+        with self.assertRaises(DeliveryError):
+            self.memory('star', 'read', **record)
+        change('archive-room', 'enable', ('archive-room',))
+        with self.assertRaises(DeliveryError):
+            self.memory('star', 'read', **record)
+        hidden = folders('list')
+        self.assertEqual(hidden['links'].get(transcript['id']), fid)
+        self.assertNotIn(record['id'], hidden['links'])
+        with self.assertRaises(DeliveryError):
+            folders('assign', ids=[record['id']], folder='', revision=hidden['revision'])
+        with self.assertRaises(DeliveryError):
+            folders('delete', id=fid, revision=hidden['revision'])
+        original = self.server.page('ink', dict(op='read', id=transcript['id']))
+        self.assertEqual(original['lines'][1]['text'], '回程用金色虚线。')
+        change('memory', 'enable', STORE_MODULES)
+        self.assertEqual(folders('list')['links'].get(record['id']), fid)
+        print('PASS dormant memory folder links hidden, protected and restored')
+        self.assertTrue(self.memory('star', 'status')['archiveAvailable'])
+        self.assertEqual(self.memory('star', 'read', **record)['version'], memory['version'])
+        self.assertEqual(self.memory('star', 'dialog', **transcript)['items'][1]['text'],
+                         original['lines'][1]['text'])
 
     def check_project(self):
         from desktop.errors import DeliveryError
@@ -148,7 +233,11 @@ class Distribution(unittest.TestCase):
                             title='北岸地图', members=['yue'])['id']
         task = self.work('ink', 'create', key='2' * 32, project=project,
                          title='绘制航线', text='按图例修订', assignee='yue',
-                         reviewer='ink', source_id=message)['id']
+                         reviewer='ink', source_id=message,
+                         criteria=['返程线为金色虚线', '图例与路线一致'])['id']
+        created = self.work('yue', 'read', id=task)
+        self.assertEqual(created['source'], 'exchange')
+        self.assertEqual(created['criteria'], ['返程线为金色虚线', '图例与路线一致'])
         with self.assertRaises(DeliveryError):
             self.work('xi', 'read', id=task)
         self.work('yue', 'accept', key='3' * 32, rev=1, id=task)
@@ -156,7 +245,40 @@ class Distribution(unittest.TestCase):
         note = dict(id=task, key='handoff-key', kind='笔记', title='复核纪要', text='路线图例一致。')
         with self.assertRaises(DeliveryError):
             self.work('ink', 'handoff', **note)
-        self.work('ink', 'approve', key='5' * 32, rev=3, id=task, text='图例通过')
+        with self.assertRaises(DeliveryError):
+            self.work('ink', 'approve', key='5' * 32, rev=3, id=task, text='待修订',
+                      checks=[True, False])
+        self.work('ink', 'return', key='6' * 32, rev=3, id=task, text='请补图例。',
+                  checks=[True, False])
+        self.work('yue', 'submit', key='7' * 32, rev=4, id=task, text='已补图例。')
+        with self.assertRaises(DeliveryError):
+            self.work('ink', 'approve', key='8' * 32, rev=5, id=task, text='尚未逐项复验')
+        approval = dict(key='9' * 32, rev=5, id=task, text='图例通过', checks=[True, True])
+        self.work('ink', 'approve', **approval)
+        self.assertTrue(self.work('ink', 'approve', **approval)['duplicate'])
+        self.assertEqual(self.work('ink', 'receipt', key='6' * 32)['rev'], 4)
+        # Exercise the portable history validator against the persisted module
+        # state. The malformed copies below never go back to the workspace.
+        from copy import deepcopy
+        from desktop import transfer_modules203
+        from desktop.foundation import n
+        bus = self.server.bus
+        slot = bus.suite.slots['collaboration']
+        with slot.lock:
+            snapshot = slot._load()
+        aliases = set(bus.base.labels)
+        transfer_modules203._work(snapshot, aliases)
+        for expected, mutate in (
+                (n.Problem, lambda t: t['criteria'].reverse()),
+                (DeliveryError, lambda t: t['history'][3].pop('checks')),
+                (DeliveryError, lambda t: t['history'][-1].update(checks=[True, False])),
+                (DeliveryError, lambda t: t['history'][-1].update(checks=[1, 1])),
+                (DeliveryError, lambda t: t['history'][-1].update(actor='yue'))):
+            bad = deepcopy(snapshot)
+            mutate(bad['tasks'][task])
+            with self.assertRaises(expected):
+                transfer_modules203._work(bad, aliases)
+        print('PASS portable task replay and rejection of five invalid checklist histories')
         result = self.work('ink', 'handoff', **note)
         self.assertTrue(result['confirmed'])
         return message, project, task, result['id']
@@ -168,7 +290,7 @@ class Distribution(unittest.TestCase):
         self.home.parent.mkdir(exist_ok=True)
         self.assertFalse(os.path.lexists(self.home))
         with self.session(first=True):
-            print('PASS fresh synthetic base and three module installations')
+            print('PASS fresh synthetic base and four module installations')
             from desktop.clients17 import deliver, PACKS
             inbox = self.server.bay18.page('star',dict(action='wake_list'))
             self.assertIsInstance(inbox['enabled'], bool)
@@ -191,6 +313,8 @@ class Distribution(unittest.TestCase):
             transcript = self.check_archive()
             record = self.check_correction(transcript)
             print('PASS archived quote, reviewer isolation, audit and member correction')
+            self.check_store_switches(transcript, record)
+            print('PASS independent archive and memory switches, access boundaries and retained data')
             message, project, task, note = self.check_project()
             print('PASS message receipt, project assignment, review and archive handoff')
         with self.session(first=False):
@@ -200,7 +324,13 @@ class Distribution(unittest.TestCase):
             self.assertEqual(corrected['text'], '回程用金色虚线。')
             self.assertGreaterEqual(len(corrected['history']), 2)
             self.assertEqual(self.talk('yue', 'read', id=message)['text'], '请补充返程路线。')
-            self.assertEqual(self.work('yue', 'read', id=task)['status'], 'done')
+            checked = self.work('yue', 'read', id=task)
+            self.assertEqual(checked['status'], 'done')
+            self.assertEqual(checked['criteria'], ['返程线为金色虚线', '图例与路线一致'])
+            self.assertEqual([(row['op'], row['text'], row.get('checks')) for row in checked['history'][2:]],
+                             [('submit', '已补金色虚线。', None), ('return', '请补图例。', [True, False]),
+                              ('submit', '已补图例。', None), ('approve', '图例通过', [True, True])])
+            self.assertEqual(self.work('ink', 'receipt', key='9' * 32)['rev'], 6)
             current = self.work('yue', 'lookup', project=project)['current']
             self.assertEqual(current['projects'][project]['progress']['done'], 1)
             row = self.server.page('ink', dict(op='read', id=note))

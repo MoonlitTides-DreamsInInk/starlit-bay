@@ -65,3 +65,9 @@
 @keyframes bay-in {from{opacity:.4;transform:translateY(4px)}}
 @media (prefers-reduced-motion:reduce) {.bay17[open]{animation:none}}
 @media (max-width:740px) {.bay-interior{padding:12px 15px}.bay-person{gap:6px}.bay17 .bay-interior button{padding:6px 9px}.bay-observe article{padding:0 6px 0 12px}}
+
+:lang(en).ex-root .bay-actions {gap:7px;margin-inline:12px}
+:lang(en).ex-root .bay-actions button {flex:1 0 auto;font-size:13px;gap:4px}
+:lang(en).ex-root .bay-person,:lang(en).ex-root .bay-prefs,:lang(en).ex-root .bay-links {flex-wrap:wrap}
+:lang(en).ex-root .bay-who {flex-basis:85px;overflow-wrap:anywhere}
+:lang(en).ex-root .bay-pack small {line-height:1.5}

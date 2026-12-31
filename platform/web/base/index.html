@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-i18n-scope="base">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>幻星湾 · 工作台</title>
+  <title data-i18n="幻星湾 · 工作台">幻星湾 · 工作台</title>
 <script defer src="/base/window.js"></script>
 <script defer src="/desktop/help14.js"></script>
   <link rel="preload" as="image" href="/lake.png">
@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="/desktop/help14.css">
 </head>
 <body>
-  <div id="baseDesk">
+  <div id="baseDesk" data-preparing>
     <header>
       <div class="brand">
         <svg viewBox="0 0 44 44" fill="none" aria-hidden="true">
@@ -27,43 +27,51 @@
           <path d="M3 31C18 24 25 34 41 27L33 36H11Z" fill="#598cae"/>
           <path d="M8 40C16 37 29 42 36 38" stroke="#94b9ce" stroke-width="2.6" stroke-linecap="round"/>
         </svg>
-        幻星湾
+        <span data-i18n="幻星湾">幻星湾</span>
       </div>
-      <div class="scope"><b id="baseEdition">本机</b> <span>·</span> 采集关闭</div>
-      <span id="noticeHost"></span><button id="transitOpen" type="button" class="quiet" title="暂存区" aria-label="暂存区" aria-controls="transitDialog" aria-haspopup="dialog">
+      <div class="scope"><b id="baseEdition" data-i18n="本机">本机</b> <span>·</span> <span data-i18n="采集关闭">采集关闭</span></div>
+      <span id="noticeHost"></span><button id="transitOpen" type="button" class="quiet" title="暂存区" data-i18n-title="暂存区" aria-label="暂存区" data-i18n-aria-label="暂存区" aria-controls="transitDialog" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.7 5.4A2 2 0 0 1 6.59 4h10.82a2 2 0 0 1 1.9 1.4L22 14v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4z M2 14h6l2 2h4l2-2h6 M8.5 9h7"/></svg>
-      <span>暂存区</span>
+      <span data-i18n="暂存区">暂存区</span>
     </button>
-      <button type="button" id="baseExit" aria-haspopup="dialog" title="退出并停服">
+      <button type="button" id="baseExit" aria-label="退出并停服" data-i18n-aria-label="退出并停服" aria-haspopup="dialog" title="退出并停服" data-i18n-title="退出并停服">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6 M8 12h13m-5-5 5 5-5 5"/></svg>
-        退出
+        <span data-i18n="退出">退出</span>
       </button>
     </header>
-    <main>
-      <section class="lake" aria-label="工作台状态">
+    <div id="deskPending" role="status">
+      <img src="/mark.svg" width="38" height="38" alt="">
+      <span data-i18n="正在核对本次可用的模块…">正在核对本次可用的模块…</span>
+    </div>
+    <main hidden>
+      <section class="lake" aria-label="书桌状态" data-i18n-aria-label="书桌状态">
         <div class="copy" aria-live="polite">
-          <div class="eyebrow"><i></i><span id="baseHealth">正在连接本机底座</span></div>
-          <h1 id="baseTitle">我的工作台</h1>
-          <p id="baseHint">正在核对本次可用的模块…</p>
+          <div class="eyebrow"><i></i><span id="baseHealth" data-i18n="正在连接本机底座">正在连接本机底座</span></div>
+          <h1 id="baseTitle" data-i18n="我的书桌">我的书桌</h1>
+          <p id="baseHint" data-i18n="正在核对本次可用的模块…">正在核对本次可用的模块…</p>
           <div class="lake-actions">
+            <button type="button" id="bayQuickStart" hidden aria-haspopup="dialog" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/></svg>
+              <span data-i18n="快速开始">快速开始</span>
+            </button>
             <button type="button" id="desktopModules" hidden aria-haspopup="dialog" aria-controls="desktopModulePanel" aria-expanded="false">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-              模块管理
+              <span data-i18n="模块管理">模块管理</span>
             </button>
             <button type="button" id="bayManualOpen" aria-haspopup="dialog" aria-controls="bayHelp14" aria-expanded="false" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 3 2 4v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-6-1-10 2v15"/></svg>
-              使用手册
+              <span data-i18n="使用手册">使用手册</span>
             </button>
           </div>
         </div>
       </section>
       <section aria-labelledby="modulesHeading">
         <div class="heading">
-          <h2 id="modulesHeading">我的模块</h2>
-          <label id="baseProfile" hidden><span>合成成员</span><select id="baseMember" aria-label="切换合成成员"></select></label>
-          <button id="baseRefresh" type="button" disabled>
+          <h2 id="modulesHeading" data-i18n="我的模块">我的模块</h2>
+          <label id="baseProfile" hidden><span data-i18n="合成成员">合成成员</span><select id="baseMember" aria-label="切换合成成员" data-i18n-aria-label="切换合成成员"></select></label>
+          <button id="baseRefresh" aria-label="刷新" data-i18n-aria-label="刷新" type="button" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10A8 8 0 1 0 19 17M20 4v6h-6"/></svg>
-            刷新
+            <span data-i18n="刷新">刷新</span>
           </button>
         </div>
         <ul class="modules">
@@ -71,36 +79,42 @@
             <span class="symbol">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 3 2 4v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-6-1-10 2v15"/></svg>
             </span>
-            <div class="description"><h3>档案室</h3><p>整理个人记忆，查找原话和资料</p></div>
-            <span id="baseStatus" class="badge">核对中</span>
-            <button class="primary" id="baseEnable" type="button" hidden>启用档案室</button>
-            <button class="primary" id="baseRestart" type="button" hidden>重启档案室</button>
+            <div class="description"><h3 data-i18n="档案室">档案室</h3><p data-i18n="整理对话和资料，查找原话与出处">整理对话和资料，查找原话与出处</p></div>
+            <span id="baseStatus" class="badge" data-i18n="核对中">核对中</span>
+            <button class="primary" id="baseEnable" type="button" hidden data-i18n="启用档案室">启用档案室</button>
+            <button class="primary" id="baseRestart" type="button" hidden data-i18n="重启档案室">重启档案室</button>
           </li>
           <li data-module="exchange">
             <span class="symbol">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12c0 4-4 7-9 7l-6 2 1-4c-2-1-3-3-3-6a9 8 0 0 1 18 0z M7 10h9 M7 14h5"/></svg>
             </span>
-            <div class="description"><h3>交流</h3><p>收发私信、群聊和项目消息</p></div><span class="badge">核对中</span>
+            <div class="description"><h3 data-i18n="交流">交流</h3><p data-i18n="收发私信、群聊和项目消息">收发私信、群聊和项目消息</p></div><span class="badge" data-i18n="核对中">核对中</span>
           </li>
           <li data-module="collaboration">
             <span class="symbol">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-2 2 M14 11a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l2-2"/></svg>
             </span>
-            <div class="description"><h3>协作</h3><p>分派任务，跟进项目和验收交付</p></div><span class="badge">核对中</span>
+            <div class="description"><h3 data-i18n="协作">协作</h3><p data-i18n="分派任务，跟进项目和验收交付">分派任务，跟进项目和验收交付</p></div><span class="badge" data-i18n="核对中">核对中</span>
+          </li>
+          <li id="baseMemory" data-module="memory" data-state="checking">
+            <span class="symbol">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8z M2 12l10 5 10-5 M2 16l10 5 10-5"/></svg>
+            </span>
+            <div class="description"><h3 data-i18n="记忆库">记忆库</h3><p data-i18n="记录偏好和约定，续接待办">记录偏好和约定，续接待办</p></div><span class="badge" data-i18n="核对中">核对中</span>
           </li>
         </ul>
         <p id="baseQueue" hidden></p>
         <p id="baseNotice" role="status"></p>
       </section>
     </main>
-    <footer>幻星湾 <span>·</span> <span id="baseVersion">1.2.0</span></footer>
+    <footer hidden><span data-i18n="幻星湾">幻星湾</span> <span>·</span> <span id="baseVersion">1.2.1</span></footer>
   </div>
   <dialog id="baseConfirm" aria-labelledby="exitTitle">
-    <h2 id="exitTitle">退出并停服？</h2>
-    <p>将关闭本工作台的所有窗口，已保存的资料会保留。请先保存其他窗口里的编辑。</p>
+    <h2 id="exitTitle" data-i18n="退出并停服？">退出并停服？</h2>
+    <p data-i18n="将关闭本工作台的所有窗口，已保存的资料会保留。请先保存其他窗口里的编辑。">将关闭本工作台的所有窗口，已保存的资料会保留。请先保存其他窗口里的编辑。</p>
     <div>
-      <button id="baseExitCancel" type="button" autofocus>取消</button>
-      <button class="primary" id="baseExitConfirm" type="button">退出并停服</button>
+      <button id="baseExitCancel" type="button" autofocus data-i18n="取消">取消</button>
+      <button class="primary" id="baseExitConfirm" type="button" data-i18n="退出并停服">退出并停服</button>
     </div>
   </dialog>
 </body>

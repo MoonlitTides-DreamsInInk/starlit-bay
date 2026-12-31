@@ -24,7 +24,7 @@ namespace LdcDesktop {
             public int archives {get;set;}
             public int attachments {get;set;}
             public string Summary() {
-                return String.Format("账号 {0}　消息 {1}　任务 {2}\r\n记忆 {3}　档案 {4}　附件 {5}",
+                return String.Format(UiLanguage.T("账号 {0}　消息 {1}　任务 {2}\r\n记忆 {3}　档案 {4}　附件 {5}"),
                     accounts,messages,tasks,memories,archives,attachments);
             }
         }
@@ -76,7 +76,7 @@ namespace LdcDesktop {
             path.SelectionStart=path.Text.Length;
             path.ScrollToCaret();
             ButtonAt("chooseFolder","选择…",450,92,()=>{
-                using(var p=new FolderBrowserDialog{Description="选择已存在的独立备份文件夹"}) {
+                using(var p=new FolderBrowserDialog{Description=UiLanguage.T("选择已存在的独立备份文件夹")}) {
                     if(p.ShowDialog(this)==DialogResult.OK)path.Text=p.SelectedPath;
                 }
             },false,117);
@@ -103,7 +103,7 @@ namespace LdcDesktop {
             field.ReadOnly=true;
             foreach(var row in rows) {
                 var time=DateTimeOffset.FromUnixTimeSeconds(row.at).LocalDateTime.ToString("yyyy-MM-dd HH:mm");
-                list.Items.Add(time+"   "+(row.manual?"手动":"自动")+"   "+row.message);
+                list.Items.Add(time+"   "+UiLanguage.T(row.manual?"手动":"自动")+"   "+UiLanguage.Message(row.message));
             }
             list.SelectedIndexChanged+=(s,e)=>{
                 if(list.SelectedIndex<0)return;
@@ -124,7 +124,7 @@ namespace LdcDesktop {
         void KeyPage(string key) {
             if(String.IsNullOrEmpty(key)||!key.StartsWith("HXW1-",StringComparison.Ordinal))throw new InvalidDataException();
             Page("保管迁移密钥","请在另一处离线保管这把密钥。它用于打开迁移包，与本机的 A、B 恢复码分开使用。请勿截图或发给助手。");
-            var label=Line(key.Substring(0,32)+"\r\n"+key.Substring(32),117,100);
+            var label=Line(key.Substring(0,32)+"\r\n"+key.Substring(32),117,100,true);
             label.Name="key";
             label.Font=codeFace;
             label.TextAlign=ContentAlignment.MiddleCenter;
@@ -139,11 +139,11 @@ namespace LdcDesktop {
         void PickTransfer(TextBox path,bool write) {
             using(FileDialog picker=write?(FileDialog)new SaveFileDialog{OverwritePrompt=true,FileName="幻星湾-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")}:
                                          new OpenFileDialog{CheckFileExists=true}) {
-                picker.Filter="幻星湾备份 (*.hxwbak)|*.hxwbak";
+                picker.Filter=UiLanguage.T("幻星湾备份 (*.hxwbak)|*.hxwbak");
                 picker.DefaultExt="hxwbak";
                 picker.AddExtension=true;
                 picker.RestoreDirectory=true;
-                picker.Title=write?"选择新备份文件的位置":"选择已有的跨机备份或旧迁移包";
+                picker.Title=UiLanguage.T(write?"选择新备份文件的位置":"选择已有的跨机备份或旧迁移包");
                 if(picker.ShowDialog(this)==DialogResult.OK)path.Text=picker.FileName;
             }
         }
@@ -169,7 +169,7 @@ namespace LdcDesktop {
                 },false,261);
             else if(write&&simple)Line("输入建库时抄下的恢复码，保留原有分组也可以。",258,44);
             else if(write)Line("请回填刚才保管的密钥。允许省略分组空格。",258,44);
-            else if(load)Line("新库位置　"+dataPath,220,68).ForeColor=ink;
+            else if(load)Line(UiLanguage.T("新库位置　")+dataPath,220,68,true).ForeColor=ink;
             else Line("请保管好文件和对应的恢复码或密钥。",220,55);
             if(load)Back();else ToMaintenance();
             ButtonAt("inspectTransfer",write?"导出并核验":load?"核验并继续":simple?"核验跨机备份":"核验迁移包",372,170,()=>{
@@ -193,7 +193,7 @@ namespace LdcDesktop {
         void ConfirmTransfer(Totals counts) {
             Page("核对迁移内容","备份文件已核验。请核对资料数量和目标目录。尚未写入新库，返回即可取消。");
             Line(counts.Summary(),116,75).ForeColor=ink;
-            Line("新库位置　"+dataPath,198,64);
+            Line(UiLanguage.T("新库位置　")+dataPath,198,64,true);
             Message(shortCode.Length==0?"沿用这条 16 位码，登录口令请重新设置，设备需重新授权。":"旧包导入后改用一条新恢复码，设备需重新授权。");
             Back();
             ButtonAt("move","继续设置新库",352,190,()=>{if(shortCode.Length==0)Create();else ShowCode();},true);

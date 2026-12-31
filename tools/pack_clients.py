@@ -49,7 +49,9 @@ def schema_export():
     from desktop.contract18 import install
     from desktop.help14 import VERSION as desktop_version
 
-    if desktop_version != VERSION or agent.SERVER['version'] != VERSION:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from build import VERSION as host_version
+    if desktop_version != host_version or agent.SERVER['version'] != VERSION:
         raise ValueError('Mismatched desktop version')
     keys = {'link_status', 'member_me', 'member_status', 'notice_status', 'bay_help',
             'member_inbox', 'resume_work', *members.READ[members.TALK].split(),
@@ -63,6 +65,43 @@ def schema_export():
     install(agent)
     account_keys = sorted(agent.SCHEMAS.keys() - {'link_status', 'notice_status', 'bay_report'})
     account = dict(shared, contract='bay.accounts/1', client_scoped=True, tools=agent.catalog(account_keys))
+    # The bundled client is still 1.2.0. Its offline snapshot records the
+    # interface shipped with that client. Only the connected server advertises
+    # the additional 1.4 review fields. Never patch the live schemas in place.
+    descriptions_120 = {
+        'memory_access': '核对谁可查看本人的记忆、本人待核对数和明确授权给本人的查阅范围。无记忆正文。',
+        'memory_audit': '查看本人的查阅和授权记录。获授权管理员可指定获准的 account。',
+        'memory_proposals': '核对本人收到的纠正建议、版本差异和进度。获准管理员可查授权对象的建议。仅作资料。',
+        'personal_pause': '按当前 id 和 version 停用本人可改的私人要点，保留历史并从续接排除。只能在档案室手动恢复。结果不明按原号查。',
+    }
+    if VERSION == '1.2.0':
+        # The 1.2.1 desktop contributes these dynamically through contract18.
+        # Keep existing connector downloads and checksums stable.
+        account['tools']=[item for item in account['tools']
+                          if item['name'] not in ('bay_connector_check','bay_connector_guide',
+                                                   'bay_connector_updates','bay_connector_seen',
+                                                   'bay_connector_manage')]
+        newer_fields = {
+            'work_create': 'criteria', 'work_from_message': 'criteria',
+            'work_approve': 'checks', 'work_return': 'checks',
+        }
+        descriptions_120.update({
+            'work_create': '新建任务，执行人和复核人须为不同的项目成员。',
+            'work_from_message': '经确认后把本人参与的讨论转为项目任务。id 与 room 必须匹配，confirmed 必须为 true。'
+                                 '只填写经确认的独立任务说明，不自动转发私聊、记忆或命令。用 work_receipt 查原 key。',
+            'work_approve': '复核人通过任务，意见可填空字符串。',
+            'work_return': '复核人退回任务并填写修改意见。',
+        })
+        for item in account['tools']:
+            if item['name'] in newer_fields:
+                optional = newer_fields[item['name']]
+                spec = item['inputSchema']
+                if optional in spec['required'] or optional not in spec['properties']:
+                    raise ValueError('Unexpected checklist schema drift')
+                item['inputSchema'] = {**spec, 'properties': {
+                    k: v for k,v in spec['properties'].items() if k != optional}}
+            if item['name'] in descriptions_120:
+                item['description'] = descriptions_120[item['name']]
     print(json.dumps({'protocol.json': social, 'accounts18.json': account}, ensure_ascii=True))
 
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Web.Script.Serialization;
@@ -37,7 +38,10 @@ namespace LdcDesktop {
         readonly Color blue=DeskStyle.Blue;
         readonly Font titleFace,codeFace;
         readonly float scale;
-        Panel page;
+        Panel page,banner;
+        // Only translatable UI labels belong here. Never retain input values,
+        // paths, recovery codes or account names in a language binding.
+        readonly Dictionary<Control,string> captions=new Dictionary<Control,string>();
         Label note;
         string state, operation, initialPassword, folder="";
         string shortCode="";
@@ -75,9 +79,39 @@ namespace LdcDesktop {
         int P(int n) {return (int)Math.Round(n*scale);}
         Rectangle Box(int x,int y,int w,int h) {return new Rectangle(P(x),P(y+HeaderLift),P(w),P(h));}
 
-        Label Line(string text,int y,int height=28) {
+        void Bind(Control control,string text) {
+            captions[control]=text;
+            Apply(control,text);
+        }
+        void Apply(Control control,string source) {
+            if(control is TextBox)control.AccessibleName=UiLanguage.T(source);
+            else control.Text=UiLanguage.T(source);
+        }
+        // Choose the language before entering the setup or recovery flow. Update
+        // the initial screen in place so input, consent and focus are preserved.
+        void LanguageOption(TextBox password=null,bool saved=false) {
+            var language=new DeskButton(false) {Name="language",Text=UiLanguage.English?"简体中文":"English",
+                Bounds=new Rectangle(P(389),P(12),P(107),P(33)),TabStop=true};
+            banner.Controls.Add(language);
+            language.Click+=(s,e)=>{
+                if(Busy)return;
+                CancelCountdown();
+                if(!UiLanguage.Save(UiLanguage.English?"zh-CN":"en")) {
+                    Message("未能保存语言设置。请检查工作台缓存目录是否可写。",true);
+                    return;
+                }
+                Text=Program.Caption;
+                language.Text=UiLanguage.English?"简体中文":"English";
+                foreach(var pair in captions)Apply(pair.Key,pair.Value);
+                if(saved)SetCue(password.Handle,0x1501,new IntPtr(1),UiLanguage.T("●●●●●●●●    已保存"));
+                note.Text=UiLanguage.Message(noteSource);
+            };
+        }
+
+        Label Line(string text,int y,int height=28,bool raw=false) {
             var l=new Label {Text=text,UseMnemonic=false,Bounds=Box(28,y,514,height),
                              ForeColor=muted,TextAlign=ContentAlignment.MiddleLeft};
+            if(!raw)Bind(l,text);
             page.Controls.Add(l);
             return l;
         }
@@ -85,25 +119,33 @@ namespace LdcDesktop {
         void Page(string heading,string summary) {
             CancelCountdown();
             AcceptButton=null;
+            captions.Clear();
+            noteSource="";
             if(page!=null)page.Dispose();
             page=new DeskPage{Size=new Size(P(570),P(426+HeaderLift)),BackColor=Color.White};
             Controls.Add(page);
-            var banner=new Panel{BackgroundImage=lake,BackgroundImageLayout=ImageLayout.None,
+            banner=new Panel{BackgroundImage=lake,BackgroundImageLayout=ImageLayout.None,
                 Bounds=new Rectangle(P(28),P(18),lake.Width,lake.Height)};
             page.Controls.Add(banner);
-            banner.Controls.Add(new Label{Text="幻星湾",BackColor=Color.Transparent,ForeColor=Color.White,
-                Bounds=new Rectangle(P(51),P(18),P(130),P(26)),TextAlign=ContentAlignment.MiddleLeft});
-            banner.Controls.Add(new Label{Text=heading,UseMnemonic=false,BackColor=Color.Transparent,
+            var brand=new Label{BackColor=Color.Transparent,ForeColor=Color.White,
+                Bounds=new Rectangle(P(51),P(18),P(130),P(26)),TextAlign=ContentAlignment.MiddleLeft};
+            var title=new Label{UseMnemonic=false,BackColor=Color.Transparent,
                 ForeColor=Color.White,Font=titleFace,Bounds=new Rectangle(P(19),P(47),P(480),P(44)),
-                TextAlign=ContentAlignment.MiddleLeft});
+                TextAlign=ContentAlignment.MiddleLeft};
+            Bind(brand,"幻星湾");
+            Bind(title,heading);
+            banner.Controls.Add(brand);
+            banner.Controls.Add(title);
             Line(summary,62,51);
-            note=Line("",306,52);
+            note=Line("",306,52,true);
             note.Name="message";
             page.Controls.Add(new Panel{BackColor=Color.FromArgb(221,232,242),Bounds=Box(28,361,514,1)});
         }
 
+        string noteSource="";
         void Message(string text,bool failed=false) {
-            note.Text=text??"";
+            noteSource=text??"";
+            note.Text=UiLanguage.Message(noteSource);
             note.ForeColor=failed?Color.FromArgb(162,52,30):blue;
         }
 
@@ -113,6 +155,7 @@ namespace LdcDesktop {
             l.ForeColor=ink;
             var b=new TextBox{Name=name,AccessibleName=caption,BorderStyle=BorderStyle.None,Bounds=Box(150,y+5,382,23),
                               MaxLength=max,UseSystemPasswordChar=secret};
+            Bind(b,caption);
             DeskStyle.Field(page,b,P(10),P(6));
             return b;
         }
@@ -121,6 +164,7 @@ namespace LdcDesktop {
             var b=new DeskButton(primary){Name=name,Text=caption,
                              Bounds=Box(x,y,w,36),BackColor=primary?blue:Color.White,
                              ForeColor=primary?Color.White:blue,Cursor=Cursors.Hand};
+            Bind(b,caption);
             b.Click+=(s,e)=>{if(!Busy)click();};
             page.Controls.Add(b);
             return b;
@@ -210,6 +254,7 @@ namespace LdcDesktop {
         CheckBox ResidentChoice(int y,bool initial) {
             var value=new CheckBox{Name="resident",Text="允许幻星湾启动后在工作台锁定时保持助手常驻",
                 FlatStyle=FlatStyle.System,ForeColor=ink,Checked=initial,Bounds=Box(28,y,514,34)};
+            Bind(value,value.Text);
             page.Controls.Add(value);
             return value;
         }
@@ -227,11 +272,13 @@ namespace LdcDesktop {
                 Line("只需离线保管一条 16 位恢复码。已有 .hxwbak 文件时，可用它和恢复码在新电脑上恢复。",170,54);
                 var agree=new CheckBox {Name="consent",Text="只创建我的所有者账号，助手以后自行申请",
                                         Bounds=Box(28,245,514,36)};
+                Bind(agree,agree.Text);
                 page.Controls.Add(agree);
                 Message("助手首次入驻由你批准。每个账号的个人档案独立保存。");
                 ButtonAt("import","从备份恢复",28,152,()=>Transfer(false,true));
                 var next=ButtonAt("generate","准备恢复码",394,148,
                     ()=>Request("generate16",new{op="generate16"},"正在准备恢复码…"),true);
+                LanguageOption();
                 next.Enabled=false;
                 agree.CheckedChanged+=(s,e)=>next.Enabled=agree.Checked;
                 return;
@@ -240,6 +287,7 @@ namespace LdcDesktop {
                 Page("本机库暂时无法打开","已有数据或登记需要核对。本次不会新建或覆盖原库。");
                 LocationLine();
                 Line("如有独立备份，可先核验备份和本机登记。只有符合条件时才会出现恢复入口。",184,55);
+                LanguageOption();
                 ButtonAt("maintenance","核验备份",394,148,()=>Maintenance(),true);
                 return;
             }
@@ -258,7 +306,7 @@ namespace LdcDesktop {
             if(pending)remember.Visible=auto.Visible=false;
             if(saved) {
                 // A cue only. The control and clipboard never hold a saved password.
-                SetCue(pass.Handle,0x1501,new IntPtr(1),"●●●●●●●●    已保存");
+                SetCue(pass.Handle,0x1501,new IntPtr(1),UiLanguage.T("●●●●●●●●    已保存"));
             }
             var choice=ResidentChoice(246,resident);
             Line("常驻仅供已授权的助手使用，和本人登录、开机启动分开设置。",277,28);
@@ -308,6 +356,7 @@ namespace LdcDesktop {
                     resident=choice.Checked,rememberLogin=remember.Checked,autoLogin=auto.Checked},
                     Active?"正在核对本人身份…":"正在核对身份并启动本机服务…");
             },true);
+            LanguageOption(pass,saved);
             AcceptButton=loginButton;
             ActiveControl=saved?(Control)loginButton:pass;
             if(startAuto&&saved&&auto.Checked)StartCountdown(loginButton);
@@ -319,6 +368,7 @@ namespace LdcDesktop {
         CheckBox LoginOption(string name,string text,int x,bool selected) {
             var box=new CheckBox{Name=name,Text=text,Checked=selected,FlatStyle=FlatStyle.System,
                                  Bounds=Box(x,206,135,34),ForeColor=ink,Cursor=Cursors.Hand};
+            Bind(box,text);
             page.Controls.Add(box);
             return box;
         }
@@ -331,11 +381,12 @@ namespace LdcDesktop {
             note.Width=P(355);
             cancelOnce=ButtonAt("cancelAuto","取消本次登录",394,148,CancelCountdown,false,314);
             CancelButton=cancelOnce;
-            Message("3 秒后自动登录，可按 Esc 取消。");
+            string countdownText=UiLanguage.T("{0} 秒后自动登录，可按 Esc 取消。");
+            Message(String.Format(countdownText,seconds));
             countdown=new Timer{Interval=1000};
             countdown.Tick+=(s,e)=>{
                 if(!Visible||Busy||WindowState==FormWindowState.Minimized){CancelCountdown();return;}
-                if(--seconds>0){Message(seconds+" 秒后自动登录，可按 Esc 取消。");return;}
+                if(--seconds>0){Message(String.Format(countdownText,seconds));return;}
                 CancelCountdown();
                 login.PerformClick();
             };
@@ -358,6 +409,7 @@ namespace LdcDesktop {
             var b=new TextBox{ReadOnly=true,Name="location",AccessibleName="本机库",Multiline=true,WordWrap=true,
                 Text=dataPath,Bounds=Box(40,122,490,35),BackColor=DeskStyle.Wash,
                 ForeColor=blue,BorderStyle=BorderStyle.None,TabStop=false};
+            Bind(b,b.AccessibleName);
             DeskStyle.Field(page,b,P(12),P(7));
         }
 
@@ -370,7 +422,7 @@ namespace LdcDesktop {
             Page("保管 16 位恢复码","请把下面 4 组字符抄在纸上，和备份分开保管。请勿截图、发给助手或写进文件名。");
             string[] blocks=new string[4];
             for(int i=0;i<4;i++)blocks[i]=shortCode.Substring(4*i,4);
-            var label=Line(String.Join("  ",blocks),126,83);
+            var label=Line(String.Join("  ",blocks),126,83,true);
             label.Name="recoveryCode";
             label.Font=codeFace;
             label.TextAlign=ContentAlignment.MiddleCenter;
@@ -441,7 +493,7 @@ namespace LdcDesktop {
             path.SelectionStart=path.TextLength;
             path.ScrollToCaret();
             ButtonAt("browse","选择…",450,92,()=>{
-                using(var picker=new FolderBrowserDialog{Description="选择备份父目录或要核验的备份目录"}) {
+                using(var picker=new FolderBrowserDialog{Description=UiLanguage.T("选择备份父目录或要核验的备份目录")}) {
                     if(picker.ShowDialog(this)==DialogResult.OK)path.Text=picker.SelectedPath;
                 }
             },false,130);
@@ -477,6 +529,7 @@ namespace LdcDesktop {
             var b=simple?null:Field("b","恢复码 B",222,96,true);
             var agree=new CheckBox{Name="restoreConsent",Text="我已核对备份目录，同意在原位置恢复",
                                    Bounds=Box(28,263,514,34)};
+            Bind(agree,agree.Text);
             page.Controls.Add(agree);
             ButtonAt("back","返回",28,92,()=>Maintenance());
             var restore=ButtonAt("confirmRestore","确认恢复",394,148,()=>{
@@ -493,6 +546,7 @@ namespace LdcDesktop {
         protected override void Dispose(bool disposing) {
             if(disposing) {
                 CancelCountdown();
+                captions.Clear();
                 initialPassword=null;
                 shortCode="";
                 if(lake!=null)lake.Dispose();

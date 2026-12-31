@@ -194,7 +194,13 @@ def main():
     if not args.offline:
         cache.mkdir(parents=True, exist_ok=True)
     regular(cache, directory=True)
-    entries = materialize(lock["packages"], cache, args.offline)
+    # An extracted offline runtime is acceptable only with the same complete tree pin.
+    tree = cache / "verified-runtime"
+    if args.offline and os.path.lexists(tree):
+        regular(tree, directory=True)
+        entries = staged_files(safe_root(tree))
+    else:
+        entries = materialize(lock["packages"], cache, args.offline)
     verify_digest(entries, lock["tree_sha256"])
     if not args.fetch_only:
         stage(base, entries)

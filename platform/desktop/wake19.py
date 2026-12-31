@@ -74,7 +74,11 @@ class Wake:
         delay=limits.wait or max(0,self.cool.get(a,0)-now)
         services=sorted(set(y[1] for (did,inst),y in self.peers.items()
                         if self.ac.rows.get(did,{}).get('account')==a and y[0]>time.monotonic()))
+        from . import connector_registry142 as registry
+        endpoints=[d for d in self.ac.rows.values() if d.get('account')==a and registry.active(self.ac,d)]
+        subscribed=any(registry.attached(self.ac,d) for d in endpoints)
         return dict(account=a,**settings,**rules,frozen=self.ac.people[a]['frozen'],
+                    reception143='attached' if subscribed else 'waiting' if endpoints else 'observe',
             listeners=services,pending=self.counts.get(a),completed=len(row['done']),
             held=held,heldEvent=f['id'] if held else '',working=bool(f and not held),
             failed=row['failed'],cooling=bool(delay),retryAfter=delay,budgetLeft=limits.remaining,
@@ -182,15 +186,29 @@ class Wake:
             pending.append(e)
         return sorted(pending,key=lambda e:(e['at'],e['id']))
 
-    @staticmethod
-    def receipt(lease,e):
+    def receipt(self,lease,e):
         if e['source']=='exchange':
             return lease.call('talk_receipt',dict(key='reply18-'+e['id']))
         prior=lease.call('work_receipt',dict(key=stable('wake19',e['id'])))
-        if prior['confirmed'] and not (prior.get('automatic') and prior['action']=='post' and
-                                      'project:'+prior['id']==e['room']):
-            return dict(confirmed=False,conflict=True)
-        return prior
+        if not prior['confirmed']:return prior
+        conflict=dict(confirmed=False,conflict=True)
+        if prior['action']!='post' or 'project:'+prior['id']!=e['room']:return conflict
+        # A 1.4.0 collaboration module flags only old simulation receipts.
+        # For an unmarked post, match our pre-commit intent to its exact revision
+        # via the public project API. An unrelated operation must stay held.
+        intent=self.get(lease.alias).get('post143',{}).get(e['id'])
+        if not intent:return prior if prior.get('automatic') else conflict
+        opts=dict(project=prior['id'],limit=80)
+        while True:
+            page=lease.call('work_thread',opts)
+            for item in reversed(page['items']):
+                if item['op']=='post' and item['rev']==prior['rev']:
+                    if item['actor']==lease.alias and hashlib.sha256(item['text'].encode('utf8')).hexdigest()==intent:
+                        return prior
+                    return conflict
+            if not page['more']:return conflict
+            require(0<page['next_before']<opts.get('before',2**53),409)
+            opts['before']=page['next_before']
 
     @staticmethod
     def route(lease,e):
@@ -246,6 +264,7 @@ class Wake:
         rows=data.setdefault('wake19',{})
         current=rows.setdefault(a,dict(row))
         current.update(done=done,flight=None,recent=recent)
+        if 'post143' in current:current['post143'].pop(f['id'],None)
         if 'turns120' in current:
             current['turns120'].pop(f['id'],None)
         if continuation:
@@ -441,7 +460,17 @@ class Wake:
             if target['source']=='exchange':
                 lease.call('talk_send',dict(room=target['dest'],reply_to=event,key='reply18-'+event,text=text))
             else:
-                lease.call('work_post',dict(project=target['dest'],key=stable('wake19',event),text='〔合成回执〕'+text))
+                post=('〔合成回执〕' if self._fixture(lease) else '')+text
+                # Project replies cannot start another round through a mention.
+                if '@' in post:
+                    from modules.wake_source19 import mentioned
+                    labels=lease.bus.base.labels
+                    require(not any(mentioned(post,other,labels) for other in labels if other!=a),409,
+                            '项目自动答复不能再次点名成员。')
+                intent=dict(self.get(a).get('post143',{}))
+                intent[event]=hashlib.sha256(post.encode('utf8')).hexdigest()
+                self.save(a,post143=intent)
+                lease.call('work_post',dict(project=target['dest'],key=stable('wake19',event),text=post))
             old=self.receipt(lease,target)
         require(old['confirmed'],409,'请按原号核对回执。')
         return self.finish(a,f,'receipt' if text==AUTO_RECEIPT else 'sent',old['id'],continuation)

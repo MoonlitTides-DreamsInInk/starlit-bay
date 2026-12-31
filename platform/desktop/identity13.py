@@ -187,7 +187,7 @@ class _Local(Foundation):
             self._join(host, alias)
 
 
-def _initialize(home, password, first):
+def _initialize(home, password, first, *, fresh_public140=False):
     pending = _sealed(home, PENDING)
     name = pending['name']
     validate(name, password)
@@ -212,6 +212,11 @@ def _initialize(home, password, first):
                 base._login(owner, 'owner')
             base._enroll_missing(host)
             base._attach_accounts(host, first=not os.path.lexists(home / 'accounts18.wrapped'))
+            if fresh_public140:
+                # Import calls _initialize directly. Only an explicitly new
+                # public installation starts without mandatory confirmation.
+                from .member_memory120 import initialize_pending
+                initialize_pending(home, owner.site, base.labels)
         finally:
             base._close()
     _complete(home)
@@ -235,7 +240,7 @@ def create(home, pair, confirmation, name, password, *, portable=None):
     bind_created(home)
     _sealed(home, PENDING, dict(name=name, portable=portable) if portable else dict(name=name))
     core.new_store(home / '主库', tuple(pair), tuple(confirmation))
-    return _initialize(home, password, True)
+    return _initialize(home, password, True, fresh_public140=True)
 
 
 def finish_pending(home, password):

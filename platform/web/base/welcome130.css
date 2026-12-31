@@ -1,0 +1,76 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+#bayLanguage {font:600 13px/1.25 "Segoe UI","Microsoft YaHei UI",sans-serif;color:#285c87;border:1px solid #d6e5f2;border-radius:8px;padding:6px 8px;min-height:30px;flex:none;cursor:pointer;background:#f5f9fd}
+#bayLanguage:hover {background:#e2f0fa}
+#bayLanguage:disabled {opacity:.6}
+#bayStart130,.bayLanguageWarning {box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(630px,94vw);min-width:0;max-width:94vw;max-height:93vh;height:max-content;overflow:auto;padding:0;border:1px solid #d7e0eb;border-radius:20px;color:#173653;background:white;box-shadow:0 18px 75px #0e2b4e33;font:15px/1.48 "Segoe UI","Microsoft YaHei UI",sans-serif;text-align:left;scrollbar-width:thin;scrollbar-color:transparent transparent}
+#bayStart130:hover {scrollbar-color:#cbdae9 transparent}
+#bayStart130::backdrop,.bayLanguageWarning::backdrop {background:rgba(15,38,62,.34);backdrop-filter:blur(3px)}
+#bayStart130 :is(h1,h2,p,ul,li),.bayLanguageWarning :is(p,h2){margin:0;letter-spacing:normal;line-height:1.42;max-width:none}
+#bayStart130 section {width:auto;display:block;border:0;border-radius:0;box-shadow:none;margin:0}
+#bayStart130 button,.bayLanguageWarning button {display:inline-flex;align-items:center;justify-content:center;flex:none;text-align:center;white-space:nowrap;padding:8px 14px;background:transparent;color:#265b85;border:1px solid transparent;border-radius:8px;box-shadow:none;min-height:34px;line-height:1.4;font-size:14px;font-weight:600;cursor:pointer}
+#bayStart130 button:disabled {opacity:.62;cursor:default}
+#bayStart130 button:hover:not(:disabled),.bayLanguageWarning button:hover {background:#ebf4fb}
+#bayStart130 .qs-hero {padding:18px 28px 23px;background:linear-gradient(90deg,rgba(8,31,67,.96),rgba(8,31,67,.75) 46%,rgba(8,31,67,.14)),url('/lake.png') 74% 59% /cover;color:#fff}
+#bayStart130 .qs-top,#bayStart130 .qs-line,#bayStart130 .qs-bottom,#bayStart130 .qs-example, .qs-confirm-buttons {display:flex;align-items:center;justify-content:space-between;gap:10px}
+#bayStart130 .qs-brand {font-size:13px;color:#e0ebff;font-weight:600;white-space:pre}
+#bayStart130 .qs-language {display:flex;gap:2px;padding:3px;border-radius:10px;background:rgba(10,27,53,.68);border:1px solid #ffffff4d}
+#bayStart130 .qs-language button {padding:3px 9px;font-size:13px;min-height:28px;color:#fff}
+#bayStart130 .qs-language button:hover {color:#14375e}
+#bayStart130 .qs-language button[aria-pressed=true] {background:white;color:#193a5e}
+#bayStart130 .qs-hero h1 {font-size:26px;font-weight:700;color:#fff;margin:15px 0 5px}
+#bayStart130 .qs-hero p {font-size:14px;color:#edf5ff;text-shadow:0 1px 3px #0a1e38}
+#bayStart130 .qs-content {padding:19px 28px 18px}
+#bayStart130 h2,.bayLanguageWarning h2 {font-size:18px;font-weight:700;color:#163652}
+#bayStart130 .qs-main,.bayLanguageWarning .qs-main {background:#275f8c;color:#fff;border-color:#275f8c}
+#bayStart130 .qs-main:not(:disabled):hover,.bayLanguageWarning .qs-main:hover {background:#194c77}
+#bayStart130 .qs-list {padding:0;margin:6px 0 9px;list-style:none}
+#bayStart130 .qs-list li {display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:13px;padding:9px 0;background:transparent;border:0;border-bottom:1px solid #e6edf4;border-radius:0}
+#bayStart130 .qs-symbol {width:40px;height:40px;display:grid;place-items:center;background:#e7f0fd;color:#376fa1;border-radius:12px}
+#bayStart130 [data-id="memory"] .qs-symbol {background:#f2edfb;color:#785aae}
+#bayStart130 [data-id="exchange"] .qs-symbol {background:#e5f3f0;color:#31766b}
+#bayStart130 [data-id="collaboration"] .qs-symbol {background:#fff0df;color:#975d21}
+#bayStart130 .qs-symbol svg {width:21px;height:21px;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#bayStart130 strong {color:#143552;font-size:15px;font-weight:600}
+#bayStart130 .qs-list p,#bayStart130 .qs-policy,#bayStart130 .qs-example p,#bayStart130 .qs-status {font-size:13px;color:#536c84}
+#bayStart130 .qs-tag {font-size:12px;color:#526b83;border-radius:7px;background:#eff4f9;padding:3px 8px}
+#bayStart130 .qs-tag[data-mode="enabled"] {color:#196250;background:#e5f4ed}
+#bayStart130 .qs-example {margin-top:16px;padding:13px 16px;border-radius:12px;background:#f0f6fc}
+#bayStart130 .qs-launch {margin:0 0 14px;border:1px solid #d9e8f4;background:#f0f7fd}
+#bayStart130 .qs-launch p {margin-top:3px}
+#bayStart130 .qs-launch #qsTryDemo {min-width:100px}
+#bayStart130 [hidden] {display:none!important}
+#bayStart130 .qs-outline {border-color:#c2d6e9;background:white}
+#bayStart130 .qs-status {margin:10px 0 14px;min-height:19px}
+#bayStart130 .qs-alert {color:#a34814}
+#bayStart130 .qs-bottom {border-top:1px solid #e1eaf2;padding-top:14px;gap:4px}
+#qsSkip {margin-right:auto}
+.bayLanguageWarning {width:min(440px,92vw);padding:24px}
+.bayLanguageWarning p {font-size:15px;color:#35546c;padding:14px 0 21px}
+.qs-confirm-buttons {justify-content:flex-end}
+.bayLanguageNotice {position:fixed;z-index:10000;bottom:20px;left:50%;transform:translateX(-50%);padding:10px 16px;color:#fff;background:#233d57;border-radius:10px}
+@media(max-height:850px){
+ #bayStart130 .qs-hero {padding-block:12px 16px}
+ #bayStart130 .qs-hero h1 {margin-top:4px;font-size:22px}
+ #bayStart130 .qs-content {padding-block:12px}
+ #bayStart130 .qs-list li {padding-block:6px}
+ #bayStart130 .qs-example {margin-top:10px;padding-block:10px}
+ #bayStart130 .qs-launch {margin:0 0 9px}
+ #bayStart130 .qs-bottom {padding-top:9px}
+}
+@media(max-height:725px){
+ #bayStart130 .qs-list li {padding-block:4px}
+ #bayStart130 .qs-list p {line-height:1.28}
+ #bayStart130 .qs-status {margin-block:6px 9px}
+ #bayStart130 .qs-example {margin-top:8px;padding-block:7px}
+ #bayStart130 .qs-launch {margin:0 0 7px}
+ #bayStart130 .qs-hero {padding-block:9px 12px}
+}
+@media(max-width:530px){
+ #bayStart130 .qs-top,#bayStart130 .qs-bottom {flex-wrap:wrap}
+ #bayStart130 .qs-brand {white-space:normal}
+ #bayStart130 .qs-hero,#bayStart130 .qs-content {padding-inline:16px}
+ #bayStart130 .qs-list li {grid-template-columns:32px minmax(0,1fr) auto;gap:10px}
+ #bayStart130 .qs-symbol {width:32px;height:32px}
+ #bayStart130 .qs-example {align-items:start;flex-direction:column}
+ #bayStart130 .qs-bottom button {padding-inline:10px}
+}

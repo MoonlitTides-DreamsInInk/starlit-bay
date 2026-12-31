@@ -7,7 +7,7 @@ import sys
 from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build import ROOT, TOOLS, check_core, sources, read_file, require
+from build import ROOT, TOOLS, check_starters, check_core, sources, read_file, require
 import pack_modules
 
 LIST = TOOLS/'source-files.txt'
@@ -81,8 +81,9 @@ def check():
             compile(raw,name,'exec')
         if name.endswith('.md'):
             links += scan_doc(name,text,paths)
-    pack_modules.build()
-    print(f'PASS source allowlists, {len(paths)} files, {links} local links, service pins, three modules')
+    packages, _ = pack_modules.build()
+    check_starters(packages)
+    print(f'PASS source allowlists, {len(paths)} files, {links} local links, service pins, {len(packages)} modules')
     return paths
 
 

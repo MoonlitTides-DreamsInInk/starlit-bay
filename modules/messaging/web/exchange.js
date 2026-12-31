@@ -1,6 +1,9 @@
 'use strict';
 
 window.LdcExchange = (() => {
+  const tr = (key, values) => window.BayI18n.t('exchange', key, values);
+  const tx = (key, values) => esc(tr(key, values));
+  const separator = document.documentElement.lang.startsWith('en') ? ', ' : '、';
   const paths = {
     search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
     close: 'M6 6l12 12M6 18 18 6',
@@ -24,8 +27,10 @@ window.LdcExchange = (() => {
   const time = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
   function date(d) {
     const now = new Date();
-    if (d.toDateString()===now.toDateString()) return '今天';
-    return (d.getFullYear()===now.getFullYear()?'':d.getFullYear()+'年') + (d.getMonth()+1)+'月'+d.getDate()+'日';
+    if (d.toDateString()===now.toDateString()) return tr('今天');
+    return d.toLocaleDateString(document.documentElement.lang, {
+      year:d.getFullYear()===now.getFullYear()?undefined:'numeric', month:'short', day:'numeric'
+    });
   }
   function highlight(text,query) {
     if (!query) return esc(text);
@@ -38,57 +43,57 @@ window.LdcExchange = (() => {
     el.className = 'ex-root';
     el.innerHTML = `
       <aside class="ex-aside" aria-labelledby="exHeading">
-        <div class="ex-head"><h1 id="exHeading">我的会话</h1><span id="exTotal" role="status"></span></div>
-        <div class="bay-actions"><button id="bayPeople">${icon('people')}联系人</button><button id="bayNew">${icon('plus')}建群</button></div>
-        <div id="exProblem" role="alert" hidden><span></span><button type="button">重新加载</button></div>
-        <div id="exRooms" aria-label="会话列表"></div>
-        <small id="exDraftNote" hidden>草稿仅保留在当前页面</small>
-        <div class="bay-links"><button id="bayClients">${icon('download')}客户端下载</button><button id="bayObserve" hidden>${icon('eye')}旁观</button></div>
+        <div class="ex-head"><h1 id="exHeading">${tx('我的会话')}</h1><span id="exTotal" role="status"></span></div>
+        <div class="bay-actions"><button id="bayPeople">${icon('people')}${tx('联系人')}</button><button id="bayNew">${icon('plus')}${tx('建群')}</button></div>
+        <div id="exProblem" role="alert" hidden><span></span><button type="button">${tx('重新加载')}</button></div>
+        <div id="exRooms" aria-label="${tx('会话列表')}"></div>
+        <small id="exDraftNote" hidden>${tx('草稿仅保留在当前页面')}</small>
+        <div class="bay-links"><button id="bayClients">${icon('download')}${tx('客户端下载')}</button><button id="bayObserve" hidden>${icon('eye')}${tx('旁观')}</button></div>
       </aside>
       <section class="ex-start">
         <div class="ex-view">
-          <h2>想和谁聊聊？</h2>
-          <p id="bayIntro">选一位联系人，或和伙伴们建个群。</p><button id="bayStart">查看联系人</button>
+          <h2>${tx('想和谁聊聊？')}</h2>
+          <p id="bayIntro">${tx('选一位联系人，或和伙伴们建个群。')}</p><button id="bayStart">${tx('查看联系人')}</button>
         </div>
       </section>
       <section class="ex-thread" hidden aria-labelledby="exName">
         <div class="ex-head">
-          <button id="exBack" class="ex-icon" aria-label="返回会话列表">${icon('back')}</button>
+          <button id="exBack" class="ex-icon" aria-label="${tx('返回会话列表')}">${icon('back')}</button>
           <div class="ex-person"><h2 id="exName" tabindex="-1"></h2><span id="exMembers"></span></div>
           <button id="exTail" hidden>${icon('down')}<span></span></button>
-          <button id="exFind" aria-keyshortcuts="Alt+K Control+F" class="ex-icon" title="查找消息 (Ctrl+F / Alt+K)" aria-label="查找消息" aria-expanded="false" aria-controls="exSearch">${icon('search')}</button>
-          <button id="baySettings" class="ex-icon" title="会话设置" aria-label="会话设置">${icon('more')}</button>
+          <button id="exFind" aria-keyshortcuts="Alt+K Control+F" class="ex-icon" title="${tx('查找消息 (Ctrl+F / Alt+K)')}" aria-label="${tx('查找消息')}" aria-expanded="false" aria-controls="exSearch">${icon('search')}</button>
+          <button id="baySettings" class="ex-icon" title="${tx('会话设置')}" aria-label="${tx('会话设置')}">${icon('more')}</button>
           <div id="exSearch" role="search" hidden>
-            ${icon('search')}<input id="exQuery" autocomplete="off" spellcheck="false" aria-label="在当前会话中查找" placeholder="在当前会话中查找">
+            ${icon('search')}<input id="exQuery" autocomplete="off" spellcheck="false" aria-label="${tx('在当前会话中查找')}" placeholder="${tx('在当前会话中查找')}">
             <span id="exCount" role="status"></span>
-            <button id="exClose" class="ex-icon" title="退出查找 (Esc)" aria-label="退出查找">${icon('close')}</button>
+            <button id="exClose" class="ex-icon" title="${tx('退出查找 (Esc)')}" aria-label="${tx('退出查找')}">${icon('close')}</button>
           </div>
         </div>
         <div class="ex-body">
-          <div id="exLog" role="region" aria-label="会话消息" tabindex="0"></div>
+          <div id="exLog" data-loading="${tx('正在读取消息…')}" role="region" aria-label="${tx('会话消息')}" tabindex="0"></div>
         </div>
         <div id="exComposer">
           <div class="ex-compose">
             <div id="exQuote" hidden>${icon('reply')}<span></span>
-              <button id="exClear" class="ex-icon" aria-label="取消引用" title="取消引用">${icon('close')}</button>
+              <button id="exClear" class="ex-icon" aria-label="${tx('取消引用')}" title="${tx('取消引用')}">${icon('close')}</button>
             </div>
-            <textarea id="exInput" rows="2" aria-label="消息内容" spellcheck="false" autocomplete="off"></textarea>
+            <textarea id="exInput" rows="2" aria-label="${tx('消息内容')}" spellcheck="false" autocomplete="off"></textarea>
             <div class="ex-sendbar">
-              <span id="exHelp">Enter 发送，Shift + Enter 换行</span>
+              <span id="exHelp">${tx('Enter 发送，Shift + Enter 换行')}</span>
               <span id="exFeedback" role="status"></span>
-              <label class="ex-request" hidden title="把这条消息放入对方的待回复列表，收到引用回复后自动移除">
-                <input type="checkbox" id="exRequestReply">请回复
+              <label class="ex-request" hidden title="${tx('把这条消息放入对方的待回复列表，收到引用回复后自动移除')}">
+                <input type="checkbox" id="exRequestReply">${tx('请回复')}
               </label>
               <span id="exLength"></span>
-              <button id="exSend" disabled>${icon('send')}发送</button>
+              <button id="exSend" disabled>${icon('send')}${tx('发送')}</button>
             </div>
           </div>
         </div>
       </section>
-      <div id="exMenu" role="menu" aria-label="消息操作" hidden>
-        <button role="menuitem" data-ex-action="reply">${icon('reply')}引用回复</button>
-        <button role="menuitem" data-ex-action="archive">${icon('archive')}提炼到档案室</button>
-        <button role="menuitem" data-ex-action="task">${icon('task')}转为协作任务</button>
+      <div id="exMenu" role="menu" aria-label="${tx('消息操作')}" hidden>
+        <button role="menuitem" data-ex-action="reply">${icon('reply')}${tx('引用回复')}</button>
+        <button role="menuitem" data-ex-action="archive">${icon('archive')}${tx('提炼到记忆库')}</button>
+        <button role="menuitem" data-ex-action="task">${icon('task')}${tx('转为协作任务')}</button>
       </div>`;
     ctx.root.replaceChildren(el);
     const $ = s => el.querySelector(s);
@@ -105,7 +110,7 @@ window.LdcExchange = (() => {
     const label = alias => social.label(alias);
     const avatar = who=>social.avatar(who);
     const group = room=>room==='all'||room?.startsWith('g-');
-    const name = alias => alias===ctx.alias?'我':label(alias);
+    const name = alias => alias===ctx.alias?tr('我'):label(alias);
     const current = () => drafts.get(active);
     const hasDraft = d => !!(d?.text || d?.reply || d?.sending);
     const dirty = () => [...drafts.values()].some(hasDraft);
@@ -116,7 +121,7 @@ window.LdcExchange = (() => {
 
     function drawRooms() {
       const total = rooms.reduce((sum,r)=>sum+r.unread,0);
-      $('#exTotal').textContent = total?total+' 条未读':'';
+      $('#exTotal').textContent = total?tr('{n} 条未读',{n:total}):'';
       $('#exDraftNote').hidden = !dirty();
       const focused = document.activeElement;
       rooms.forEach((r,i)=>{
@@ -127,15 +132,15 @@ window.LdcExchange = (() => {
         const d = drafts.get(r.id), m = r.last;
         const at = m && new Date(m.at);
         const day = at && date(at);
-        const stamp = !at?'':day==='今天'?time(at):day;
+        const stamp = !at?'':day===tr('今天')?time(at):day;
         const sender = m && (m.sender===ctx.alias || group(r.id)) ? esc(name(m.sender))+' · ' : '';
-        const preview = hasDraft(d) ? '<b>草稿</b> '+esc(d.text || '引用回复') :
-          m ? sender+esc(m.text) : '还没有消息';
+        const preview = hasDraft(d) ? `<b>${tx('草稿')}</b> `+esc(d.text || tr('引用回复')) :
+          m ? sender+esc(m.text) : tr('还没有消息');
         b.innerHTML = `${avatar(r.id)}
           <span class="ex-lines">
-            <span><strong>${r.pinned?'<small class="bay-pin">置顶</small>':''}${esc(group(r.id)?r.title:label(r.id))}</strong><time>${stamp}</time></span>
-            <span><span class="ex-preview">${r.muted?'免打扰 · ':''}${preview}</span>
-              ${r.unread?`<span class="ex-badge" aria-label="${r.unread} 条未读">${r.unread}</span>`:''}</span>
+            <span><strong>${r.pinned?`<small class="bay-pin">${tx('已置顶')}</small>`:''}${esc(group(r.id)?r.title:label(r.id))}</strong><time>${esc(stamp)}</time></span>
+            <span><span class="ex-preview">${r.muted?tx('已静音')+' · ':''}${preview}</span>
+              ${r.unread?`<span class="ex-badge" aria-label="${tx('{n} 条未读',{n:r.unread})}">${r.unread}</span>`:''}</span>
           </span>`;
         if (list.children[i]!==b) list.insertBefore(b,list.children[i]||null);
       });
@@ -153,7 +158,7 @@ window.LdcExchange = (() => {
         social.sync(data);
         if(active&&!rooms.some(r=>r.id===active)){
           drafts.delete(active); seenThrough.delete(active); await openRoom('');
-          ctx.toast('你已离开该群，当前窗口已收起。');
+          ctx.toast(tr('你已离开该群，当前窗口已收起。'));
         } else if(active) social.header(rooms.find(r=>r.id===active));
         // A delayed list response can predate a receipt for the exact same tail.
         for (const r of rooms) {
@@ -163,7 +168,7 @@ window.LdcExchange = (() => {
         drawRooms();
       } catch (err) {
         if (!alive() || token!==listRevision) return;
-        problem.firstElementChild.textContent = err.message || '未能读取会话';
+        problem.firstElementChild.textContent = (err.message && tr(err.message)) || tr('未能读取会话');
         problem.hidden = false;
       }
     }
@@ -172,53 +177,53 @@ window.LdcExchange = (() => {
       const mine = m.sender===ctx.alias, who = esc(name(m.sender));
       const at = new Date(m.at);
       const readers = m.read_by.filter(id=>id!==m.sender);
-      const read = readers.length ? group(active)?readers.length+' 人已读':'已读' :
-        m.acknowledged ? '已自动签收' : '已送达';
+      const read = readers.length ? group(active)?tr('{n} 人已读',{n:readers.length}):tr('已读') :
+        m.acknowledged ? tr('已自动签收') : tr('已送达');
       if (m.automatic && !q) {
         return `<article data-ex-msg="${esc(m.id)}" class="ex-row ex-receipt">
-          <details><summary>${who} · 收件详情</summary>
-          <span>${time(at)} ${esc(m.text)} 仅代表本机签收。</span></details></article>`;
+          <details><summary>${who} · ${tx('收件详情')}</summary>
+          <span>${time(at)} ${esc(m.text)} ${tx('仅代表本机签收。')}</span></details></article>`;
       }
-      const receipt = m.automatic ? '<span class="ex-auto" title="仅确认本机已收件，不代表成员已阅读">自动回执</span>' : '';
-      const pending = !m.reply_pending ? '' : mine ? '<span class="ex-pending">等对方回复</span>' :
-        `<button class="ex-pending" data-ex-answer="${esc(m.id)}" title="引用这条消息回复">${icon('reply')}待我回复</button>`;
-      const quote = m.quote ? `<button class="ex-cite" data-ex-jump="${esc(m.quote.id)}" title="查看引用的原消息">
+      const receipt = m.automatic ? `<span class="ex-auto" title="${tx('仅确认本机已收件，不代表成员已阅读')}">${tx('自动回执')}</span>` : '';
+      const pending = !m.reply_pending ? '' : mine ? `<span class="ex-pending">${tx('等对方回复')}</span>` :
+        `<button class="ex-pending" data-ex-answer="${esc(m.id)}" title="${tx('引用这条消息回复')}">${icon('reply')}${tx('待我回复')}</button>`;
+      const quote = m.quote ? `<button class="ex-cite" data-ex-jump="${esc(m.quote.id)}" title="${tx('查看引用的原消息')}">
           <b>${esc(name(m.quote.sender))}</b><span>${esc(m.quote.text)}</span></button>`:'';
       return `<article data-ex-msg="${esc(m.id)}" class="ex-row${mine?' ex-mine':''}">
         ${avatar(m.sender)}
         <div class="ex-content">
           <div class="ex-meta"><b>${who}</b><time>${time(at)}</time>
-            ${receipt}${mine?`<span title="${esc(readers.length?readers.map(label).join('、'):m.acknowledged?'已由收件端自动确认，成员尚未标为已读':'已保存到对方的会话，等待阅读')}">${read}</span>`:''}${pending}</div>
+            ${receipt}${mine?`<span title="${esc(readers.length?readers.map(label).join(separator):m.acknowledged?tr('已由收件端自动确认，成员尚未标为已读'):tr('已保存到对方的会话，等待阅读'))}">${esc(read)}</span>`:''}${pending}</div>
           <div class="ex-line">
             <div class="ex-bubble">${quote}<div dir="auto">${highlight(m.text,q)}</div></div>
-            <button class="ex-icon" data-ex-more="${esc(m.id)}" aria-label="${who}的消息操作，${time(at)}" aria-haspopup="menu" aria-controls="exMenu" aria-expanded="false" title="消息操作">${icon('more')}</button>
+            <button class="ex-icon" data-ex-more="${esc(m.id)}" aria-label="${tx('{name}的消息操作，{time}',{name:name(m.sender),time:time(at)})}" aria-haspopup="menu" aria-controls="exMenu" aria-expanded="false" title="${tx('消息操作')}">${icon('more')}</button>
           </div>
-          ${q?`<button class="ex-context" data-ex-jump="${esc(m.id)}">查看上下文</button>`:''}
+          ${q?`<button class="ex-context" data-ex-jump="${esc(m.id)}">${tx('查看上下文')}</button>`:''}
         </div>
       </article>`;
     }
 
     function drawMessages(q) {
       const chunks = [];
-      if(thread.before) chunks.push('<button class="ex-page" data-page="before">查看更早记录</button>');
+      if(thread.before) chunks.push(`<button class="ex-page" data-page="before">${tx('查看更早记录')}</button>`);
       let prev = '';
       for (const m of thread.messages) {
         const day = date(new Date(m.at));
-        if (day!==prev) chunks.push(`<div class="ex-date">${day}</div>`);
+        if (day!==prev) chunks.push(`<div class="ex-date">${esc(day)}</div>`);
         prev = day;
-        if (!q && m.id===unreadAt) chunks.push('<div class="ex-divider">以下为新消息</div>');
+        if (!q && m.id===unreadAt) chunks.push(`<div class="ex-divider">${tx('以下为新消息')}</div>`);
         chunks.push(bubble(m,q));
       }
-      if(thread.after) chunks.push('<button class="ex-page" data-page="after">查看较新记录</button>');
-      const empty = q?'没有找到匹配的消息':'还没有消息，打个招呼吧';
-      log.innerHTML = chunks.join('') || `<div class="ex-empty">${icon(q?'search':'chat')}${empty}</div>`;
-      $('#exCount').textContent = q?(thread.total??thread.messages.length)+' 条':'';
+      if(thread.after) chunks.push(`<button class="ex-page" data-page="after">${tx('查看较新记录')}</button>`);
+      const empty = q?tr('没有找到匹配的消息'):tr('还没有消息，打个招呼吧');
+      log.innerHTML = chunks.join('') || `<div class="ex-empty">${icon(q?'search':'chat')}${esc(empty)}</div>`;
+      $('#exCount').textContent = q?tr('共 {n} 条',{n:thread.total??thread.messages.length}):'';
     }
 
     function showTail() {
       const retry = thread?.unread && failedSeen && thread.messages.at(-1)?.id===failedSeen;
       $('#exTail').hidden = !(active && thread && search.hidden && (!bottom() || thread.after || retry));
-      $('#exTail span').textContent = retry && bottom()?'重试标为已读':thread?.unread?thread.unread+' 条未读':'回到最新';
+      $('#exTail span').textContent = retry && bottom()?tr('重试标为已读'):thread?.unread?tr('{n} 条未读',{n:thread.unread}):tr('回到最新');
     }
 
     // A receipt only covers the last displayed message. A newer delivery may already exist.
@@ -240,7 +245,7 @@ window.LdcExchange = (() => {
       } catch (err) {
         if (alive() && active===room) {
           failedSeen = id;
-          ctx.toast(err.message || '未能标为已读');
+          ctx.toast((err.message && tr(err.message)) || tr('未能标为已读'));
         }
       } finally {
         marking.delete(id);
@@ -309,7 +314,7 @@ window.LdcExchange = (() => {
         closeMenu();
         thread = null;
         $('#exCount').textContent = '';
-        log.innerHTML = `<div class="ex-empty">${esc(err.message || '未能读取消息')}<button id="exRetry">重新加载</button></div>`;
+        log.innerHTML = `<div class="ex-empty">${esc((err.message && tr(err.message)) || tr('未能读取消息'))}<button id="exRetry">${tx('重新加载')}</button></div>`;
         showTail();
       } finally {
         if (token===revision) log.removeAttribute('aria-busy');
@@ -356,7 +361,7 @@ window.LdcExchange = (() => {
       if (!drafts.has(id)) drafts.set(id,{text:''});
       if (target?.reply) current().reply = target.reply;
       social.header(r);
-      field.placeholder = '发消息给'+r.title+'…';
+      field.placeholder = tr('发消息给{name}…',{name:r.title});
       field.value = current().text;
       drawComposer();
       drawRooms();
@@ -368,7 +373,7 @@ window.LdcExchange = (() => {
     async function openTarget(id,wantReply) {
       const token = revision;
       const valid = () => alive() && token===revision;
-      const unavailable = () => ctx.toast(wantReply?'这条消息已无需回复或当前不可见。':'这条消息已失效或当前不可见。');
+      const unavailable = () => ctx.toast(wantReply?tr('这条消息已无需回复或当前不可见。'):tr('这条消息已失效或当前不可见。'));
       if (typeof id!=='string' || !/^[0-9a-f]{32}$/.test(id)) return unavailable();
       try {
         // Resolve the room under the current identity. Never select a fallback room or
@@ -413,7 +418,7 @@ window.LdcExchange = (() => {
       log.replaceChildren();
       const invalid = [...keyword()].length>100;
       query.setAttribute('aria-invalid',String(invalid));
-      $('#exCount').textContent = invalid?'最多 100 字':'';
+      $('#exCount').textContent = invalid?tr('最多 100 字'):'';
       if (invalid) {
         log.removeAttribute('aria-busy');
         return;
@@ -453,7 +458,7 @@ window.LdcExchange = (() => {
       field.style.height = 'auto';
       field.style.height = field.scrollHeight+'px';
       $('#exLength').textContent = length>=1600?length+' / 2000':'';
-      $('#exFeedback').textContent = over?'消息最多 2000 字':d.error || (d.sending?'发送中…':'');
+      $('#exFeedback').textContent = over?tr('消息最多 2000 字'):d.error || (d.sending?tr('发送中…'):'');
       $('#exFeedback').classList.toggle('ex-warning',!d.sending);
       $('#exHelp').hidden = !!$('#exFeedback').textContent;
       $('#exSend').disabled = !!d.sending || !d.text.trim() || over;
@@ -496,7 +501,7 @@ window.LdcExchange = (() => {
       } catch (err) {
         if (!alive()) return;
         d.sending = false;
-        d.error = err.message || '发送结果未确认，请重试';
+        d.error = (err.message && tr(err.message)) || tr('发送结果未确认，请重试');
         if (active===room) drawComposer();
       }
     }
@@ -517,11 +522,11 @@ window.LdcExchange = (() => {
       trigger.setAttribute('aria-expanded','true');
       menu.hidden = false;
       for (const [action,disabled] of [
-        ['reply',current().sending],['archive',!ctx.available('archive-room')],['task',!ctx.available('collaboration')]
+        ['reply',current().sending],['archive',!ctx.available('memory')],['task',!ctx.available('collaboration')]
       ]) {
         const item = menu.querySelector(`[data-ex-action="${action}"]`);
         item.disabled = !!disabled;
-        item.title = disabled?(action==='reply'?'正在发送消息':'模块未启用'):'';
+        item.title = disabled?(action==='reply'?tr('正在发送消息'):tr('模块未启用')):'';
       }
       const r = btn.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight;
       const x = r.left+w>innerWidth-8 ? r.right-w : r.left;
@@ -545,10 +550,10 @@ window.LdcExchange = (() => {
       if (action==='reply') return replyTo(m);
       // The host receives just the one selected identifier. No surrounding text or quotes.
       try {
-        if (action==='archive' && ctx.available('archive-room')) await ctx.archive(m.id);
+        if (action==='archive') await ctx.archive(m.id);
         if (action==='task' && ctx.available('collaboration')) await ctx.toTask(m.id);
       } catch (err) {
-        if (alive()) ctx.toast(err.message || '未能打开目标模块');
+        if (alive()) ctx.toast((err.message && tr(err.message)) || tr('未能打开目标模块'));
       }
     }
 

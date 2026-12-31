@@ -19,12 +19,13 @@ import time
 
 
 EXE = '幻星湾.exe'
-BASE_WINDOW = '幻星湾 · 合成体验 1.2.0 · 工作台'
+BASE_WINDOW = '幻星湾 · 合成体验 1.2.1 · 书桌'
 DATA_DIR = '体验数据'
 NOT_CLEAN = {DATA_DIR, '单机数据', '桌面缓存', '.ldc13-install.json', '.ldc13-created',
              '.ldc20-updating.json', '.ldc203-layout.json', '.git', '.codex', '.dsh'}
 REQUIRED = (EXE, 'core/app/runtime/python.exe', 'desktop/host.py', 'web/base/index.html',
-            'packages/档案室.hxwmod', 'packages/交流.hxwmod', 'packages/协作.hxwmod')
+            'packages/档案室.hxwmod', 'packages/交流.hxwmod', 'packages/协作.hxwmod',
+            'packages/记忆库.hxwmod')
 
 
 def stage(source, destination):
@@ -47,7 +48,7 @@ def stage(source, destination):
 
     shutil.copytree(source, destination, ignore=check_folder)
     if not all((destination / item).is_file() for item in REQUIRED):
-        raise ValueError('Need the full distribution including all three packs')
+        raise ValueError('Need the full distribution including all four packs')
 
 
 def environment(work):
@@ -225,8 +226,8 @@ class WindowProbe:
         checked(self.api.post(hwnd, message, wp, lp))
 
     def exercise(self):
-        # Workbench.Open sets this caption after a successful WebView2 navigation.
-        desk = self.until(lambda: self.find(BASE_WINDOW), 'load the base page', 150)
+        # Only the Chinese demo desk after successful navigation has this caption.
+        desk = self.until(lambda: self.find(BASE_WINDOW), 'load the empty demo desk', 150)
         icon = self.until(self.notify_icon, 'tray callback')
         self.post(desk, 0x10)  # WM_CLOSE should hide the last window, not unload it
         self.until(lambda: self.mine(desk) and not self.api.visible(desk), 'hide window')
@@ -272,7 +273,7 @@ def main():
                 owner = current
             elif not os.path.samestat(owner, current):
                 raise RuntimeError('Synthetic demo owner registration was replaced')
-            print(f'PASS {step}, WebView2 base page, hide, restore, tray shutdown', flush=True)
+            print(f'PASS {step}, WebView2 demo desk, hide, restore, tray shutdown', flush=True)
             # WebView2 may briefly retain profile file handles while stopping.
             time.sleep(2)
     print('PASS synthetic registration reused, private scratch directory removed', flush=True)

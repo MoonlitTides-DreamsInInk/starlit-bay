@@ -54,7 +54,7 @@ try {
         '/r:System.Core.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:System.Web.Extensions.dll',
         '/r:lib\Microsoft.Web.WebView2.Core.dll','/r:lib\Microsoft.Web.WebView2.WinForms.dll')
     if(Test-Path -LiteralPath 'web\lake.png' -PathType Leaf){ $base+='/resource:web\lake.png,BayLake' }
-    $files=@('native\Program.cs','native\Startup.cs','native\View.cs','native\Workbench.cs','native\Access13.cs','native\Backup203.cs','native\DeskStyle.cs')
+    $files=@('native\Program.cs','native\Setup121.cs','native\Startup.cs','native\View.cs','native\Workbench.cs','native\Access13.cs','native\Backup203.cs','native\DeskStyle.cs','native\Language130.cs')
     $target='幻星湾.exe'
     & $compiler @base "/out:$target" @files
     if($LASTEXITCODE -ne 0){throw "C# build failed"}

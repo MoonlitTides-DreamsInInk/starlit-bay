@@ -73,6 +73,7 @@
 .dm-business .dm-row>.dm-icon{width:33px;height:33px;margin-right:2px}
 .dm-business .dm-row>.dm-icon svg{width:18px;height:18px}
 .dm-business [data-module=archive-room] .dm-icon{background:var(--wash);color:var(--blue)}
+.dm-business [data-module=memory] .dm-icon{background:#eef1fc;color:#535ead}
 .dm-business [data-module=exchange] .dm-icon{background:#e2f3ed;color:#297867}
 .dm-business [data-module=collaboration] .dm-icon{background:#fff0df;color:#975d21}
 .dm-business [data-dm-action=open]{color:#194b73;background:#e7f1fb}
@@ -140,3 +141,10 @@
  .dm-row .dm-state{font-size:12px}
  .dm-version .dm-manage{padding-inline:8px}
 }
+
+/* Keep full navigation labels and counts visible in the narrow desktop rail. */
+html:lang(en) #deskLinks{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding-bottom:6px}
+html:lang(en) #deskLinks button{justify-content:flex-start;padding:0 12px;gap:9px;font-weight:600;height:35px;font-size:13px}
+html:lang(en) #deskLinks b{margin-left:auto}
+html:lang(en) #desktopModulePanel .dm-row{row-gap:7px}
+html:lang(en) #desktopModulePanel .dm-controls button{line-height:1.45}

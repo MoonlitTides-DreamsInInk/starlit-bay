@@ -188,3 +188,10 @@ body:has(>#bayHelp14.bh-pinned) #hubView .ex-root{grid-template-columns:clamp(24
   .integrated #baseDesk header:has(#bayHelp14Open) :is(#transitOpen,#baseExit){padding-inline:2px}
 }
 @media(prefers-reduced-motion:no-preference){#bayHelp14 button,#bayHelp14Open{transition:background-color .14s}}
+
+html:lang(en) #bayHelp14:not(.bh-pinned){width:min(918px,max(720px,68vw),calc(100% - 24px))}
+html:lang(en) #bayHelp14 .bh-top{gap:8px}
+html:lang(en) #bayHelp14 .bh-section span{overflow-wrap:anywhere}
+html:lang(en) #bayHelp14Page :is(p,li){line-height:1.65}
+html:lang(en) #bayHelp14 #bayHelp14Search{font-size:13px}
+html:lang(en) #bayHelp14 .bh-compact .bh-top{gap:5px}

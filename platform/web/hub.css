@@ -30,3 +30,46 @@ button,input,textarea,select{font:inherit;color:inherit}button{border:0;cursor:p
 @media(max-width:930px){#hubBar small{display:none}.hub-brand{width:auto;margin-right:10px}#hubBar nav button{padding:0 13px}#hubNew span{display:none}}
 @media(max-width:745px){.hub-brand{display:none}#hubBar{gap:3px;padding-left:8px}#hubBar nav{gap:0}#hubBar nav button{padding:0 9px}#hubMember{min-width:60px;padding-inline:4px}#hubNew{padding:0 5px}}
 @media(max-width:480px){#hubNew{display:none}#hubBar nav button{padding:0 4px;font-size:13px}.hub-space{min-width:12px}}
+
+/* Keep room for the language selector, notification bell and caption controls. */
+#hubBar #hubMember{max-width:150px;text-overflow:ellipsis}
+@media(max-width:1220px){
+  html:lang(en) #hubBar{gap:7px;padding-left:16px}
+  html:lang(en) #hubBar .hub-brand{width:auto;gap:8px;margin-right:15px}
+  html:lang(en) #hubBar nav button{padding-inline:12px}
+  html:lang(en) .hub-space{min-width:0}
+  html:lang(en) #hubNew span{display:none}
+}
+@media(max-width:1060px){
+  #hubBar small{display:none}
+  #hubBar .hub-brand{width:auto}
+  #hubBar nav button{padding-inline:13px}
+  #hubBar .hub-space{min-width:0}
+  #hubNew span{display:none}
+  html:lang(en) #hubBar .hub-brand span{display:none}
+  html:lang(en) #hubBar .hub-brand{margin-right:4px}
+}
+@media(max-width:930px){
+  #hubBar #hubMember{max-width:94px}
+  html:lang(en) #hubBar nav{gap:1px}
+  html:lang(en) #hubBar nav button{padding-inline:8px;font-size:14px}
+}
+@media(max-width:815px){
+  #hubBar .hub-brand{display:none}
+  #hubBar,html:lang(en) #hubBar{gap:3px;padding-left:8px}
+  #hubBar nav{gap:0}
+  #hubBar nav button{padding-inline:9px}
+  #hubNew{padding:0 5px}
+}
+@media(max-width:740px){
+  html:lang(en) #hubBar nav button{padding-inline:5px;font-size:13px}
+  html:lang(en) #hubBar #hubMember{min-width:64px;max-width:80px;padding-inline:4px}
+}
+@media(max-width:680px){
+  html:lang(en) #hubNew{display:none}
+  html:lang(en) #hubBar{display:flex;flex-wrap:wrap;height:97px;align-content:flex-start}
+  html:lang(en) #hubBar nav{order:2;flex-basis:100%;justify-content:center;gap:8px}
+  html:lang(en) #hubBar nav button{padding-inline:12px;font-size:14px}
+  html:lang(en) #hubBar .window-actions{height:48px}
+  html:lang(en) #hubView{height:calc(100dvh - 97px)}
+}

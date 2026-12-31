@@ -6,6 +6,7 @@ import re
 import struct
 import zipfile
 
+from . import locales130
 from .hxwmod104 import _json, _keys, _plain, _require, read_json
 
 try:
@@ -17,13 +18,13 @@ except ModuleNotFoundError as err:
     RELEASES, BOOK_DIGESTS = {}, {}
 
 
-IDS = ('archive-room', 'exchange', 'collaboration')
+IDS = ('archive-room', 'exchange', 'collaboration', 'memory')
 MAX_BYTES = 1_048_576
-NAMES = dict(zip(IDS, ('档案室', '交流', '协作')))
-SCOPES = dict(zip(IDS, ('archive', 'talk', 'work')))
+NAMES = dict(zip(IDS, ('档案室', '交流', '协作', '记忆库')))
+SCOPES = dict(zip(IDS, ('archive', 'talk', 'work', 'memory')))
 
 # No globs. The runtime also uses these exact logical paths to route resources.
-PATHS = {
+_LEGACY = {
     IDS[0]: (
         *('archive/' + name + '.py' for name in (
             'agents', 'bridge', 'curate11', 'daily_record12', 'folders', 'history11',
@@ -36,6 +37,28 @@ PATHS = {
              'web/exchange.css', 'web/exchange.js', 'web/social17.css', 'web/social17.js'),
     IDS[2]: ('modules/collaboration.py', 'web/collaboration.css', 'web/collaboration.js'),
 }
+_BILINGUAL = {mid: files + (locales130.FILE,) for mid, files in _LEGACY.items()}
+PATHS = {
+    'archive-room': ('archive/history11.py', 'archive/history_events11.py',
+                     'web/folders.css', 'web/folders.js', 'web/organize11.css', 'web/organize11.js',
+                     locales130.FILE),
+    'exchange': _BILINGUAL['exchange'],
+    'collaboration': _BILINGUAL['collaboration'],
+    'memory': ('archive/daily_record12.py', 'archive/curate11.py',
+               'web/memory.css', 'web/memory.js', locales130.FILE),
+}
+# Historical archive packages contain the former combined desktop and memory UI.
+_MAX_FILES = max(map(len, (*_BILINGUAL.values(), *PATHS.values())))
+
+
+def paths(mid, version):
+    """Select one reviewed layout by ID and version, never by ZIP contents."""
+    number = tuple(map(int, version.split('.')))
+    layouts = PATHS if number >= (1, 4, 0) else _BILINGUAL if number >= (1, 3, 0) else _LEGACY
+    _require(mid in layouts, _DAMAGED)
+    return layouts[mid]
+
+
 _META = {'id', 'name', 'version', 'scope', 'summary'}
 _FIELDS = _META | {'admin', 'assistant', 'changes', 'tool'}
 _LIMITS = {'manifest.json': 8192, 'admin.json': 32768, 'assistant.json': 32768, 'changes.txt': 1200}
@@ -48,6 +71,7 @@ def _check_book(book):
     mid = book['id']
     _require(type(mid) is str and mid in IDS and type(book['version']) is str
              and re.fullmatch(r'(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2}', book['version'])
+             and (mid != 'memory' or tuple(map(int, book['version'].split('.'))) >= (1, 4, 0))
              and book['name'] == NAMES[mid] and book['scope'] == SCOPES[mid]
              and book['tool'] == {'kind': 'business'}, _DAMAGED)
     _plain(book['summary'], 200)
@@ -66,10 +90,12 @@ def _check_book(book):
 def encode(book, files):
     """Canonical ZIP. Building does not add the result to the trust ledger."""
     _check_book(book)
-    paths = PATHS[book['id']]
-    _keys(files, set(paths))
+    expected = paths(book['id'], book['version'])
+    _keys(files, set(expected))
+    if locales130.FILE in files:
+        locales130.read(files[locales130.FILE])
     parts = {'admin.json': _json(book['admin']), 'assistant.json': _json(book['assistant']),
-             'changes.txt': book['changes'].encode('utf-8'), **{name: files[name] for name in paths}}
+             'changes.txt': book['changes'].encode('utf-8'), **{name: files[name] for name in expected}}
     manifest = {key: book[key] for key in _META}
     manifest.update(format=2, api=1, kind='business',
                     files={name: sha256(data).hexdigest() for name, data in parts.items()})
@@ -106,7 +132,8 @@ def newer(version):
 def independent(mid, version):
     # Keep accepting already-issued independent revisions between 1.1 and 1.2.
     # Exact host releases cannot be replaced by new content with the same number.
-    return mid in IDS and newer(version) and (mid, version) not in RELEASES
+    return (mid in IDS and newer(version) and (mid, version) not in RELEASES
+            and (mid != 'memory' or tuple(map(int, version.split('.'))) >= (1, 4, 0)))
 
 
 def _verify(payload_digest, metadata_digest, proof):
@@ -148,12 +175,13 @@ def _decode(raw):
     try:
         with zipfile.ZipFile(BytesIO(body)) as archive:
             items = archive.infolist()
-            _require(0 < len(items) <= len(_LIMITS) + max(map(len, PATHS.values())), _DAMAGED)
+            _require(0 < len(items) <= len(_LIMITS) + _MAX_FILES, _DAMAGED)
             _require(not archive.comment and items[0].orig_filename == 'manifest.json'
                      and all(not item.flag_bits and not item.extra and not item.comment
                              and item.external_attr == 0o100644 << 16
                              and item.compress_type == zipfile.ZIP_STORED
-                             and 0 < item.file_size == item.compress_size <= _LIMITS.get(item.orig_filename, MAX_BYTES)
+                             and 0 < item.file_size == item.compress_size <= _LIMITS.get(item.orig_filename,
+                                 locales130.MAX_BYTES if item.orig_filename == locales130.FILE else MAX_BYTES)
                              for item in items)
                      and sum(item.file_size for item in items) <= MAX_BYTES, _DAMAGED)
             manifest = read_json(archive.read(items[0]))
@@ -167,7 +195,7 @@ def _decode(raw):
                 _require(pinned == digest and bool(proof) == (version == '1.1.0'), _DENIED)
             else:
                 _require(proof and independent(mid, version), _DENIED)
-            _require([i.orig_filename for i in items] == [*_LIMITS, *PATHS[mid]], _DAMAGED)
+            _require([i.orig_filename for i in items] == [*_LIMITS, *paths(mid, version)], _DAMAGED)
             parts = {i.orig_filename: archive.read(i) for i in items[1:]}
         book = {key: manifest[key] for key in _META}
         book.update(admin=read_json(parts.pop('admin.json')), assistant=read_json(parts.pop('assistant.json')),

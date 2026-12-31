@@ -1,11 +1,11 @@
-"""Attach the three independently installed business packages to the running bus.
+"""Attach the independently installed business packages to the running bus.
 
 The durable catalog is the consent record. A stable core registration identifies
 the private namespace, not the version of the code. Removing a package detaches
 its code and web assets but never removes the core registration or user files.
 """
 import base64
-from . import business110
+from . import business110, locales130, parts140
 from .catalog import ROOM
 from .errors import require, DeliveryError
 from .payload110 import frame
@@ -18,17 +18,21 @@ class Image:
     def __init__(self, record):
         self.version = record['version']
         self.digest = record['digest']
-        self.files = {k[4:]: v for k,v in business110.payload(record).items() if k.startswith('web/')}
+        payload = business110.payload(record)
+        self.en = locales130.read(payload[locales130.FILE]) if locales130.FILE in payload else {}
+        self.files = {k[4:]: v for k,v in payload.items() if k.startswith('web/')}
         self.frame = frame(base64.b64decode(record['blob'], validate=True))
 
 
 def target(bus, mid):
-    return bus.supervisor if mid == ROOM else bus.suite.slots[mid]
+    return bus.supervisor.parts[mid] if mid in parts140.IDS else bus.suite.slots[mid]
 
 
 def asset(bus, name):
     """A payload route can never fall back to loose module sources in a dev tree."""
     slot = target(bus, WEB_OWNERS[name])
+    if WEB_OWNERS[name] == parts140.MEMORY and bus.supervisor.available(parts140.MEMORY) and not slot.recorded:
+        slot = target(bus, ROOM)
     with slot.lock:
         if slot.status != 'enabled' or slot.image is None:
             return None
@@ -51,12 +55,15 @@ def load(bus):
     for mid in business110.IDS:
         slot = target(bus,mid)
         entry = entries.get(mid)
+        if mid in parts140.IDS:
+            slot.recorded = bool(entry)
         try:
             slot.image = _image(entry)
             slot.wanted = entry['status'] if entry else 'uninstalled'
         except (KeyError, ValueError, TypeError):
             slot.image = None
             slot.status = 'failed'
+    parts140.compose(bus.supervisor)
 
 
 def apply(bus, data, mid, save):
@@ -70,6 +77,8 @@ def apply(bus, data, mid, save):
     desired = entry['status']
     slot = target(bus, mid)
     image = _image(entry)
+    if mid in parts140.IDS:
+        return parts140.apply(bus, data, mid, save, image)
     if desired == 'uninstalled':
         for book in entry['versions'].values():
             book.pop('blob', None)
@@ -96,8 +105,6 @@ def apply(bus, data, mid, save):
             raise
         slot.image = image
         slot.wanted = desired
-        if mid == ROOM:
-            bus.memory = None
         if desired != 'enabled':
             slot.status = desired
             return

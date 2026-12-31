@@ -96,3 +96,81 @@
 #bay18 .wake120-grid small{display:block;color:#5b7488;font-size:12px;margin-top:4px}
 #bay18 #wakePolicy120 p{font-size:13px;line-height:1.7;color:#536d86;padding:12px 0}
 @media(max-width:490px){#bay18 .ac-view{padding:14px}#bay18 .ac-head{padding:12px}#bay18 .ac-head>span{display:none}}
+
+html:lang(en) #bay18Open{padding-inline:10px;gap:6px;font-size:13px}
+html:lang(en) #bay18 :is(.ac-head,.ac-person,.ac-buttons,.ac-tabs){flex-wrap:wrap}
+html:lang(en) #bay18 .ac-info{flex-basis:125px}
+html:lang(en) #bay18 button{white-space:normal;line-height:1.4;max-width:100%;height:auto}
+html:lang(en) #bay18 .ac-head{gap:7px}
+html:lang(en) #bay18 .ac-head h2{font-size:18px}
+
+#bay18 .iv-line{display:flex;gap:16px;flex-wrap:wrap}
+#bay18 .ac-view:has(#acInvite121) .ac-banner{padding:12px 18px}
+#bay18 .ac-view:has(#acInvite121) .ac-banner h3{font-size:19px;margin-bottom:4px}
+#bay18 #acInvite121{padding:12px 17px 10px}
+#bay18 #acInvite121>label,#bay18 #acInvite121 .iv-line label{margin-bottom:8px;gap:5px}
+#bay18 #acInvite121 fieldset{border:0;margin:3px 0 12px;padding:0}
+#bay18 #acInvite121 fieldset .ac-check{margin:4px 0 0}
+#bay18 #acInvite121 legend{margin-bottom:4px}
+#bay18 #acInvite121 [hidden]{display:none}
+#bay18 #ivKind,#bay18 .iv-how .iv-notice{margin:0 0 9px;padding:6px 12px;color:#2d5779;background:#f0f6fb;border-radius:8px}
+#bay18 .iv-device small{line-height:1.5;font-size:12px;color:#55748c}
+#bay18 #acInvite121 select{color:inherit}
+#bay18 #acInvite121 :is(input,select){box-sizing:border-box;scroll-margin-bottom:74px}
+#bay18 #acInvite121 optgroup{color:#4e6680}
+#bay18 #acInvite121 option{color:#203f61}
+#bay18 #acInvite121>.ac-buttons{position:sticky;bottom:-24px;z-index:1;background:#fff;border-top:1px solid #e1ebf3;padding:12px 0 10px}
+#bay18 #acInvite121 .ac-check{flex-wrap:wrap;gap:12px 20px}
+#bay18 .iv-location{background:#f3f8fc;padding:14px 16px;border-radius:10px;line-height:1.6;overflow-wrap:anywhere}
+#bay18 .iv-location summary{color:#285e87;cursor:pointer;margin-top:9px}
+#bay18 .iv-location .ac-info{margin:4px 0}
+#bay18 .iv-how p,#bay18 .iv-location p{color:#49657e;font-size:13px;line-height:1.65;margin:4px 0}
+#bay18 .iv-how b{display:block;margin:15px 0 6px}
+#bay18 .iv-how b:first-child{margin-top:0}
+#bay18 #ivText,#bay18 #ivJson{box-sizing:border-box;background:#f6f9fc;border:1px solid #cedfeb;color:#224465;border-radius:9px;padding:12px;width:100%;min-height:108px;font:inherit;font-size:13px;line-height:1.65;resize:vertical;margin-top:7px}
+#bay18 .iv-how .ac-buttons{margin-top:8px}
+
+#bay18 .iv-location summary{margin:0}
+#bay18 .iv-report,#bay18 .iv-config{background:#f3f8fc;padding:10px 14px;border-radius:10px;margin:8px 0}
+#bay18 .iv-report summary,#bay18 .iv-config summary{color:#285e87;cursor:pointer;font-size:13px}
+#bay18 .iv-report dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:6px 18px;font-size:13px}
+#bay18 .iv-report dl div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid #dbe6ee;padding:5px 0}
+#bay18 .iv-report dd{color:#526e88;margin:0}
+#bay18 .iv-report dd.ac-active{color:#15745f}
+#bay18 .iv-report p,#bay18 .iv-source{color:#49657e;font-size:12px;line-height:1.6}
+#bay18 #ivText{min-height:138px}
+
+/* The connector panel uses the account dialog's original controls and scrolling. */
+#cm142 .ac-line>span{font-size:13px;color:#58748a}
+#cm142 .cm-intro{margin:14px 0 16px;padding:14px 16px;background:#edf5fb;color:#214e73;border-radius:12px}
+#cm142 .cm-intro p,#cm142 .cm-detail{font-size:13px;line-height:1.65;margin:4px 0;color:#456582}
+#cm142 .cm-state{margin-left:auto;background:#eef3fa;color:#385875;font-size:12px;padding:5px 10px;border-radius:14px}
+#cm142 .cm-state.live{background:#e0f5ec;color:#126952}
+#cm142 .cm-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:12px;margin:13px 0 9px;padding:11px 14px;background:#f6f9fc;border-radius:9px}
+#cm142 .cm-values dt,#cm142 .cm-actions small,#cm142 time{font-size:12px;color:#58748a}
+#cm142 .cm-values dd{margin:4px 0 0;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+#cm142 .cm-log{font-size:13px;color:#315f85;padding:7px 0}
+#cm142 summary{cursor:pointer}
+#cm142 ol{padding:0;margin:6px 0;list-style:none}
+#cm142 li{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px;padding:6px 0}
+#cm142 .cm-actions{border-top:1px solid #e7eff6;margin-top:8px;padding-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#cm142 .cm-actions small{margin-right:auto}
+#bay18 #cm142 .ac-line{border:0;margin:0;padding:0}
+#bay18 #cm142 h3{margin:0;font-size:17px}
+#bay18 #cm142 .cm-device .ac-person{flex-wrap:wrap}
+#bay18 #cm142 .cm-intro{padding:10px 14px}
+#bay18 #cm142 .cm-device .cm-detail{margin:6px 0}
+#bay18 #cm142 .cm-intro p{margin:3px 0}
+#bay18 #cm142 .cm-device summary:focus-visible{outline:2px solid #2573ae;outline-offset:3px}
+@media(max-width:550px){#bay18 #cm142 .cm-values{grid-template-columns:1fr 1fr}}
+
+#cm142 .rx143{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;border-top:1px solid #e7eff6;padding:12px 0 8px;margin-top:10px}
+#cm142 .rx143>div{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+#cm142 .rx143 b{font-weight:600;color:#183551;font-size:14px}
+#cm142 .rx143 small{font-size:12px;border-radius:6px;background:#edf3f9;color:#526d89;padding:3px 7px}
+#cm142 .rx143 small.rx-on{background:#e5f5ef;color:#206e5d}
+#cm142 .rx143 p{font-size:13px;line-height:1.55;color:#526d89;margin:0;grid-column:1}
+#cm142 .rx143 button{grid-row:1/3;grid-column:2}
+@media(max-width:590px){#cm142 .rx143{display:block}#cm142 .rx143 p{margin:5px 0}}
+
+#bay18:has(#cm142){height:min(790px,94dvh)}

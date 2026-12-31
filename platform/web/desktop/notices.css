@@ -147,3 +147,8 @@ body:has(dialog[open]) #noticeToast,#noticeToast[hidden],#noticeDialog [hidden] 
   #noticeDialog[open],#noticeDialog button,#noticeOpen,#noticeToast {animation:none;transition:none}
   #noticeDialog button:active,#noticeOpen:active,#noticeToast:active {transform:none}
 }
+
+html:lang(en) #noticeDialog :is(.nt-top,.nt-brief,.nt-foot){flex-wrap:wrap}
+html:lang(en) #noticeDialog .nt-choices{grid-template-columns:102px minmax(0,1fr)}
+html:lang(en) #noticeDialog .nt-row b{min-width:83px}
+html:lang(en) #noticeDialog .nt-row{flex-wrap:wrap}

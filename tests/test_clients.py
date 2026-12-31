@@ -153,5 +153,75 @@ class PersonalClient(unittest.TestCase):
             memory120.change(client, action, **args)
 
 
+class LocalChecks121(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / 'platform'))
+        try:
+            from desktop import cap121
+            from desktop.errors import DeliveryError
+            cls.cap = cap121
+            cls.refusal = DeliveryError
+        finally:
+            sys.path.pop(0)
+
+    def setUp(self):
+        self.device = dict(id='a', client121=dict(name='Codex', version='1.0'),
+                           scopes=['exchange'])
+        self.service = Mock()
+        self.service.registry.data = {'devices': {'a': self.device}}
+        self.service.probes121 = {}
+        self.service._active.return_value = True
+        self.service._tools.return_value = ['member_me', 'talk_send']
+        self.service.wake.peers = {}
+
+    def test_label_does_not_grant_tools(self):
+        self.assertEqual(self.cap.suggestion('Unlisted editor'), 'mcp')
+        for name in ('../example', 'name\rnext', '<script>', 'a'*33):
+            with self.assertRaises(self.refusal):
+                self.cap.metadata(dict(name=name, version='1'))
+        caps = self.cap.report(self.service, self.device)['capabilities']
+        self.assertEqual(caps['memoryRead'], 'denied')
+        self.assertEqual(caps['messaging'], 'available')
+        self.assertEqual(caps['sessions'], 'pending')
+        self.assertEqual(caps['reopen'], 'pending')
+        self.assertEqual(caps['listener'], 'offline')
+
+    def test_reopen_needs_another_instance_on_the_same_device(self):
+        self.cap.begin(self.service, self.device, 'one', {'template': 'mcp'})
+        self.cap.witness(self.service, self.device, 'one')
+        self.cap.witness(self.service, {'id': 'b'}, 'two')
+        with self.assertRaises(self.refusal):
+            self.cap.finish(self.service, self.device, 'one', {})
+        self.cap.witness(self.service, self.device, 'two')
+        for source, extra in [('other', {}), ('one', {'verified': True})]:
+            with self.assertRaises(self.refusal):
+                self.cap.finish(self.service, self.device, source, extra)
+        self.service.registry.save.assert_not_called()
+        value = self.cap.finish(self.service, self.device, 'one', {})
+        self.assertEqual(value['capabilities']['reopen'], 'verified')
+        self.assertEqual(value['capabilities']['autonomous'], 'pending')
+        with self.assertRaises(self.refusal):
+            self.cap.finish(self.service, self.device, 'one', {})
+        self.service.registry.save.assert_called_once()
+
+    def test_stale_probe_cannot_confirm_an_account(self):
+        self.cap.begin(self.service, self.device, 'one', {'template': 'codex'})
+        self.service.probes121['a']['until'] = 0
+        self.cap.witness(self.service, self.device, 'two')
+        with self.assertRaises(self.refusal):
+            self.cap.finish(self.service, self.device, 'one', {})
+        self.service.registry.save.assert_not_called()
+
+    def test_host_features_affect_only_the_checklist(self):
+        checklist = self.cap.adaptation(self.cap.INTERFACES, ['archive-room'])
+        self.assertTrue(any('isolation' in item for item in checklist))
+        self.assertFalse(any('Map rooms' in item for item in checklist))
+        checklist = self.cap.adaptation(self.cap.INTERFACES, ['exchange'])
+        self.assertTrue(any('Map rooms' in item for item in checklist))
+        self.assertFalse(any('isolation' in item for item in checklist))
+        self.assertEqual(self.cap.report(self.service, self.device)['capabilities']['wake'], 'pending')
+
+
 if __name__ == '__main__':
     unittest.main()

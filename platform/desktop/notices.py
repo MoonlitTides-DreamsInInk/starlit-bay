@@ -156,9 +156,9 @@ class Notices:
                 # The volatile worker generation can change across clean restarts.
                 return digest([mid,*info[:5],info[-1]])
         if mid==ROOM:
-            if self.bus.supervisor.status in ('disabled','uninstalled','unavailable'):
-                raise DeliveryError(403,'请先启用档案室。')
-            require(self.bus.supervisor.online,503,'档案室暂时不可用。')
+            if 'memory' not in self.bus.supervisor.features:
+                raise DeliveryError(403,'请先启用记忆库。')
+            require(self.bus.supervisor.available('memory'),503,'记忆库暂时不可用。')
             return digest([mid,self.bus.check(a)[0]])
         require(self.bus.transit.store is not None,503,'暂存区暂不可用。')
         return digest([mid,self.bus.transit._access(a)])

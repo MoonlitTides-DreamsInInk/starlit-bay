@@ -25,7 +25,7 @@ class Transit:
                 if self.bus.queue:self.bus.queue.sweep()
             except Exception:pass
             # Never wake a deliberately stopped module; changes are checked per item.
-            if self.bus.supervisor.online:
+            if self.bus.supervisor.available('memory'):
                 try:self.bus.replay()
                 except Exception:pass
 
@@ -97,12 +97,13 @@ class Transit:
         return dict(alias=alias,labels=self.bus.base.labels,items=sorted(items,key=lambda v:(-v['created'],v['id'])),
                     used=sum(v['size'] for v in items),
                     pending=sum(v['state']=='pending' for v in items),held=sum(v['state']=='held' for v in items),
-                    expires=sum(0<v['expires']<=self.clock() for v in items),online=self.bus.supervisor.online,
+                    expires=sum(0<v['expires']<=self.clock() for v in items),online=self.bus.supervisor.available('memory'),
+                    hasMemory=self.bus.supervisor.available('memory'),hasArchive=self.bus.supervisor.available('archive-room'),
                     damaged=bool(not store or store.damaged or not q or q.damaged) if source is None else not bool(store))
 
     def _deliver(self,key,row):
         bus=self.bus
-        if row['state']=='held' or not bus.supervisor.online:return self._view(key,row)
+        if row['state']=='held' or not bus.supervisor.available('memory'):return self._view(key,row)
         try:
             result=bus._commit(key,row)
             return dict(id=key,state='delivered',archive_id=result['id'])
@@ -128,14 +129,14 @@ class Transit:
         if old:
             require(old['args']==data,409,'同一操作号不能更换内容。')
             return self._view(key,old)
-        paused=bus.supervisor.revision is None or bus.supervisor.status in ('disabled','uninstalled','unavailable','stopping')
+        paused='memory' not in bus.supervisor.features or bus.supervisor.revision is None or bus.supervisor.status in ('disabled','uninstalled','unavailable','stopping')
         binding=identity if paused else bus.from_caller(alias,'desk',True)
         key,row=q.put(alias,'desk',binding,data,held=paused)
         return self._deliver(key,row)
 
     def _retry(self,alias,key,row):
         bus=self.bus
-        require(bus.supervisor.online,409,'请先启用或重启档案室。')
+        require(bus.supervisor.available('memory'),409,'请先启用或重启记忆库。')
         binding=bus.from_caller(alias,row['caller'],True)
         # A fresh confirmation is allowed only under the same original owner and source.
         updated=bus.queue.rebind(key,binding)

@@ -288,20 +288,30 @@ class Worker:
 
     def request(self,alias,channel,payload,timeout=25):
         _allow(type(alias) is str and alias in self.members)
-        if type(payload) is not dict or channel not in ('desk','agent','health','seed'):
+        correction = channel in ('owner_correction','member_correction')
+        if type(payload) is not dict or not (correction or channel in ('desk','agent','health','seed','example130')):
             raise Rejected(400,'请求类型不正确。')
         if channel in ('health','seed') and payload:
             raise Rejected(400,'不接受额外参数。')
         if channel=='desk' and (type(payload.get('op')) is not str or payload['op'] not in READS|WRITES):
             raise Rejected(400,'档案操作不可用。')
-        writable=(channel=='seed' or channel=='agent' and payload.get('name')=='archive_write'
+        if channel=='example130':
+            # This is a host control, never a desk op or a member tool.
+            _allow(self.label_for is None and alias in ('star','ink','yue','xi')
+                   and set(payload)=={'action','lang'} and payload['lang'] in ('zh-CN','en')
+                   and (payload['action']=='probe' or
+                        (payload['action']=='create' and alias in ('star','ink'))))
+        if correction:
+            _allow(payload.get('op')=='edit' and set(payload)=={'op','id','key','etag','title','topic','text'})
+        writable=(correction or channel=='seed' or (channel=='example130' and payload['action']=='create')
+                  or channel=='agent' and payload.get('name')=='archive_write'
                   or channel=='desk' and (payload['op'] in WRITES
                       or payload['op']=='history11' and payload.get('action')=='import'
                       or payload['op']=='curate11' and payload.get('action')=='stage'))
         def run(p):
             label = self.label_for(alias) if self.label_for else None
             if self.label_for:
-                _allow(type(label) is str and label.strip() and channel != 'seed'
+                _allow(type(label) is str and label.strip() and channel not in ('seed','example130')
                        and not (channel == 'desk' and payload.get('op') == 'history11'))
             if alias not in self._scopes:self._scopes[alias]=_Scope(self.members[alias])
             proxy=_Request(self._scopes[alias],writable)

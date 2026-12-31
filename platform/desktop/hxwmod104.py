@@ -7,10 +7,12 @@ import struct
 import zipfile
 
 from .catalog import SLOTS
+from . import locales130
 
 MAX_BYTES = 262144
 _LIMITS = {'manifest.json': 4096, 'admin.json': 32768, 'assistant.json': 32768,
            'tool.json': 4096, 'changes.txt': 1200}
+_TRANSLATED_LIMITS = {**_LIMITS, locales130.FILE: 49152}
 _RESERVED = {slot[0] for slot in SLOTS} | set(
     'base onboarding account wake daily identity archive talk work inbox transit modules recovery updates'.split())
 _META = {'id', 'name', 'version', 'summary', 'scope'}
@@ -39,11 +41,13 @@ def _plain(value, limit):
     _require(not _SECRET.search(value), '请移除模块中的疑似凭证。')
 
 
-def _check(data):
-    _keys(data, _META | _BODY)
+def _check(data, *, retained=False):
+    _require(type(data) is dict)
+    _keys(data, _META | _BODY | ({'en'} if 'en' in data else set()))
     mid, version = data['id'], data['version']
     _require(type(mid) is str and re.fullmatch('[a-z][a-z0-9-]{0,31}', mid)
-             and mid not in _RESERVED and not re.fullmatch('sk-[a-z0-9-]{16,}', mid),
+             and (mid not in _RESERVED or retained and mid == 'memory')
+             and not re.fullmatch('sk-[a-z0-9-]{16,}', mid),
              '模块标识不合法或已由内置功能占用。')
     _require(type(version) is str and re.fullmatch(rf'{_PART}\.{_PART}\.{_PART}', version),
              '模块版本应为三段数字，例如 1.0.0。')
@@ -68,6 +72,15 @@ def _check(data):
              '当前工作台不支持这种工具。')
     for key, limit in (('label', 40), ('hint', 120), ('button', 20)):
         _plain(tool[key], limit)
+    if 'en' in data:
+        entries = locales130.validate(data['en'])
+        allowed = {data['name'], data['summary'], data['changes'], tool['label'], tool['hint'], tool['button']}
+        for role in ('admin', 'assistant'):
+            book = data[role]
+            allowed.update((book['title'], *book['steps'], *book['notes']))
+        _require(entries.keys() <= allowed, '语言包只能翻译本工具的名称、字段和手册。')
+        for line in entries.values():
+            _plain(line, 1200)
 
 
 def _json(obj):
@@ -87,21 +100,26 @@ def read_json(raw):
         raise ValueError('请检查 UTF-8 JSON 格式、层级和重复字段。') from None
 
 
-def pack(data):
+def pack(data, *, _retained=False):
     """Build the sole wire encoding so a saved record can reproduce its digest."""
-    _check(data)
+    _check(data, retained=_retained)
     files = {key + '.json': _json(data[key]) for key in ('admin', 'assistant', 'tool')}
     files['changes.txt'] = data['changes'].encode('utf-8')
+    limits = _TRANSLATED_LIMITS if 'en' in data else _LIMITS
+    if 'en' in data:
+        files[locales130.FILE] = _json(data['en'])
     manifest = {key: data[key] for key in _META}
     manifest.update(_PROTOCOL, files={key: sha256(raw).hexdigest() for key, raw in files.items()})
     files['manifest.json'] = _json(manifest)
     stream = BytesIO()
     with zipfile.ZipFile(stream, 'w', allowZip64=False) as archive:
-        for name in _LIMITS:
+        for name in limits:
+            _require(0 < len(files[name]) <= limits[name], '工具模块中的文件过大。')
             entry = zipfile.ZipInfo(name)
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, files[name], compress_type=zipfile.ZIP_STORED)
+    _require(len(stream.getvalue()) <= MAX_BYTES, '工具模块不能超过 256 KiB。')
     return stream.getvalue()
 
 
@@ -109,10 +127,11 @@ def _unpack(raw):
     try:
         with zipfile.ZipFile(BytesIO(raw)) as archive:
             items = archive.infolist()
-            if ([item.orig_filename for item in items] != list(_LIMITS)
+            limits = _TRANSLATED_LIMITS if len(items) == len(_TRANSLATED_LIMITS) else _LIMITS
+            if ([item.orig_filename for item in items] != list(limits)
                     or any(item.flag_bits or item.compress_type != zipfile.ZIP_STORED
                            or item.external_attr != 0o100644 << 16
-                           or not 0 < item.file_size == item.compress_size <= _LIMITS[item.filename]
+                           or not 0 < item.file_size == item.compress_size <= limits[item.filename]
                            for item in items)):
                 raise zipfile.BadZipFile()
             return {item.filename: archive.read(item) for item in items}
@@ -130,6 +149,8 @@ def parse(raw: bytes) -> dict:
     _require(manifest['files'] == {k: sha256(v).hexdigest() for k, v in files.items()},
              '模块包内容与清单摘要不一致。')
     data = {key: manifest[key] for key in _META}
+    if locales130.FILE in files:
+        data['en'] = locales130.read(files[locales130.FILE])
     for key in ('admin', 'assistant', 'tool'):
         data[key] = read_json(files[key + '.json'])
     try:
@@ -141,15 +162,17 @@ def parse(raw: bytes) -> dict:
     return dict(data, digest=sha256(raw).hexdigest())
 
 
-def validate(record):
-    _keys(record, _META | _BODY | {'digest'})
-    data = {key: record[key] for key in _META | _BODY}
-    _require(type(record['digest']) is str and sha256(pack(data)).hexdigest() == record['digest'],
+def validate(record, *, retained=False):
+    _require(type(record) is dict)
+    fields = _META | _BODY | ({'en'} if 'en' in record else set())
+    _keys(record, fields | {'digest'})
+    data = {key: record[key] for key in fields}
+    _require(type(record['digest']) is str and sha256(pack(data, _retained=retained)).hexdigest() == record['digest'],
              '已保存的模块与原包摘要不一致。')
 
 
 def run(record, text: str) -> str:
-    validate(record)
+    validate(record, retained=True)
     _require(type(text) is str and len(text) <= 4096, '请输入不超过 4096 字的清单。')
     numbers = []
     for index, line in enumerate(text.replace('\r\n', '\n').split('\n'), 1):

@@ -27,6 +27,7 @@ _FIELDS = {
     'ask_help': {'key', 'id', 'rev', 'text', 'helper'},
 }
 WRITES = frozenset(_FIELDS)
+_OPTIONAL = {'create': {'source', 'criteria'}, 'approve': {'checks'}, 'return': {'checks'}}
 
 
 def _id(value):
@@ -102,7 +103,7 @@ def _thread(state, actor, args, *, observing=False):
     items = []
     for row, task in reversed(tail[:limit]):
         if task:
-            item = dict(row, task=task['id'], title=task['title'])
+            item = dict(deepcopy(row), task=task['id'], title=task['title'])
         else:
             item = dict(op='post', actor=row['actor'], text=row['text'], at=row['at'],
                         task='', title='', rev=row['rev'])
@@ -239,7 +240,8 @@ def _receipt(state, actor, key):
             # Unlike a title or project roster, these fields are retained
             # verbatim. Do not accept a link to another turn by the same actor.
             original = dict(key=key, id=rid, rev=rev - 1)
-            for field in _FIELDS[action] - original.keys():
+            fields = _FIELDS[action] | (_OPTIONAL.get(action, set()) & change.keys())
+            for field in fields - original.keys():
                 if field not in change:
                     return missing
                 original[field] = change[field]
@@ -280,6 +282,10 @@ def _lookup(state, actor, args, observing):
                 event = dict(project=p['id'],project_title=p['title'],task=tid,title=t['title'],
                              op=row['op'],actor=row['actor'],at=row['at'],rev=row['rev'],
                              text=t['text'] if row['op']=='create' else row['text'])
+                if 'checks' in row:
+                    event['checks'] = row['checks'].copy()
+                if 'criteria' in row:
+                    event['criteria'] = row['criteria'].copy()
                 for field in ('helper','from_assignee','assignee'):
                     if field in row:
                         event[field]=row[field]
@@ -288,6 +294,8 @@ def _lookup(state, actor, args, observing):
     result = page('collaboration',args,sorted(events(),key=lambda x:x['at']),observing=observing)
     project_state, task_state = {}, {}
     for item in result['items']:
+        if result['view'] == 'summary' and 'criteria' in item:
+            item['criteria_count'] = len(item.pop('criteria'))
         pid, tid = item['project'], item['task']
         if pid not in project_state:
             p = projects[pid]
@@ -302,10 +310,14 @@ def _lookup(state, actor, args, observing):
                        if k in t}
             # Pointers only. Do not spill unrequested quotations into a keyword- or time-filtered answer.
             details.update(delivery=None,review=None)
+            if 'criteria' in t:
+                details['criteria_count'] = len(t['criteria'])
             for event in reversed(t['history']):
                 if event['op'] in ('approve','return','submit'):
                     role = 'delivery' if event['op']=='submit' else 'review'
                     details[role] = {k:event[k] for k in ('actor','op','at','rev')}
+                    if 'checks' in event:
+                        details[role]['passed'] = sum(event['checks'])
                     if role=='delivery':
                         break
             task_state[tid]=details
@@ -347,10 +359,10 @@ def dispatch(state, alias, action, args):
     if action in READS:
         return _view(state, alias, action, args)
     require(action in WRITES)
-    if action == 'create' and 'source' in args:
-        require(set(args) == _FIELDS[action] | {'source'} and args['source'] == 'exchange')
-    else:
-        require(set(args) == _FIELDS[action])
+    required = _FIELDS[action]
+    require(required <= set(args) <= required | _OPTIONAL.get(action, set()))
+    require('source' not in args or args['source'] == 'exchange')
+    require('criteria' not in args or type(args['criteria']) is list)
     key = _id(args['key'])
     # One key per actor across all actions. A lost reply can be replayed even
     # after other members have moved the task beyond the original revision.
@@ -379,7 +391,7 @@ def dispatch(state, alias, action, args):
             project = _visible_project(state, alias, args['project'])
             state['tasks'][rid] = _new_task(rid, alias, project, args['title'], args['text'],
                                             args['assignee'], args['reviewer'], at,
-                                            args.get('source', ''))
+                                            args.get('source', ''), criteria=args.get('criteria'))
     else:
         task = _visible_task(state, alias, args['id'])
         require(type(args['rev']) is int and args['rev'] > 0, 400, '请核对任务版本。')

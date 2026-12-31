@@ -71,6 +71,7 @@ namespace LdcDesktop {
         internal static void Field(Control panel,TextBox box,int x,int y) {
             panel.Controls.Add(box);
             panel.Paint+=(s,e)=>{
+                if(!box.Visible)return;
                 var r=box.Bounds;
                 r.Inflate(x,y);
                 Round(e.Graphics,r,y+2,box.BackColor,box.ReadOnly?Color.Transparent:box.Focused?Blue:Line);
@@ -81,7 +82,7 @@ namespace LdcDesktop {
         }
 
         internal static bool ConfirmDiscard(Form owner,string action) {
-            using(var dialog=new Form {Text="幻星湾",Icon=owner.Icon,BackColor=Color.White,ForeColor=Ink,
+            using(var dialog=new Form {Text=UiLanguage.T("幻星湾"),Icon=owner.Icon,BackColor=Color.White,ForeColor=Ink,
                     StartPosition=FormStartPosition.CenterParent,ShowInTaskbar=false,
                     FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,
                     AutoScaleMode=AutoScaleMode.None})
@@ -92,12 +93,12 @@ namespace LdcDesktop {
                 Func<int,int> p=n=>(int)Math.Round(n*dpi);
                 Func<int,int,int,int,Rectangle> bounds=(x,y,w,h)=>new Rectangle(p(x),p(y),p(w),p(h));
                 dialog.ClientSize=new Size(p(454),p(186));
-                dialog.Controls.Add(new Label{Text="还有内容未保存",Bounds=bounds(24,20,405,34),Font=title});
-                dialog.Controls.Add(new Label{Text=action+"会丢失未保存的内容。如果正在保存，请等保存完成后再试。",
+                dialog.Controls.Add(new Label{Text=UiLanguage.T("还有内容未保存"),Bounds=bounds(24,20,405,34),Font=title});
+                dialog.Controls.Add(new Label{Text=UiLanguage.T(action+"会丢失未保存的内容。如果正在保存，请等保存完成后再试。"),
                     Bounds=bounds(24,61,405,52),ForeColor=Muted});
-                var cancel=new DeskButton(true){Text="返回工作台",Bounds=bounds(299,126,131,38),DialogResult=DialogResult.Cancel};
+                var cancel=new DeskButton(true){Text=UiLanguage.T("返回工作台"),Bounds=bounds(299,126,131,38),DialogResult=DialogResult.Cancel};
                 dialog.Controls.Add(cancel);
-                dialog.Controls.Add(new DeskButton(false){Text="放弃并"+action,Bounds=bounds(24,126,187,38),DialogResult=DialogResult.OK});
+                dialog.Controls.Add(new DeskButton(false){Text=UiLanguage.T("放弃并"+action),Bounds=bounds(24,126,187,38),DialogResult=DialogResult.OK});
                 dialog.CancelButton=dialog.AcceptButton=cancel;
                 dialog.ActiveControl=cancel;
                 return dialog.ShowDialog(owner)==DialogResult.OK;
@@ -106,7 +107,7 @@ namespace LdcDesktop {
 
         internal static ContextMenuStrip TrayMenu() {
             var menu=new ContextMenuStrip {ShowImageMargin=false,ShowCheckMargin=false,BackColor=Color.White,
-                ForeColor=Ink,Renderer=new TrayPainter(),Padding=new Padding(4),Text="幻星湾 · 托盘菜单"};
+                ForeColor=Ink,Renderer=new TrayPainter(),Padding=new Padding(4),Text=UiLanguage.T("幻星湾 · 托盘菜单")};
             menu.ItemAdded+=(s,e)=>{
                 if(e.Item is ToolStripMenuItem)e.Item.Padding=new Padding(12,7,22,7);
             };
@@ -153,7 +154,9 @@ namespace LdcDesktop {
         protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);pressed=false;Invalidate();}
         protected override void OnPaint(PaintEventArgs e) {
             var g=e.Graphics;
-            g.Clear(Parent.BackColor);
+            if(Parent.BackgroundImage!=null && Parent.BackgroundImageLayout==ImageLayout.None)
+                g.DrawImage(Parent.BackgroundImage,ClientRectangle,Bounds,GraphicsUnit.Pixel);
+            else g.Clear(Parent.BackColor);
             var fill=!Enabled?DeskStyle.Wash:primary?(pressed?Color.FromArgb(26,70,108):hover?Color.FromArgb(48,111,160):DeskStyle.Blue):
                      pressed||hover?DeskStyle.Wash:Color.White;
             var text=!Enabled?DeskStyle.Muted:primary?Color.White:DeskStyle.Blue;

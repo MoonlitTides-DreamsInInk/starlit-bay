@@ -35,7 +35,7 @@ namespace LdcDesktop {
             SetStyle(ControlStyles.ResizeRedraw,true);
             BackColor=Color.White;
             AccessibleName=Text;
-            AccessibleDescription=message;
+            AccessibleDescription=UiLanguage.T(message);
             minimize=CaptionKey("最小化","\ue921",W-82);
             dismiss=CaptionKey("关闭","\ue8bb",W-46);
             minimize.Click+=(s,e)=>WindowState=FormWindowState.Minimized;
@@ -44,7 +44,7 @@ namespace LdcDesktop {
         }
 
         Button CaptionKey(string label,string glyph,int x) {
-            var b=new Button {AccessibleName=label, Text=glyph, Bounds=new Rectangle(x,10,34,30),
+            var b=new Button {AccessibleName=UiLanguage.T(label), Text=glyph, Bounds=new Rectangle(x,10,34,30),
                 Font=new Font("Segoe MDL2 Assets",9f), FlatStyle=FlatStyle.Flat, TabStop=true,
                 ForeColor=Color.White, BackColor=Color.Transparent, UseVisualStyleBackColor=false};
             b.FlatAppearance.BorderSize=0;
@@ -54,10 +54,19 @@ namespace LdcDesktop {
             return b;
         }
 
+        internal void RefreshLanguage() {
+            Text=AccessibleName=Program.Caption;
+            minimize.AccessibleName=UiLanguage.T("最小化");
+            dismiss.AccessibleName=UiLanguage.T("关闭");
+            AccessibleDescription=UiLanguage.T(message)+" "+detail;
+            DropArt();
+            Invalidate();
+        }
+
         internal void Note(string text,string hint="") {
             message=text;
             detail=hint;
-            AccessibleDescription=text+" "+hint;
+            AccessibleDescription=UiLanguage.T(text)+" "+hint;
             if(IsHandleCreated)AccessibilityNotifyClients(AccessibleEvents.DescriptionChange,-1);
             Invalidate(new Rectangle(0,At(Horizon),ClientSize.Width,At(Rail-Horizon)));
         }
@@ -124,7 +133,7 @@ namespace LdcDesktop {
         }
         void LabelAt(Graphics g,string text,int x,int y,int w,int h,int size,Color ink,bool bold=false,bool right=false) {
             using(var f=new Font("Microsoft YaHei UI",size*ScaleBy,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel)){
-                TextRenderer.DrawText(g,text,f,new Rectangle(At(x),At(y),At(w),At(h)),ink,
+                TextRenderer.DrawText(g,UiLanguage.T(text),f,new Rectangle(At(x),At(y),At(w),At(h)),ink,
                     TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix|
                     TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|
                     (right?TextFormatFlags.Right:TextFormatFlags.Left));
@@ -191,8 +200,8 @@ namespace LdcDesktop {
             }
             DrawRail(g);
             if(e.ClipRectangle.Bottom>At(248)) {
-                LabelAt(g,Program.Pair?"双端隔离验证  1.2.0":(Program.Formal?"单机正式版  1.2.0":"桌面体验版  1.2.0"),Pad,251,260,28,12,muted);
-                string status=Program.Formal?"采集已关闭":"合成体验  ·  采集已关闭";
+                LabelAt(g,Program.Pair?"双端隔离验证  1.2.1":(Program.Formal?"开源预览版  1.2.1":"桌面体验版  1.2.1"),Pad,251,260,28,12,muted);
+                string status=UiLanguage.T(Program.Formal?"采集已关闭":"合成体验  ·  采集已关闭");
                 LabelAt(g,status,W-Pad-204,251,204,28,12,muted,false,true);
                 using(var f=new Font("Microsoft YaHei UI",12*ScaleBy,GraphicsUnit.Pixel))
                 using(var dot=new SolidBrush(Color.FromArgb(54,151,127))){

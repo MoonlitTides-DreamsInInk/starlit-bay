@@ -11,13 +11,14 @@ HUB_WEB={'desktop/accounts18.js':'text/javascript','desktop/accounts18.css':'tex
          'hub.html':'text/html','desktop/crew.js':'text/javascript','desktop/crew.css':'text/css',
          **{name+'.'+suffix:kind for name in ('hub',*SIDES)
             for suffix,kind in (('css','text/css'),('js','text/javascript'))}}
-SLOTS=((ROOM,'档案室',ARCHIVE),('exchange','交流',None),('collaboration','协作',None))
+SLOTS=((ROOM,'档案室',ARCHIVE),('exchange','交流',None),('collaboration','协作',None),('memory','记忆库',None))
 WEB={
  'index.html':'text/html','mark.svg':'image/svg+xml','lake.png':'image/png',
  **{name+'.'+suffix:kind for name in ('room','profiles','folders','library','memory','organize11','desktop/modules')
     for suffix,kind in (('css','text/css'),('js','text/javascript'))}
 }
-BASE_WEB={'desktop/help14.js':'text/javascript','desktop/help14.css':'text/css','base/window.js':'text/javascript','base/window.css':'text/css','base/index.html':'text/html','base/base.js':'text/javascript','base/base.css':'text/css',
+BASE_WEB={'base/lang130.js':'text/javascript','base/welcome130.js':'text/javascript',
+          'base/welcome130.css':'text/css','desktop/help14.js':'text/javascript','desktop/help14.css':'text/css','base/window.js':'text/javascript','base/window.css':'text/css','base/index.html':'text/html','base/base.js':'text/javascript','base/base.css':'text/css',
           'base/transit.css':'text/css','base/transit.js':'text/javascript'}
 def view(status,pending=0,held=0):
     active=ROOM if status=='enabled' else ''

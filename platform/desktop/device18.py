@@ -152,6 +152,9 @@ class Local:
                 if name=='account_status':
                     require(not args)
                     return result
+            if name=='bay_connector_manage':
+                from .connector142 import manage
+                return manage(self,args)
             if name=='account_renew':
                 require(not args)
                 item['next']=secrets.token_hex(32)

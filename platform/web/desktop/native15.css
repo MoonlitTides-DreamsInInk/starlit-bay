@@ -37,3 +37,7 @@
  #nativePanel section{padding-left:0}#nativePanel .n-body{padding:10px 16px 0}#nativePanel .n-tools button{padding:0 9px}
  #nChat li[data-actor]{grid-template-columns:40px minmax(0,1fr)}#nChat li small{display:none}}
 @media(max-height:640px){#nativeOpen{height:31px;margin-bottom:7px}#nativePanel header{padding:10px 20px}#nativePanel footer{padding:8px 16px}}
+html:lang(en) #nativeOpen{font-size:13px;gap:6px;padding-inline:8px}
+html:lang(en) #nChat li[data-actor]{grid-template-columns:50px minmax(0,1fr) auto}
+html:lang(en) #nChat li small{white-space:normal;max-width:100px}
+@media(max-width:670px){html:lang(en) #nChat li[data-actor]{grid-template-columns:50px minmax(0,1fr)}}

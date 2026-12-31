@@ -56,3 +56,6 @@
  #folders [data-folder-select=unsorted]{padding-right:31px}
  #folderDialog .inside{padding:16px}
 }
+
+.archive-day h3{color:var(--soft);font-size:14px;font-weight:500;margin:22px 0 0}
+.archive-day h3:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#649cc2;margin-inline-end:8px}

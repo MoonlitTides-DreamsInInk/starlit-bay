@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 
 from copy import deepcopy
+from itertools import product
 from pathlib import Path
 from types import SimpleNamespace
 import sys
@@ -13,10 +14,28 @@ sys.path[:0] = [str(ROOT / name) for name in (
     'platform', 'modules/messaging', 'modules/collaboration',
 )]
 
-from desktop import member_memory120 as memory
+from desktop import example130, member_memory120 as memory, work_schema110
 from desktop.bay_roster import LABELS
 from desktop.errors import DeliveryError
 from modules import collaboration, exchange
+
+
+class Walkthrough(unittest.TestCase):
+    def test_requires_all_four_packages_even_with_legacy_memory_access(self):
+        names = ('archive-room', 'exchange', 'collaboration', 'memory')
+        for states in product((False, True), repeat=len(names)):
+            with self.subTest(enabled=states):
+                enabled = {mid for mid, on in zip(names, states) if on}
+                store = SimpleNamespace(available=enabled.__contains__,
+                                        parts={'memory': SimpleNamespace(recorded='memory' in enabled)})
+                sides = [SimpleNamespace(mid=mid, status='enabled' if mid in enabled else 'disabled')
+                         for mid in ('exchange', 'collaboration')]
+                expected = [mid for mid in names if mid not in enabled]
+                self.assertEqual(example130._missing(store, *sides), expected)
+                if 'archive-room' in enabled and 'memory' not in enabled:
+                    # The combined 1.3 archive exposes memory without the fourth package.
+                    enabled.add('memory')
+                    self.assertEqual(example130._missing(store, *sides), expected)
 
 
 class Messaging(unittest.TestCase):
@@ -123,6 +142,117 @@ class ProjectWork(unittest.TestCase):
             self.call('yue', 'submit', key='4' * 32, id=self.task, rev=1, text='过期交付')
         self.assertEqual(conflict.exception.status, 409)
         self.assertEqual(self.call('yue', 'read', id=self.task)['rev'], 2)
+
+    def checklist(self, criteria=None):
+        values = [' 图例清晰 ', '路线完整'] if criteria is None else criteria
+        return self.call('ink', 'create', project=self.project, key='a' * 32,
+                         title='北岸校对', text='复核地图', assignee='yue', reviewer='ink',
+                         source='exchange', criteria=values)
+
+    def pending(self):
+        tid = self.checklist()['id']
+        self.call('yue', 'accept', id=tid, key='b' * 32, rev=1)
+        self.call('yue', 'submit', id=tid, key='c' * 32, rev=2, text='初稿')
+        return tid
+
+    def test_criteria_are_bounded_and_fixed_when_created(self):
+        before = deepcopy(self.state)
+        for invalid in (None, False, [], '单项', [False], [' '], ['分\n行'], ['制\t表'],
+                        ['x' * 161], ['重复', ' 重复 '], [str(i) for i in range(13)]):
+            with self.subTest(invalid=invalid), self.assertRaises(DeliveryError):
+                self.call('ink', 'create', project=self.project, key='a' * 32,
+                          title='北岸校对', text='复核地图', assignee='yue', reviewer='ink',
+                          criteria=invalid)
+        self.assertEqual(before, self.state)
+        criteria = ['图' * 160, ' A ', 'a'] + [str(i) for i in range(9)]
+        tid = self.checklist(criteria)['id']
+        self.assertTrue(self.checklist(criteria)['duplicate'])
+        criteria[1] = '篡改'
+        with self.assertRaises(DeliveryError):
+            self.checklist(criteria)
+        with self.assertRaises(DeliveryError):
+            self.call('yue', 'accept', id=tid, key='b' * 32, rev=1, criteria=criteria)
+        task = self.call('yue', 'read', id=tid)
+        self.assertEqual(task['source'], 'exchange')
+        self.assertEqual(task['criteria'][1:3], ['A', 'a'])
+        self.assertEqual(task['criteria'], task['history'][0]['criteria'])
+        self.assertNotIn('criteria', self.call('yue', 'read', id=self.task))
+
+    def test_review_requires_current_reviewer_and_strict_complete_checks(self):
+        tid = self.pending()
+        before = deepcopy(self.state)
+        request = dict(id=tid, key='d' * 32, rev=3, text='核对完成')
+        for op in ('approve', 'return'):
+            for invalid in ({}, dict(checks=None), dict(checks=[]), dict(checks=[True]),
+                            dict(checks=[True, True, False]), dict(checks=[1, 1]),
+                            dict(checks=[True, 'true']), dict(checks='11')):
+                with self.subTest(op=op, invalid=invalid), self.assertRaises(DeliveryError):
+                    self.call('ink', op, **request, **invalid)
+            with self.assertRaises(DeliveryError) as denied:
+                self.call('yue', op, **request, checks=[True, True])
+            self.assertEqual(denied.exception.status, 403)
+        with self.assertRaises(DeliveryError):
+            self.call('ink', 'approve', **request, checks=[True, False])
+        with self.assertRaises(DeliveryError):
+            self.call('ink', 'return', **dict(request, text='  '), checks=[False, True])
+        with self.assertRaises(DeliveryError):
+            self.call('ink', 'discuss', **request, checks=[True, True])
+        self.assertEqual(before, self.state)
+        self.assertFalse(self.call('ink', 'receipt', key=request['key'])['confirmed'])
+
+    def test_return_and_recheck_rounds_have_separate_results_and_receipts(self):
+        tid = self.pending()
+        request = dict(id=tid, key='d' * 32, rev=3, text='补线路', checks=[True, False])
+        self.call('ink', 'return', **request)
+        request['checks'][1] = True
+        with self.assertRaises(DeliveryError):
+            self.call('ink', 'return', **request)
+        self.call('yue', 'submit', id=tid, key='e' * 32, rev=4, text='新稿')
+        ongoing = self.call('ink', 'lookup', task=tid)['current']['tasks'][tid]
+        self.assertIsNone(ongoing['review'])
+        review = dict(id=tid, key='f' * 32, rev=5, text='')
+        with self.assertRaises(DeliveryError):
+            self.call('ink', 'approve', **review)
+        with self.assertRaises(DeliveryError):
+            self.call('ink', 'approve', **dict(review, rev=3), checks=[True, True])
+        self.call('ink', 'approve', **review, checks=[True, True])
+        self.assertTrue(self.call('ink', 'approve', **review, checks=[True, True])['duplicate'])
+        request['checks'][1] = False
+        self.assertTrue(self.call('ink', 'return', **request)['duplicate'])
+        for key, rev in (('a', 1), ('d', 4), ('f', 6)):
+            self.assertEqual(self.call('ink', 'receipt', key=key * 32)['rev'], rev)
+            self.assertFalse(self.call('yue', 'receipt', key=key * 32)['confirmed'])
+        task = self.call('yue', 'read', id=tid)
+        self.assertEqual(task['status'], 'done')
+        self.assertEqual([e.get('checks') for e in task['history']],
+                         [None, None, None, [True, False], None, [True, True]])
+        self.assertEqual(task['history'][3]['text'], '补线路')
+        events = self.call('yue', 'lookup', task=tid, view='quote')['items']
+        events[0]['criteria'][0] = '修改'
+        events[-1]['checks'][0] = False
+        summary = self.call('ink', 'lookup', task=tid)
+        self.assertNotIn('criteria', summary['items'][0])
+        self.assertEqual(summary['current']['tasks'][tid]['review']['passed'], 2)
+        self.assertEqual(self.call('ink', 'read', id=tid), task)
+        with self.assertRaises(DeliveryError):
+            self.call('xi', 'lookup', task=tid, view='quote')
+
+    def test_host_rejects_old_worker_omitting_checks(self):
+        tid = self.pending()
+        before = deepcopy(self.state)
+        args = dict(id=tid, key='d' * 32, rev=3, text='', checks=[True, True])
+        self.call('ink', 'approve', **args)
+        guard = work_schema110.check_task_commit
+        guard(before, self.state, 'ink', 'approve', args, tid)
+        with self.assertRaises(DeliveryError):
+            guard(before, self.state, 'ink', 'approve', dict(args, checks=[False, True]), tid)
+        last = self.state['tasks'][tid]['history'][-1]
+        last['checks'] = [1, 1]
+        with self.assertRaises(DeliveryError):
+            guard(before, self.state, 'ink', 'approve', args, tid)
+        del last['checks']
+        with self.assertRaises(DeliveryError):
+            guard(before, self.state, 'ink', 'approve', args, tid)
 
     def test_revision_and_approval_preserve_both_deliveries(self):
         self.call('yue', 'accept', id=self.task, key='3' * 32, rev=1)

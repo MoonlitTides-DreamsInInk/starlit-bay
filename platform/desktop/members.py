@@ -42,9 +42,18 @@ class Lease:
             self.parts[mid]=port
             self.tools.extend(READ[mid].split())
             if write and mid in allowed and writable:self.tools.extend(WRITE[mid].split())
-        if ROOM in self.parts and (ROOT/'desktop/continuation11.py').is_file():
-            self.tools.extend(('memory_resume','memory_scan'))
-            if 'archive_write' in self.tools:self.tools.append('memory_propose')
+        if ROOM in self.parts:
+            memory=bus.supervisor.available('memory')
+            archive=bus.supervisor.available(ROOM)
+            if not archive:
+                self.tools.remove('archive_context')
+            if not memory:
+                self.tools=[t for t in self.tools if t not in ('archive_current','archive_write','archive_receipt')]
+            if memory and (ROOT/'desktop/continuation11.py').is_file():
+                self.tools.append('memory_resume')
+                if archive:
+                    self.tools.append('memory_scan')
+                    if 'archive_write' in self.tools:self.tools.append('memory_propose')
         has_source=bool({TALK,WORK}&self.parts.keys())
         if has_source and getattr(bus,'inbox',None):
             self.tools.extend(['member_inbox','resume_work'])

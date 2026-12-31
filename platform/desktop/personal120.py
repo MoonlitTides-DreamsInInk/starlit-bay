@@ -41,7 +41,7 @@ SCHEMAS = {
         '已执行后按当前 id 和 version 办结本人可改的私人待办。结果不明按原号查。',
         _object(['request_id', 'id', 'version'], request_id=_KEY, **_REV)),
     'personal_pause': (
-        '按当前 id 和 version 停用本人可改的私人要点，保留历史并从续接排除。只能在档案室手动恢复。结果不明按原号查。',
+        '按当前 id 和 version 停用本人可改的私人要点，保留历史并从续接排除。需在记忆库手动恢复。结果不明按原号查。',
         _object(['request_id', 'id', 'version'], request_id=_KEY, **_REV)),
     'personal_receipt': (
         '按原 request_id 核对本人的操作、编号和当时版本。未确认时不要重发，不返回正文。',
@@ -96,7 +96,7 @@ def valid_meta(meta):
 def tools(accounts, lease):
     lease.guard()
     service = accounts.bus.supervisor
-    if (ROOM not in lease.parts or not service.online or service.image is None
+    if (ROOM not in lease.parts or not service.available('memory') or service.image is None
             or tuple(map(int, service.image.version.split('.'))) < (1, 2, 0)):
         return []
     return [name for name in SCHEMAS if _permission(name) in lease.tools]

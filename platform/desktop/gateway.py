@@ -5,7 +5,7 @@ import json,sys,os,threading,secrets,time,subprocess
 from .catalog import ROOT,ROOM,WEB,BASE_WEB,SIDES,HUB_WEB
 from .foundation import n
 from .members import MemberConnections
-from . import installed110
+from . import installed110, first130
 from .outbox import DeliveryError,require
 LIMIT=1048576
 
@@ -52,12 +52,27 @@ class Handle(BaseHTTPRequestHandler):
                 path=ROOT/'web'/name
                 if path.resolve()!=path:raise OSError()
                 content=n.read(path)
+                if name=='base/lang130.js':
+                    content=first130.bootstrap(self.server,content)
             if name=='hub.html' and self.path!='/exchange':
                 content=content.replace(b'<link rel="stylesheet" href="/social17.css"><script defer src="/social17.js"></script>',b'')
         except Exception:
             if self.path=='/' and name=='index.html':
                 content=n.read(ROOT/'web/base/index.html')
             else:return self.send(404,{})
+        if kind=='text/html':
+            if name=='index.html':
+                service=self.server.bus.supervisor
+                archive=service.available(ROOM)
+                memory=service.available('memory')
+                flags=f'<html data-archive="{int(archive)}" data-memory="{int(memory)}" '
+                content=content.replace(b'<html ',flags.encode('ascii'),1)
+                for asset, present in (('folders',archive), ('organize11',archive), ('memory',memory)):
+                    if not present:
+                        for tag in ('<link rel="stylesheet" href="/'+asset+'.css">',
+                                    '<script defer src="/'+asset+'.js"></script>'):
+                            content=content.replace(tag.encode('ascii'),b'')
+            content=first130.shell(self.server,content)
         if self.server.formal and kind=='text/html':
             content=content.replace(b'<html ',b'<html data-edition="candidate" ',1)
             content=content.replace(b'<link rel="stylesheet" href="/desktop/crew.css"><script defer src="/desktop/crew.js"></script>',b'')
@@ -168,6 +183,14 @@ class LocalServer(ThreadingHTTPServer):
         if self.formal:
             require(alias=='star' and op not in ('switch','suite_switch','base_switch','crew','history11'),
                     403,'单机版只使用当前登录的本人身份，未开放演示或导入。')
+        if op in ('first130','example130'):
+            require(alias=='star',403)
+            with self.first_lock:
+                if op=='first130':
+                    return first130.page(self,alias,body)
+                require(not self.formal,403)
+                from . import example130
+                return example130.page(self,alias,body)
         if op=='member_memory120':
             from .member_memory120 import page
             return page(self,alias,body)
@@ -218,6 +241,10 @@ class LocalServer(ThreadingHTTPServer):
         if op=='crew':
             require(self.crew is not None,409,'当前副本未安装助手扩展。')
             return self.crew.handle(alias,body)
+        if op=='onboard121':
+            from .join121 import page
+            with self.first_lock:
+                return page(self,alias,body)
         if op=='clients17':
             from .clients17 import deliver
             bus.transit._access(alias)
@@ -307,6 +334,7 @@ class LocalServer(ThreadingHTTPServer):
                         activity=[slot.changed[alias] for slot in bus.suite.slots.values()],
                         alerts=bus.transit.alerts(alias,checked=True))
         if op=='assistant_preview':
+            require(bus.supervisor.available('memory'),409,'请先启用记忆库。')
             require(set(body)=={'op'})
             return self.preview(alias)
         if op=='read':
@@ -371,6 +399,7 @@ def serve(bus,locked=False):
         s.formal=getattr(bus.base,'formal',False)
         require(not locked or s.formal,403)
         s.gate=threading.RLock()
+        s.first_lock=threading.RLock()
         s.admission=threading.Condition(s.gate)
         s.pending14=0
         s.locked14=locked

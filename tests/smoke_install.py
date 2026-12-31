@@ -1,6 +1,7 @@
 """Windows-only. Exercise public setup, repair, portable backup and withdrawal in TEMP."""
 # SPDX-License-Identifier: MPL-2.0
 import argparse
+from base64 import b64encode
 from contextlib import contextmanager
 import json
 import os
@@ -11,6 +12,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from threading import Thread
+import time
 
 
 def check(ok, step):
@@ -31,7 +33,7 @@ def env_for(work):
 def setup(src, env, lines, expected, *, fails=False):
     # Input never selects the optional startup action. No PowerShell or desktop profile is loaded.
     cmd = Path(env['SystemRoot'])/'System32/cmd.exe'
-    result = subprocess.run([cmd, '/d', '/c', '安装幻星湾.cmd'], cwd=src, env=env,
+    result = subprocess.run([cmd, '/d', '/c', '安装幻星湾.cmd', '--console'], cwd=src, env=env,
                             input=('\n'.join(map(str, lines)) + '\n\n\n').encode(),
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=150)
     out = result.stdout.decode('utf8',errors='replace')
@@ -72,7 +74,7 @@ def host(root, env):
                 info = json.loads(data)
                 check(info['ok'], 'Request failed: ' + (body.get('op') if isinstance(body,dict) else 'open'))
                 return info
-            return None
+            return data if kind=='READY' else None
 
     try:
         yield command
@@ -92,6 +94,71 @@ def host(root, env):
         finally:
             reader.join(timeout=2)
             process.stdout.close()
+
+
+PACKS = ['archive-room', 'exchange', 'collaboration', 'memory']
+
+
+def quick_start(url, first, src):
+    """Exercise the real desktop API, limited to the test owner's local host."""
+    from http.client import HTTPConnection
+    import re
+    match = re.fullmatch(r'(http://127\.0\.0\.1:(\d+))/#([a-f0-9]{64})',url)
+    check(match is not None,'Local desktop URL')
+
+    def call(status=200,op='first130',**fields):
+        conn=HTTPConnection('127.0.0.1',int(match[2]),timeout=120)
+        try:
+            conn.request('POST','/api',body=json.dumps(dict(op=op,**fields)).encode(),
+                         headers={'Content-Type':'application/json','Origin':match[1],'X-Archive':match[3]})
+            reply=conn.getresponse()
+            payload=json.loads(reply.read())
+            check(reply.status==status,'Unexpected local action status '+str(reply.status)+' for '+fields['action'])
+            return payload
+        finally:
+            conn.close()
+
+    def wait_enabled(want):
+        # Catalog commits precede worker startup. Query progress, never retry a write.
+        stop = time.monotonic() + 90
+        while time.monotonic() < stop:
+            state = call(action='status')
+            if all(state['states'].get(name)=='enabled' for name in want):
+                return state
+            time.sleep(.25)
+        raise TimeoutError('Module activation did not complete')
+
+    def settings(required, revision, archive):
+        info = call(op='member_memory120', action='status', args={})
+        check(info['requireConfirmation'] is required and
+              type(info['confirmationRevision']) is int and info['confirmationRevision']==revision,
+              'Memory approval setting and revision')
+        check(info['archiveAvailable'] is archive, 'Independent archive availability')
+
+    current=call(action='status')
+    check(current['version']=='1.2.1','Unexpected desktop package version')
+    check(current['synthetic'] is False and not current['first'],'Installation context and welcome state')
+    check(current.get('demoAvailable') is False, 'One-click demo must be absent in an installed library')
+    call(403,action='demo_install',confirm=True)
+    call(403,op='example130',action='create',lang='en',confirm=True)
+    if first:
+        check(current['missing']==[], 'Four modules must be installed before first use')
+        check(wait_enabled(PACKS)['missing']==[], 'All four enabled')
+        call(400,action='install',missing=[],confirm=1)
+        call(400,action='install',missing=[],confirm=True,path='other')
+        call(409,action='install',missing=PACKS,confirm=True)
+        settings(False, 0, True)
+        print('PASS four enabled by default on a fresh installed desktop',flush=True)
+        call(403, op='history11', action='preview')
+        print('PASS installed library blocks conversation import even with all four modules', flush=True)
+        call(op='member_memory120',action='configure',args=dict(requireConfirmation=True,revision=0))
+        settings(True, 1, True)
+        print('PASS owner-only quick start, stale plans and demo fixtures refused, explicit approval enabled',flush=True)
+    else:
+        check(current['missing']==[],'Application repair preserved installed modules')
+        wait_enabled(PACKS)
+        settings(True, 1, True)
+        print('PASS four active modules and owner approval preference retained after repair',flush=True)
 
 
 def exercise(src, work):
@@ -118,7 +185,7 @@ def exercise(src, work):
         code = ask({'op':'generate16'})['code']
         created = ask(dict(op='create16',code=code,name='合成管理员',password=secret,consent=True))
         check(created['state']=='ready' and not created['resident'],'First creation')
-        ask(dict(op='login',password=secret,resident=False), 'READY')
+        quick_start(ask(dict(op='login',password=secret,resident=False), 'READY'),True,src)
     print('PASS synthetic owner, first login and normal stop',flush=True)
     path = work/'local-copy.hxwbak'
     with host(target, env) as ask:
@@ -136,7 +203,7 @@ def exercise(src, work):
     check(marker.read_bytes()==before and removed.read_bytes()==original,'Same-line repair')
     with host(target, env) as ask:
         check(ask(b'1')['state']=='ready','Repair preserved library')
-        ask(dict(op='login',password=secret,resident=False), 'READY')
+        quick_start(ask(dict(op='login',password=secret,resident=False), 'READY'),False,src)
     print('PASS file loss detected, repaired, same installation and login preserved',flush=True)
 
     setup(src, env, ['1',other,'INSTALL',''], '已跳过开机启动')

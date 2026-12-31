@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="zh-CN"><head>
+<html lang="zh-CN" data-i18n-scope="base"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>幻星湾 · 工作台</title>
+<title data-i18n="幻星湾 · 工作台">幻星湾 · 工作台</title>
 <script defer src="/base/window.js"></script>
 <script defer src="/desktop/help14.js"></script>
 <link rel="stylesheet" href="/hub.css"><link rel="stylesheet" href="/base/window.css">
@@ -10,21 +10,21 @@
 <link rel="stylesheet" href="/desktop/help14.css">
 </head><body>
 <header id="hubBar">
-  <div class="hub-brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#265f87" d="M3 5c6 0 9 1 12 4v19c-4-4-8-5-12-5z"/><path fill="#6a9eb2" d="M17 10l12-5v18c-5 0-9 2-12 5z"/><path fill="#d9903c" d="M21 0q0 5 5 5-5 0-5 5 0-5-5-5 5 0 5-5"/></svg>幻星湾</div>
-  <nav aria-label="切换模块"><button data-go="/">书桌</button><button data-go="/exchange">交流</button><button data-go="/collaboration">协作</button></nav>
-  <div class="hub-space"></div><small id="hubEdition">本机</small>
-  <span id="noticeHost"></span><button id="hubNew" aria-label="新窗口" title="在新窗口打开同一成员的书桌"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 8h13v13H8z M5 16H3V3h13v2 M11 15l6-6m-4 0h4v4"/></svg><span>新窗口</span></button>
-  <select hidden id="hubMember" aria-label="切换合成成员" disabled><option>核对中</option></select>
+  <div class="hub-brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#265f87" d="M3 5c6 0 9 1 12 4v19c-4-4-8-5-12-5z"/><path fill="#6a9eb2" d="M17 10l12-5v18c-5 0-9 2-12 5z"/><path fill="#d9903c" d="M21 0q0 5 5 5-5 0-5 5 0-5-5-5 5 0 5-5"/></svg><span data-i18n="幻星湾">幻星湾</span></div>
+  <nav aria-label="切换模块" data-i18n-aria-label="切换模块"><button data-go="/" data-i18n="书桌">书桌</button><button data-go="/exchange" data-i18n="交流">交流</button><button data-go="/collaboration" data-i18n="协作">协作</button></nav>
+  <div class="hub-space"></div><small id="hubEdition" data-i18n="本机">本机</small>
+  <span id="noticeHost"></span><button id="hubNew" aria-label="新窗口" data-i18n-aria-label="新窗口" title="在新窗口打开同一成员的书桌" data-i18n-title="在新窗口打开同一成员的书桌"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 8h13v13H8z M5 16H3V3h13v2 M11 15l6-6m-4 0h4v4"/></svg><span data-i18n="新窗口">新窗口</span></button>
+  <select hidden id="hubMember" aria-label="切换合成成员" data-i18n-aria-label="切换合成成员" disabled><option value="核对中" data-i18n="核对中">核对中</option></select>
 </header>
-<main id="hubView" aria-live="off"><div class="hub-loading" role="status">正在打开…</div></main>
+<main id="hubView" aria-live="off"><div class="hub-loading" role="status" data-i18n="正在打开…">正在打开…</div></main>
 <dialog id="hubArchive" aria-labelledby="ah"><form>
-  <h2 id="ah">留到档案室</h2><p id="hubNote"></p>
-  <label>类型<select name="kind"><option>笔记</option><option>待办</option></select></label>
-  <label>标题<input name="title" placeholder="给这条记录起个名字" required maxlength="90" autofocus></label>
-  <label>要点<textarea rows="5" name="text" maxlength="4000" required placeholder="手动写下需要保留的要点"></textarea></label>
+  <h2 id="ah" data-i18n="存入记忆库">存入记忆库</h2><p id="hubNote"></p>
+  <label><span data-i18n="类型">类型</span><select name="kind"><option value="笔记" data-i18n="笔记">笔记</option><option value="待办" data-i18n="待办">待办</option></select></label>
+  <label><span data-i18n="标题">标题</span><input name="title" placeholder="给这条记录起个名字" data-i18n-placeholder="给这条记录起个名字" required maxlength="90" autofocus></label>
+  <label><span data-i18n="要点">要点</span><textarea rows="5" name="text" maxlength="4000" required placeholder="手动写下需要保留的要点" data-i18n-placeholder="手动写下需要保留的要点"></textarea></label>
   <p id="hubMsg" role="alert"></p>
-  <div class="hub-buttons"><button type="button" id="hubCancel">取消</button><button type="submit">确认归档</button></div>
+  <div class="hub-buttons"><button type="button" id="hubCancel" data-i18n="取消">取消</button><button type="submit" data-i18n="确认保存">确认保存</button></div>
 </form></dialog>
-<dialog id="hubLeave" aria-labelledby="leaveTitle"><h2 id="leaveTitle">放弃未提交的内容？</h2><p>离开后，当前页未发送的草稿会丢失。</p><div class="hub-buttons"><button id="hubStay" autofocus>继续填写</button><button id="hubDiscard">放弃并离开</button></div></dialog>
+<dialog id="hubLeave" aria-labelledby="leaveTitle"><h2 id="leaveTitle" data-i18n="放弃未提交的内容？">放弃未提交的内容？</h2><p data-i18n="离开后，当前页未发送的草稿会丢失。">离开后，当前页未发送的草稿会丢失。</p><div class="hub-buttons"><button id="hubStay" autofocus data-i18n="继续填写">继续填写</button><button id="hubDiscard" data-i18n="放弃并离开">放弃并离开</button></div></dialog>
 <div id="hubToast" role="status" hidden></div>
 </body></html>

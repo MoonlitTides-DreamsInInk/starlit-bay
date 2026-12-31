@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const tr = (key, values) => window.BayI18n.t('base', key, values);
   const $=s=>document.querySelector(s), root=$('#hubView');
   const mid=location.pathname.slice(1), token=sessionStorage.getItem('arc.session');
   const incoming=sessionStorage.getItem('ldc.selected');
@@ -7,9 +8,9 @@
   const member=$('#hubMember'), alertBox=$('#hubToast'), form=$('#hubArchive form');
   const {candidate}=DeskUI;
   const roster={};
-  const edition=candidate?'单机正式版':'合成体验';
+  const edition=candidate?tr('单机正式版'):tr('合成体验');
   $('#hubEdition').textContent=edition;
-  document.title='幻星湾 · '+(mid==='collaboration'?'协作':'交流')+' · '+edition;
+  document.title=tr('幻星湾')+' · '+(mid==='collaboration'?tr('协作'):tr('交流'))+' · '+edition;
   const changes=new BroadcastChannel('desktop-modules-05'), room=new BroadcastChannel('room-v2');
   const writes=new Set(['send','seen','profile','group','preference','post','project','create','accept','discuss','submit','approve','return','decline','request_reassign','reassign','keep','pause','resume','ask_help','answer_help']);
   const key=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -20,10 +21,10 @@
     if(changedVersion||closed)return;
     changedVersion=true;
     const tab=$('#hubBar [data-go="/'+mid+'"]');
-    tab.textContent='重开'+(mid==='exchange'?'交流':'协作');
-    tab.title='这个模块发生了变化，重新打开后可继续使用。';
+    tab.textContent=tr('重开{module}',{module:mid==='exchange'?tr('交流'):tr('协作')});
+    tab.title=tr('这个模块发生了变化，重新打开后可继续使用。');
     tab.disabled=false;
-    toast('此模块已变更，请保留草稿，再点上方「'+tab.textContent+'」。');
+    toast(tr('此模块已变更，请保留草稿，再点上方「{tab}」。',{tab:tab.textContent}));
   }
   async function reopen(){
     if(saving||busy||closed||!await leave())return;
@@ -44,15 +45,15 @@
       const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Archive':token||''},
         body:JSON.stringify({...data,op}),cache:'no-store',signal:ctrl.signal});
       const value=await res.json();
-      if(!res.ok)throw Object.assign(new Error(value.error||'请求未确认'),{status:res.status});
+      if(!res.ok)throw Object.assign(new Error(tr(value.error||'请求未确认')),{status:res.status});
       return value;
     }catch(e){
       if(e.status)throw e;
-      throw Error('未收到确认，重试时请保留原来的内容。');
+      throw Error(tr('未收到确认，重试时请保留原来的内容。'));
     }finally{clearTimeout(limit);}
   }
   async function api(action,args={}){
-    if(changedVersion)throw Error('此模块已变更，请保留草稿后重新打开。');
+    if(changedVersion)throw Error(tr('此模块已变更，请保留草稿后重新打开。'));
     const r=await request('suite',{module:mid,action,args});
     if(writes.has(action))changes.postMessage(mid);
     return r;
@@ -76,7 +77,7 @@
     if(closed)return;
     finish();member.disabled=true;
     const card=document.createElement('div'), link=document.createElement('button');
-    card.className='hub-loading';card.textContent=message;link.textContent='返回工作台';
+    card.className='hub-loading';card.textContent=message;link.textContent=tr('返回工作台');
     link.onclick=()=>location.replace('/');card.append(link);root.append(card);
   }
   function nav(){
@@ -96,10 +97,10 @@
     }
   }
   function archive(id){
-    if(!available('archive-room'))return toast('请先启用档案室。');
+    if(!available('memory'))return toast(tr('请先启用记忆库。'));
     form.reset();pending=null;archived=id;
     $('#hubMsg').textContent='';
-    $('#hubNote').textContent='只保存到'+current.labels[current.alias]+'的个人档案。请自行填写要点，原文和讨论记录不会随附。';
+    $('#hubNote').textContent=tr('只保存到{name}的私人记忆。请自行填写要点，原文和讨论记录不会随附。',{name:current.labels[current.alias]});
     $('#hubArchive').showModal();
   }
   $('#hubCancel').onclick=()=>$('#hubArchive').close();
@@ -110,6 +111,7 @@
   DeskUI.dismissOutside($('#hubLeave'),()=>!saving);
   form.onsubmit=async e=>{
     e.preventDefault();if(saving)return;
+    if(!available('memory')){$('#hubMsg').textContent=tr('请先启用记忆库。');return;}
     const data=Object.fromEntries(new FormData(form));
     const stamp=JSON.stringify(data);
     if(pending?.stamp!==stamp)pending={stamp,key:key()};
@@ -118,15 +120,15 @@
       const result=await api('handoff',{id:archived,key:pending.key,...data});
       if(closed)return;
       $('#hubArchive').close();form.reset();
-      if(result.confirmed){room.postMessage('update');toast('已留到'+current.labels[current.alias]+'的档案室');}
-      else toast('底座已接收，归档尚待核对，请查看模块面板。');
+      if(result.confirmed){room.postMessage('update');toast(tr('已存入{name}的私人记忆',{name:current.labels[current.alias]}));}
+      else toast(tr('底座已接收，记忆保存尚待核对，请查看模块面板。'));
     }catch(e){$('#hubMsg').textContent=e.message;}
     finally{saving=false;for(const el of form.elements)el.disabled=false;}
   };
   async function status(){
     const data=await request('suite_status',{module:mid});
     if(!DeskUI.sameEdition(data)||(candidate&&data.alias!=='star')||(current&&current.alias!==data.alias))
-      throw Object.assign(Error('本次身份已变化，请重新进入。'),{status:403});
+      throw Object.assign(Error(tr('本次身份已变化，请重新进入。')),{status:403});
     const labelsChanged=JSON.stringify(roster)!==JSON.stringify(data.labels);
     if(labelsChanged){
       for(const key in roster)delete roster[key];
@@ -158,7 +160,7 @@
     }
     if(e.data===mid||e.data==='changed')schedule();
   };
-  room.onmessage=e=>{if(e.data==='exit')failed('工作台已关闭。')};
+  room.onmessage=e=>{if(e.data==='exit')failed(tr('工作台已关闭。'))};
   window.addEventListener('focus',()=>refresh(true));
   window.addEventListener('pagehide',finish);
   $('#hubNew').onclick=()=>window.open('/#'+token,'_blank','noopener');
@@ -176,16 +178,16 @@
       const el=document.createElement(css?'link':'script');
       if(css){el.rel='stylesheet';el.href='/'+mid+'.css';}
       else el.src='/'+mid+'.js';
-      el.onload=resolve;el.onerror=()=>reject(Error('未能加载模块界面。'));
+      el.onload=resolve;el.onerror=()=>reject(Error(tr('未能加载模块界面。')));
       document.head.append(el);
     });
   }
   async function start(){
-    if(!['exchange','collaboration'].includes(mid)||!/^[a-f0-9]{64}$/.test(token||''))throw Error('请从本机工作台进入。');
+    if(!['exchange','collaboration'].includes(mid)||!/^[a-f0-9]{64}$/.test(token||''))throw Error(tr('请从本机工作台进入。'));
     await Promise.all([status(),load(true),load(false)]);
     if(candidate){
       const owner=document.createElement('span');
-      owner.id='hubOwner';owner.textContent=current.labels.star;owner.title='管理员 · '+current.labels.star;
+      owner.id='hubOwner';owner.textContent=current.labels.star;owner.title=tr('管理员 · {name}',{name:current.labels.star});
       member.replaceWith(owner);
     }else{
       member.replaceChildren(...Object.entries(current.labels).filter(([k])=>!k.startsWith('hx')).map(([k,label])=>new Option(label,k)));
@@ -197,7 +199,7 @@
     let source=null;
     if(!focusId&&incoming&&mid==='collaboration'){
       try{source=await api('origin',{id:incoming});}
-      catch{toast('无法核对本条消息，已取消转任务。');}
+      catch{toast(tr('无法核对本条消息，已取消转任务。'));}
     }
     const module=mid==='exchange'?window.LdcExchange:window.LdcCollaboration;
     page=await module.mount({root,request,presence:()=>current?.presence||{},alias:current.alias,labels:roster,key,available,api,toast,archive,toTask,source,focusId,wantReply:Boolean(focusId&&focus.reply)});

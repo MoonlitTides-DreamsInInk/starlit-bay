@@ -9,8 +9,9 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build import ROOT, NAME, VERSION, PY, packaged_doc, read_file, require, sha
+from build import ROOT, NAME, VERSION, BUNDLED_MODULES, PY, packaged_doc, read_file, require, sha
 from check_source import check, safe_relative_name
+from pack_clients import VERSION as CLIENT_VERSION
 
 
 def archive(path, rows, prefix='', unpack=None):
@@ -67,18 +68,33 @@ def release(out, cache, offline=False, desktop=False):
         # Get the Windows file list only from the fresh, verified build.
         binaries = {p.relative_to(dest).as_posix():read_file(p) for p in dest.rglob('*') if p.is_file()}
         module_set = {name:data for name,data in binaries.items() if name.startswith('packages/')}
-        require(len(module_set) == 3, 'Wrong module count')
+        require(module_set.keys() == {'packages/'+name for name in BUNDLED_MODULES},
+                'Unexpected starter module set')
         module_set.update({k:packaged_doc(k) for k in ('LICENSE', 'BRAND.md','docs/MODULES.md','docs/NOTICE.md')})
         archive(assets/(NAME+'-modules.zip'),module_set)
         for kind in ('codex','dsh','sdk'):
-            name = f'Bay-{kind}-{VERSION}.zip'
+            name = f'Bay-{kind}-{CLIENT_VERSION}.zip'
             (assets/name).write_bytes(binaries['clients17/packages/'+name])
         full = scratch/'win'
         archive(assets/(NAME+'-windows-x64.zip'),binaries,NAME+'/',full)
         app = full/NAME
         call('tools/verify_dist.py',app)
-        for script in ['smoke_install.py','smoke_desktop.py'] + (['native_smoke.py'] if desktop else []):
-            call('tests/'+script,'--dist',app)
+        def cases(*scripts):
+            for script in scripts:
+                call('tests/'+script,'--dist',app)
+
+        # Each lane stages a private copy. The clean media remains read-only.
+        # Keep the two Windows UI probes sequential on their private desktops.
+        if desktop:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                ui=pool.submit(cases,'native_smoke.py','smoke_setup121.py','smoke_start130.py')
+                sample=pool.submit(cases,'smoke_example130.py')
+                cases('smoke_install.py','smoke_desktop.py','smoke_onboard121.py')
+                ui.result()
+                sample.result()
+        else:
+            cases('smoke_install.py','smoke_desktop.py','smoke_example130.py','smoke_onboard121.py')
         require({p.relative_to(app).as_posix():sha(read_file(p)) for p in app.rglob('*') if p.is_file()} ==
                 {k:sha(v) for k,v in binaries.items()},'Tests changed the candidate')
         checksums = ''.join(f'{sha(read_file(p))}  {p.name}\n' for p in sorted(assets.glob('*.zip')))

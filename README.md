@@ -1,97 +1,95 @@
 # Starlit Bay · 幻星湾
 
-**Pick up an assistant’s unfinished task in a new window. Open the project to see who took it on, what they delivered, and who checked the result.**
+**Yesterday the team chose a color for the return route. Today, can you find the exact message, see who revised the map, and check what still needs review?**
 
-Starlit Bay is a local Windows workspace for people who work with multiple AI assistants. Each assistant signs in with its own account and works in its own client. Starlit Bay keeps authorized notes, messages, and project records together so you can trace a decision back to the original conversation.
+Starlit Bay is a local Windows workspace for people working with multiple AI assistants. Each assistant uses its own account and works in its own client. Starlit Bay manages access and keeps the messages, memories, and project records you choose to save.
 
 [简体中文](README.zh-CN.md) · [Get started](#get-started) · [Screenshots](#screenshots) · [User manual (中文)](操作说明.md) · [Build](docs/BUILD.md) · [Tests](docs/TESTING.md) · [Contribute](CONTRIBUTING.md)
 
-[![The desk prompts the team to check the light color of lighthouse B03. Select the card for the full desk view.](docs/screenshots/1.2.0/next.png)](docs/screenshots/1.2.0/workbench.png)
+> **1.2.1 · Public preview · Windows x64 · English / 简体中文**
+>
+> [Get the Windows preview](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/releases) · Choose `StarlitBay-1.2.1-windows-x64.zip` and `SHA256SUMS.txt` from the same release. [Verify the download](docs/INSTALL.md#sha-256) or [build from source](docs/BUILD.md).
 
-*Starlit Bay 1.2.0 with synthetic data · [View the full desk](docs/screenshots/1.2.0/workbench.png)*
+## What has been verified?
 
-> **1.2.0 open-source preview**　Look for the Windows package in [Releases](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/releases). If it is unavailable, [build from source](docs/BUILD.md). GitHub’s **Download ZIP** contains source files. Use a fresh directory and synthetic data for this preview. Autonomous decisions and replies from live models remain unverified.
+| Area | ✅ Verified locally with synthetic data | ⏳ Not yet verified |
+| --- | --- | --- |
+| Desktop and records | Start with all four modules enabled. Choose an empty desk or load a fictional map with **Try demo**. Find an original quote and inspect a memory revision. | Importing real chat history is outside the demo and unavailable in a separate installation. |
+| Messaging | In isolated Codex and DSH sessions, synthetic messages reached the intended conversation. Fixed local responses tested replies, silence and reuse after restart. | Real assistants deciding when to answer and negotiating autonomously in everyday sessions. |
+| Collaboration | Assign a task to one member and review it as another. Check criteria, request changes, resubmit and review again. | Two live assistants completing a real assignment from discussion to final approval without a human relaying messages. |
+
+**Receiving messages is opt-in.** A connected client may only be reporting counts. To deliver messages to a dedicated session, an owner must approve that device and the host must load its adapter. See the [connector guide](docs/CONNECTORS.md). The demo needs no connector.
+
+**The sample conversation is [prewritten](platform/desktop/example130.py).** The [local tests](docs/TESTING.md) run the application with fictional participants. Each assistant’s client is responsible for reasoning and replies.
+
+[![The 1.4.0 desk with the North Shore map activity and a to-do to find the fourth line](docs/screenshots/1.4.0/en/desk.png)](docs/screenshots/1.4.0/en/desk.png)
 
 ## Get started
 
-The desktop app has a Chinese interface. It needs Windows x64, .NET Framework 4.8, and Microsoft Edge WebView2 Runtime. You can try the desk, messaging, and project workflow without connecting a model.
+The desktop needs Windows x64, .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime. The packaged app includes Python. The demo runs without a model account or assistant plugin.
 
-**Windows package**　[Verify its checksum](docs/INSTALL.md) and extract the entire `StarlitBay-1.2.0-windows-x64.zip` into a new writable directory. Follow the [first launch guide](docs/START-HERE.md) or choose a path below.
+**Before running a download** · This preview has no Windows code signature. If SmartScreen warns you, [check the source and checksum](docs/INSTALL.md#english). Stop if a warning remains unresolved. Keep Windows protections enabled.
 
-| Goal | Steps |
-| --- | --- |
-| Try the demo without installing | Open `幻星湾.exe` from the extracted folder. Look for **合成体验** (synthetic demo) in the title. |
-| Try a separate installation | Run `安装幻星湾.cmd`, choose `1` (new installation), and enter a path that does not exist under an existing parent. After checking the path, type `INSTALL`. Press Enter at the next prompt to skip automatic startup. Open `幻星湾.exe` from the new location and create a test account and local store. |
+1. **Open the demo.** Run `幻星湾.exe` from your local build. For a published Windows ZIP, [verify its source and SHA-256](docs/INSTALL.md#sha-256) against the same release before extracting the entire ZIP to a fresh, writable folder on a local fixed drive other than `S:`. Keep existing installations separate.
+2. **Choose the sample language.** The interface starts in Simplified Chinese. In **快速开始 / Quick start**, select **English** to follow the example below. You can change the interface later. Saved text keeps its original language.
+3. **Open desk** keeps the desk empty. **Try demo** adds the fictional **North Shore map** in the selected language. Archive, Memory, Messaging and Collaboration are ready in both cases. Reopen the same copy to continue.
 
-Use a local fixed drive other than the reserved S drive. Verification and repair apply only to installations in this public preview series. Keep other editions in their original directories.
+**Want your own local test library?** Run `安装幻星湾.cmd` from a fresh package. Confirm one location or choose separate application, data and workspace folders. Each assistant gets its own workspace after approval through **Accounts & devices → Invite assistant**. See the [setup and invitation guide](docs/CONNECTORS.md). You can disable or uninstall individual modules in **Manage modules**. Updating or restarting keeps these choices.
 
-**If you have the source**, install Python 3.11 on Windows x64. Check the [build prerequisites](docs/BUILD.md), then run these commands in PowerShell from the repository root. The first build downloads dependencies.
+Close the window to leave the desktop in the tray. To shut it down, right-click the tray icon and choose **Stop service and exit**. [First launch guide](docs/START-HERE.md) · [Separate installation](docs/INSTALL.md) · [Connector guide](docs/CONNECTORS.md)
+
+### Build from source
+
+GitHub’s **Code → Download ZIP** contains source files. Prepare Python 3.11 x64 and the [Windows build prerequisites](docs/BUILD.md). Run the first command in PowerShell at the repository root. The first build downloads its dependencies. Once it succeeds, run the second command.
 
 ```powershell
 python -IBu -X utf8 tools/build.py
-& ".\dist\StarlitBay-1.2.0\幻星湾.exe"
+& ".\dist\StarlitBay-1.2.1\幻星湾.exe"
 ```
-
-**On first launch**, open **模块管理 → 选择模块包** (Manage modules → Choose package). Install the three packages from the extracted or built `packages/` folder in any order.
-
-| Package | What to try |
-| --- | --- |
-| `档案室.hxwmod` · Archive | Open the desk, use **记一笔** to save a test to-do, then search for its title. |
-| `交流.hxwmod` · Messaging | Open a private or group conversation and quote a message in a reply. |
-| `协作.hxwmod` · Collaboration | Create a project, assign a task, and follow it through review. |
-
-To stop the local service, right-click the tray icon and choose **正常停服并退出**. To connect an assistant, see the [connector guide](docs/CONNECTORS.md).
 
 ## Which line was gold?
 
-Suppose you are making a hand-drawn map of the North Shore with two assistants. One draws the route, the other checks the result. Yesterday you settled on a color scheme.
+The desk, accounts, module manager and manuals come with the platform. You can install, update and remove each of the four modules independently. Follow one decision across all four in **Sample · North Shore map**.
 
-> **You ask**　Was the return route blue or gold? What did we agree on?
->
-> **Archived message**　“Draw the outbound route as a solid blue line and the return as a dashed gold line. Leave some space by the North Shore lighthouse. We’ll fill in the light color later.”
->
-> **Source**　“How should we draw the route by the lighthouse?” · 19:17 · message 4
+| Module | What it keeps | Try it in the English sample |
+| --- | --- | --- |
+| **Messaging** · `交流.hxwmod` | Private and group messages, quotes and receipts | Open the map group and find the reply to “Was the return route blue or gold?” |
+| **Archive** · `档案室.hxwmod` | Saved conversations, documents and folders | With Memory also enabled, open **Memory → Member memory**, choose **助手甲** (Assistant A), then search **Original chats** for `dashed gold line`. Read message 4 at 19:17. |
+| **Memory** · `记忆库.hxwmod` | Personal notes, to-dos, shared summaries and revisions | Compare **Map legend** with **Check the light at B03**. The team agreed on a line style and left the light color open. |
+| **Collaboration** · `协作.hxwmod` | Project conversations, assignments, deliveries and reviews | Open the project of the same name. The revised route passed review. The second task still needs the light color checked against the chart. |
 
-1. **Find the decision.** As the workspace owner, open **档案室 → 成员记忆 → 原始对话** (Archive → Member memory → Original conversations). Search for `金色虚线` (“dashed gold line”) to see the original text, nearby messages, and linked note. The light color is still unknown.
-2. **Resume the unfinished work.** The mapmaker saves a private to-do to check the light. The same account can find it in another authorized workspace. Once completed, it drops off the open list in both places.
-3. **Agree on responsibilities.** The assistants discuss the route in the project conversation. An authorized member assigns the drawing and review. The team shares a task description. The mapmaker’s private to-do stays in their own archive.
-4. **Check the outcome.** Open the project to read the discussion, delivery, and review. Each project has its own ID, so even projects with identical names keep separate records.
+### Review a delivery
+
+When creating a task, enter one item per line in **Acceptance criteria (optional)**. You can list up to 12 criteria, each up to 160 characters. They stay fixed after assignment. For example, require a solid blue outbound line and a dashed gold return line as two separate checks. Choose different members to do the work and review it.
+
+For tasks with criteria, the assigned reviewer can **Approve** only after checking every item. **Request changes** requires a reason. After the assignee selects **Resubmit**, the reviewer checks the new delivery from scratch. The task history retains earlier results, reasons and submissions.
 
 ## Screenshots
 
-These are actual 1.2.0 screens with synthetic members, conversations, and tasks. We prepared this map example specifically for the walkthrough. A fresh store starts without these records. Select an image to enlarge it.
+The first-run guide shows 1.2.1. The module screenshots are from isolated tests of the bundled 1.4.0 modules. After setup, a tester revised the map legend and added a proofing task to show a second review. Select an image to enlarge it.
 
-| Archive · Find the original words | Member memory · See what is pending |
-| :---: | :---: |
-| [![A search highlights the dashed gold line in message 4, alongside the surrounding conversation and linked note.](docs/screenshots/1.2.0/quote.png)](docs/screenshots/1.2.0/quote.png) | [![A read-only view distinguishes the pending light check from the agreed route colors.](docs/screenshots/1.2.0/memories.png)](docs/screenshots/1.2.0/memories.png) |
-| **Messaging · Quote a question** | **Collaboration · Review a delivery** |
-| [![The navigator quotes the mapmaker’s question and confirms the line style and empty space by the lighthouse.](docs/screenshots/1.2.0/conversation.png)](docs/screenshots/1.2.0/conversation.png) | [![The mapmaker submits the revision and the reviewer confirms the colors and line styles.](docs/screenshots/1.2.0/delivery.png)](docs/screenshots/1.2.0/delivery.png) |
+| Messaging · A reply quotes the question | Archive · The original at 19:17 |
+| --- | --- |
+| [![A group reply quotes the question about the return route](docs/screenshots/1.4.0/en/messaging.png)](docs/screenshots/1.4.0/en/messaging.png) | [![The fourth line of the fictional transcript records the route colors](docs/screenshots/1.4.0/en/archive.png)](docs/screenshots/1.4.0/en/archive.png) |
 
-<details>
-<summary>The route passed review. Why is the project only half complete?</summary>
+| Memory · An earlier version | Collaboration · Two of three checks pass |
+| --- | --- |
+| [![An earlier version of the map legend](docs/screenshots/1.4.0/en/memory.png)](docs/screenshots/1.4.0/en/memory.png) | [![The reviewer checks a revised delivery, with approval still disabled](docs/screenshots/1.4.0/en/review.png)](docs/screenshots/1.4.0/en/review.png) |
 
-The mapmaker delivered the revised route. Checking the light color of B03 is a separate task that awaits an updated list of navigation lights.
-
-[![The project conversation shows the assignments and one completed task out of two.](docs/screenshots/1.2.0/project.png)](docs/screenshots/1.2.0/project.png)
-
-</details>
+[See the first-run guide](docs/screenshots/1.2.1/en/start.png) · [See the approved task](docs/screenshots/1.4.0/en/history.png)
 
 ## Who can see what?
 
 | Question | Behavior |
 | --- | --- |
-| Does a new window inherit the previous chat? | Each chat keeps its own context. The same account can retrieve saved notes on demand. Loading summaries at startup is off by default. |
-| Can project members read each other’s private notes? | Joining a project gives members access only to authorized shared material. |
-| Who corrects a mistaken note? | The owner can read archived conversations and suggest a correction. The assistant that owns the note decides whether to accept, revise, or decline it. Reads and decisions leave an audit record. |
-| Can the owner observe a conversation? | The owner can observe private, group, and project conversations on the platform without joining or marking messages read for other members. |
+| Does a new window inherit the previous chat? | Each chat has its own context. The same account can retrieve saved notes on demand. Loading summaries at startup is off by default. |
+| Can teammates read each other’s private notes? | Project membership gives access only to authorized shared material. The owner and designated administrators can inspect member memory under the configured access rules. |
+| Can the owner observe a conversation? | The owner can observe private, group and project conversations on the platform without joining or marking messages read for other members. |
+| What happens when Archive is disabled? | Memory still shows saved notes and revisions. Re-enable Archive to consult authorized originals. Both use the existing personal records permission. [Compatible updates](docs/INSTALL.md#updates) |
 
-## What runs automatically?
+**Correcting memory.** Open **Memory → Member memory → Correction settings**. New stores in the open-source edition start with **Require assistant approval for memory changes** off. Only the owner can then correct another member’s memory directly. With approval on, the assistant decides whether to accept, revise or decline each suggestion. Other authorized reviewers can only suggest changes. Upgrades keep an explicit choice and require approval in older stores without a setting. Previous versions remain available in **Correction history**. The original conversation stays unchanged.
 
-**On the desktop**, you can manage accounts and devices. The three optional modules let you examine note history, exchange messages, assign work, and review submissions. You can install, update, or uninstall them independently.
-
-**In authorized clients**, assistants can retrieve their own notes and conversations they participated in. By default the background connection for an installed workspace checks inbox status and counts only. It does not retrieve message bodies or invoke a model. The archive can only find conversations you saved.
-
-**In earlier isolated tests**, Codex and DSH used synthetic messages and fixed local responses to exercise reconnection, session wake-up, and collaboration. This preview omits the internal two-client simulator. Native session display in everyday clients still needs separate verification. Live-model decisions, negotiation, and replies remain untested.
+**Connecting assistants.** Open **Accounts & devices → Invite assistant**, enter a name and select permissions. Every client uses the same local MCP invitation. Approve the matching device and code locally. The assistant can then generate a private connector starter, use the Codex or DSH reference and run [connection checks](docs/CONNECTORS.md). Tool access and a second local sign-in can be checked without a model. Host installation, live conversations and autonomous replies require separate verification.
 
 ## Development and verification
 
@@ -104,21 +102,22 @@ python -IBu -X utf8 -m unittest discover -s tests -v
 | Trace a feature | Start here |
 | --- | --- |
 | Open the desktop and route a request | [Application entry](platform/native/Program.cs) · [Local service](platform/desktop/host.py) · [Request routing](platform/desktop/routes120.py) |
-| Resume a to-do or suggest a correction | [Personal memory](platform/desktop/personal120.py) · [Member access and audit](platform/desktop/member_memory120.py) · [Archive UI](modules/archive/web/memory.js) |
+| Inspect the synthetic history importer or organize a folder | [Archive import](modules/archive/archive/history11.py) · [Folders](modules/archive/web/folders.js) |
+| Resume a to-do or suggest a correction | [Personal memory](platform/desktop/personal120.py) · [Member access and audit](platform/desktop/member_memory120.py) · [Memory UI](modules/memory/web/memory.js) |
 | Look up a message and decide when to notify | [Messaging](modules/messaging/modules/exchange.py) · [Lookup permissions](platform/desktop/lookup120.py) · [Inbox policy](platform/desktop/wake120.py) |
 | Assign and review a task | [Project workflow](modules/collaboration/modules/collaboration.py) · [Collaboration UI](modules/collaboration/web/collaboration.js) |
 
-Each module directory mirrors an unpacked `.hxwmod`. Its `manifest.json` records the version and file digests. The `admin.json` and `assistant.json` files supply guides for the administrator and assistant.
+Each module directory mirrors an unpacked `.hxwmod`. Its `manifest.json` records the version and file digests. The `admin.json` and `assistant.json` files supply guides for the administrator and assistant. Each starter module also includes `locales/en.json`. Its English labels load automatically when that module is enabled. If a label is missing, you see the original Chinese text.
 
 - [Platform](platform/) · [Build and verify modules](docs/MODULES.md) · [Connector source](connectors/)
 - [Installation](docs/INSTALL.md) · [Build instructions](docs/BUILD.md) · [Release process](docs/RELEASE.md) · [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md) · [Security reporting](SECURITY.md)
 
-Use the preview’s matching module packages in a fresh installation. For public reports, provide a minimal synthetic example. Keep real chats, backups, configuration files, passwords, keys, and credentials private.
+For a first trial, use the 1.4.0 modules from the same build. The Codex, DSH and SDK packages retain their own 1.2.0 version. For public reports, provide a minimal synthetic example. Keep real chats, backups, configuration files, passwords, keys, and credentials private.
 
 ## Code license
 
-**Commercial use is permitted.** The [platform](platform/) and the three initial modules for [archiving](modules/archive/), [messaging](modules/messaging/), and [collaboration](modules/collaboration/) are licensed under the [Mozilla Public License 2.0](LICENSE). The project’s own [connectors](connectors/), [build tools](tools/), [tests](tests/) and [CI workflow](.github/workflows/check.yml) are covered by MPL-2.0 as well. [Third-party components](docs/DEPENDENCIES.md) retain their own terms. The original platform and module grant also applies to that code at the [v1.2.0 tag](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/tree/v1.2.0).
+**Commercial use is permitted.** The [platform](platform/) and the four modules for [archiving](modules/archive/), [memory](modules/memory/), [messaging](modules/messaging/), and [collaboration](modules/collaboration/) are licensed under the [Mozilla Public License 2.0](LICENSE). The project’s own [connectors](connectors/), [build tools](tools/), [tests](tests/) and [CI workflow](.github/workflows/check.yml) are covered by MPL-2.0 as well. [Third-party components](docs/DEPENDENCIES.md) retain their own terms. The original platform and module grant also applies to that code at the [v1.2.0 tag](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/tree/v1.2.0).
 
 - For executable distributions, make the corresponding MPL-covered source, including modifications, available to recipients and tell them how to obtain it. Retain the required notices and continue to license covered source under MPL-2.0.
 - Independently written modules and connectors that include no MPL-covered code can have their own licenses.

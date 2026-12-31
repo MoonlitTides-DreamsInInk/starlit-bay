@@ -5,13 +5,39 @@ import re
 from pathlib import Path
 from threading import RLock
 
-from . import hxwmod104, manualmedia104, business110, installed110
+from . import locales130, hxwmod104, business110, installed110
 from .errors import require, DeliveryError
 from .catalog import ROOM
 
 LIMIT = 64
 HISTORY = 32
 STATES = ('enabled', 'disabled', 'uninstalled')
+# 'memory' was a legal ID for declarative utilities before 1.4. The dot in
+# this internal alias is not legal in incoming packages. Never rename a signed
+# record, assign business privileges or rewrite a library merely by reading it.
+_OLD_TOOL = 'v1.memory'
+_FLOORS = {ROOM: '1.2.0', 'memory': '1.4.0'}
+
+
+def _utility(entry):
+    return all(type(r) is dict and type(r.get('tool')) is dict
+               and r['tool'].get('kind') in ('sum-lines', 'count-stats')
+               for r in entry['versions'].values())
+
+
+def _runtime_catalog(data):
+    modules = data['modules']
+    if 'memory' in modules and _utility(modules['memory']):
+        modules[_OLD_TOOL] = modules.pop('memory')
+        for readings in data['seen'].values():
+            if 'mod-memory' in readings:
+                readings['mod-' + _OLD_TOOL] = readings.pop('mod-memory')
+    return data
+
+
+def supports_timed(modules):
+    """Call only after validating the complete catalog, including historical packages."""
+    return any(modules.get(key, {}).get('minimum') == version for key, version in _FLOORS.items())
 
 
 def validate(data, aliases=None):
@@ -30,18 +56,22 @@ def validate(data, aliases=None):
         versions = entry['versions']
         ok(type(versions) is dict and 1 <= len(versions) <= HISTORY)
         ok(type(entry['current']) is str and entry['current'] in versions and entry['status'] in STATES)
+        legacy = key in ('memory', _OLD_TOOL) and _utility(entry)
+        ok(key != _OLD_TOOL or legacy)
+        ok(not (legacy and key == 'memory' and _OLD_TOOL in modules))
         if 'minimum' in entry:
-            ok(key == ROOM and entry['minimum'] == '1.2.0' and _compatible(entry, entry['current']))
+            ok(not legacy and key in _FLOORS and entry['minimum'] == _FLOORS[key]
+               and _compatible(entry, entry['current']))
         for version, record in versions.items():
-            if key in business110.IDS:
+            if key in business110.IDS and not legacy:
                 business110.validate(record)
                 if entry['status']=='uninstalled':
                     ok('blob' not in record)
                 elif version==entry['current']:
                     ok('blob' in record)
             else:
-                hxwmod104.validate(record)
-            ok(record['id'] == key and record['version'] == version)
+                hxwmod104.validate(record, retained=legacy)
+            ok(record['id'] == ('memory' if legacy else key) and record['version'] == version)
         ok(len({r['scope'] for r in versions.values()}) == 1)
         allowed['mod-' + key] = versions
     for alias, readings in seen.items():
@@ -72,7 +102,7 @@ def _stamp(entry, candidate=''):
 def _visible(record, tools, admin):
     if admin:
         return True
-    names = {'archive': ('archive_current', 'memory_resume'), 'talk': ('talk_list',), 'work': ('work_board',)}
+    names = {'memory': ('archive_current','memory_resume'), 'archive': ('archive_context','archive_read','archive_current','memory_resume'), 'talk': ('talk_list',), 'work': ('work_board',)}
     return any(k in tools for k in names[record['scope']])
 
 
@@ -89,7 +119,7 @@ def _history(entry):
         row = entry['versions'][version]
         compatible = _compatible(entry, version)
         result.append(dict(version=version, changes=row['changes'] if compatible else row['changes'] + ' ' + _EXPIRY_WARNING,
-                           canRollback=compatible and ('blob' in row or row['id'] not in business110.IDS)))
+                           canRollback=compatible and ('blob' in row or row['tool']['kind'] != 'business')))
     return result
 
 
@@ -107,7 +137,7 @@ def _decode(value):
 
 
 def _public(record,exclude=()):
-    result={k:v for k,v in record.items() if k not in ('blob','proof',*exclude)}
+    result={k:v for k,v in record.items() if k not in ('blob','proof','en',*exclude)}
     if 'proof' in record:
         if 'blob' in record:
             result['digest']=hashlib.sha256(base64.b64decode(record['blob'],validate=True)).hexdigest()
@@ -149,13 +179,15 @@ class Manuals:
         self.lock = RLock()
 
     def _read(self):
+        from . import manualmedia104
         try:
             data = manualmedia104.read(self.home, self.site, self.bus.base.labels)
-            return data if data is not None else dict(schema=1, modules={}, seen={})
+            return _runtime_catalog(data) if data is not None else dict(schema=1, modules={}, seen={})
         except Exception:
             raise DeliveryError(409, '手册记录无法核验。请先保留原件，核对备份。') from None
 
     def _save(self, data):
+        from . import manualmedia104
         try:
             manualmedia104.write(self.home, self.site, data, self.bus.base.labels)
         except Exception:
@@ -167,12 +199,18 @@ class Manuals:
         # floor in place, but can never leave a timed record without one.
         with self.lock:
             data = self._read()
-            entry = data['modules'].get(ROOM)
+            # When Memory has ever been installed, a disabled or removed copy
+            # cannot fall back to a legacy combined worker. Keep its floor even
+            # after uninstall so expiry-aware backups remain portable.
+            key = 'memory' if 'memory' in data['modules'] else ROOM
+            entry = data['modules'].get(key)
             require(entry and entry['status'] == 'enabled'
-                    and _number(entry['current']) >= (1, 2, 0), 409, _EXPIRY_WARNING)
+                    and _number(entry['current']) >= _number(_FLOORS[key])
+                    and (key != ROOM or _number(entry['current']) < (1, 4, 0)),
+                    409, _EXPIRY_WARNING)
             if not entry.get('minimum'):
                 require(preflight(), 409, '未确认本次时效操作，请按原号核对。')
-                entry['minimum'] = '1.2.0'
+                entry['minimum'] = _FLOORS[key]
                 self._save(data)
 
     def catalog(self, alias, tools, admin=False, version='', section='', *, short=False):
@@ -191,11 +229,14 @@ class Manuals:
                 update = dict(section=sid, title=active['name'], version=current)
                 if not short:
                     update['changes'] = active['changes']
+                update.update(locales130.tool_entries(active, active['name'], update.get('changes', '')))
                 updates.append(update)
             if short:
                 continue
             row = dict(id=sid, title=active['name'], summary=active['summary'], tools=[], version=current,
                        status=status, versions=_history(entry), changes=active['changes'])
+            if status == 'enabled':
+                row.update(locales130.tool_entries(active, active['name'], active['summary'], active['changes']))
             rows.append(row)
             selected = version if version and sid == section else current
             require(selected in entry['versions'], 409, '未收录这个版本，请重新查看目录。')
@@ -203,6 +244,10 @@ class Manuals:
             book = record['admin' if admin else 'assistant']
             articles[sid] = dict(row, **book, version=selected, changes=record['changes'],
                                  summary=record['summary'], historical=selected != current, current=current)
+            articles[sid].pop('en', None)
+            if status == 'enabled' and selected == current:
+                articles[sid].update(locales130.tool_entries(record, record['summary'], record['changes'],
+                                                            book['title'], *book['steps'], *book['notes']))
         return rows, updates, articles
 
     def seen(self, alias, tools, args, admin=False):
@@ -226,7 +271,11 @@ class Manuals:
         for key, entry in sorted(modules.items()):
             record = entry['versions'][entry['current']]
             item = _public(record,('admin','assistant'))
-            items.append(dict(item, status=entry['status'], versions=_history(entry), stamp=_stamp(entry)))
+            if entry['status'] == 'enabled' and 'en' in record:
+                tool = record['tool']
+                item.update(locales130.tool_entries(record, record['name'], record['summary'], record['changes'],
+                                                   tool['label'], tool['hint'], tool['button']))
+            items.append(dict(item, id=key, status=entry['status'], versions=_history(entry), stamp=_stamp(entry)))
         return dict(admin=True, items=items)
 
     def page(self, alias, body, tools=()):

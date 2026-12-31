@@ -46,11 +46,24 @@ namespace LdcDesktop {
 #endif
                 Restore();
             }};
+            UiLanguage.Changed+=RefreshLanguage;
             Application.Idle+=Start;
         }
 
+        void RefreshLanguage() {
+            if(ending||stopping)return;
+            intro.RefreshLanguage();
+            if(tray!=null)MakeTray();
+            foreach(var win in windows.ToArray()) {
+                if(win.IsDisposed || win.RefreshTitle==null)continue;
+                try { win.RefreshTitle(); }
+                catch(InvalidOperationException) {}
+                catch(System.Runtime.InteropServices.COMException) {}
+            }
+        }
+
         static Task<CoreWebView2Environment> EnvironmentForDesk() {
-            return CoreWebView2Environment.CreateAsync(null,Program.FileAt(Program.Formal?"桌面缓存":@"体验数据\桌面缓存"),
+            return CoreWebView2Environment.CreateAsync(null,UiLanguage.Cache,
                 new CoreWebView2EnvironmentOptions("--disable-background-networking --disable-sync --no-first-run"));
         }
 
@@ -143,7 +156,7 @@ namespace LdcDesktop {
                         }
                     }
                     if(line=="MODULE")intro.Note("正在连接工作台模块…");
-                    if(line=="ARCHIVE")intro.Note(firstRun?"正在整理示例档案…":"正在打开档案室…");
+                    if(line=="ARCHIVE")intro.Note("正在准备书桌资料…");
                     if(line.StartsWith("READY ",StringComparison.Ordinal)) {
                         if(Program.Formal) {
                             if(access==null||!access.LoginPending)throw new InvalidDataException();
@@ -228,25 +241,25 @@ namespace LdcDesktop {
             var menu=DeskStyle.TrayMenu();
             bool locked=access!=null&&access.Locked;
             bool desktop=access==null;
-            string state=locked?"已锁定":desktop?"未锁定":"待登录";
-            var status=menu.Items.Add("幻星湾   ·   "+state);
+            string state=UiLanguage.T(locked?"已锁定":desktop?"未锁定":"待登录");
+            var status=menu.Items.Add(UiLanguage.T("幻星湾   ·   ")+state);
             status.Enabled=false;
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(desktop?"显示书桌":locked?"解锁工作台":"打开本机入口",null,(s,e)=>Restore());
+            menu.Items.Add(UiLanguage.T(desktop?"显示书桌":locked?"解锁工作台":"打开本机入口"),null,(s,e)=>Restore());
             if(desktop) {
-                menu.Items.Add("收起到托盘",null,(s,e)=>{
+                menu.Items.Add(UiLanguage.T("收起到托盘"),null,(s,e)=>{
                     if(!closing&&!stopping)foreach(var win in windows)win.Hide();
                 });
                 if(Program.Formal&&formalRunning)
-                    menu.Items.Add("锁定工作台",null,(s,e)=>AskClose(null,true));
+                    menu.Items.Add(UiLanguage.T("锁定工作台"),null,(s,e)=>AskClose(null,true));
             }
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(desktop||locked?"正常停服并退出":"退出",null,(s,e)=>{
+            menu.Items.Add(UiLanguage.T(desktop||locked?"正常停服并退出":"退出"),null,(s,e)=>{
                 if(access==null)AskClose(null);
                 else if(!access.Busy)Stop();
             });
             menu.Opening+=(s,e)=>{if(closing||stopping||locking||ending)e.Cancel=true;};
-            string hint=state+(locked?" · 单击解锁":desktop?" · 单击恢复":" · 单击打开");
+            string hint=state+UiLanguage.T(locked?" · 单击解锁":desktop?" · 单击恢复":" · 单击打开");
             tray=new NotifyIcon{Icon=icon,Text=Program.Caption+" · "+hint,ContextMenuStrip=menu};
             tray.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)Restore();};
             tray.Visible=true;
@@ -286,7 +299,6 @@ namespace LdcDesktop {
             try {
                 var win=prepared??new DeskView(web,icon,Open,Failed);
                 prepared=null;
-                if(Program.Formal)win.Text=Program.Caption+" · 书桌";
                 windows.Add(win);
                 win.RequestExit=()=>AskClose(null);
                 win.Activated+=(s,e)=>recent=win;
@@ -325,9 +337,11 @@ namespace LdcDesktop {
                     if(!Uri.TryCreate(page.Source,UriKind.Absolute,out address))return;
                     string area=address.AbsolutePath=="/exchange"?"交流":
                         address.AbsolutePath=="/collaboration"?"协作":
-                        page.DocumentTitle.Contains("档案室")?"书桌":"工作台";
-                    win.Text=Program.Caption+" · "+area;
+                        address.AbsolutePath=="/"?"书桌":"工作台";
+                    win.Text=Program.Caption+" · "+UiLanguage.T(area);
+                    win.Browser.AccessibleName=UiLanguage.T("幻星湾工作台");
                 };
+                win.RefreshTitle=updateTitle;
                 page.NavigationCompleted+=(s,e)=>{if(e.IsSuccess)updateTitle();};
                 updateTitle();
                 if(first) {
@@ -387,7 +401,7 @@ namespace LdcDesktop {
             startInTray=true;
             deferredDesk=null;
             recent=null;
-            if(tray!=null)tray.Text=Program.Caption+" · 正在锁定";
+            if(tray!=null)tray.Text=Program.Caption+UiLanguage.T(" · 正在锁定");
             // Do not leave a reusable WebView or an old management URL behind.
             foreach(var win in windows.ToArray()){win.Hide();win.Dispose();}
             windows.Clear();
@@ -441,6 +455,7 @@ namespace LdcDesktop {
         }
         void Finish() {
             ending=true;
+            UiLanguage.Changed-=RefreshLanguage;
             activation.Stop();
             RemoveTray();
             if(access!=null)access.Dispose();

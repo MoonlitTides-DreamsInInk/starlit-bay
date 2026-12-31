@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
     from desktop import archive_contract110 as agents
     from desktop.bay_roster import MEMBERS as ROSTER
+    from desktop.work_schema110 import CRITERIA, CHECKS
 finally:
     sys.path.pop(0)
 
@@ -87,14 +88,19 @@ SCHEMAS = {
     'work_project': ('新建项目并开启单独会话，至少选择另一位成员。同一项目下所有任务共用该会话。', fields(
         key=ID, title=body(40, title=True), members=dict(type='array', items=MEMBER,
             minItems=1, maxItems=256, uniqueItems=True))),
-    'work_create': ('新建任务，执行人和复核人须为不同的项目成员。', fields(
-        key=ID, project=ID, title=body(90, title=True), text=body(4000), assignee=MEMBER, reviewer=MEMBER)),
+    'work_create': ('新建任务，执行人和复核人须为不同的项目成员。可按顺序列出 1 至 12 项独立验收标准，每项最多 160 字，创建后固定。', agents.obj(
+        dict(key=ID, project=ID, title=body(90, title=True), text=body(4000), assignee=MEMBER,
+             reviewer=MEMBER, criteria=CRITERIA), 'key', 'project', 'title', 'text', 'assignee', 'reviewer')),
     'work_accept': ('执行人按当前任务版本接单。', fields(key=ID, id=ID, rev=REV)),
 }
 for _name, _desc in (
         ('work_discuss', '参与未办结任务的讨论。'), ('work_submit', '执行人提交成果供复核。'),
-        ('work_return', '复核人退回任务并填写修改意见。'), ('work_approve', '复核人通过任务，意见可填空字符串。')):
-    SCHEMAS[_name] = (_desc, fields(key=ID, id=ID, rev=REV, text=body(4000, empty=_name == 'work_approve')))
+        ('work_return', '复核人退回任务并填写修改意见。有清单时按 criteria 原顺序提交等长 checks，逐项标注是否通过。'),
+        ('work_approve', '复核人通过任务，意见可填空字符串。有清单时须按本轮 criteria 重新核对，提交等长且全部为 true 的 checks。')):
+    _fields = fields(key=ID, id=ID, rev=REV, text=body(4000, empty=_name == 'work_approve'))
+    if _name in ('work_return', 'work_approve'):
+        _fields['properties']['checks'] = CHECKS
+    SCHEMAS[_name] = (_desc, _fields)
 SCHEMAS.update({name: agents.SCHEMAS[name] for name in ARCHIVE})
 SCHEMAS.update({
     'talk_receipt': ('仅核对本人发送的消息回执，不重发。', fields(key=agents.KEY)),

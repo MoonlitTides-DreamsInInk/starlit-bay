@@ -71,10 +71,24 @@ class Bus:
 
     def memory_page(self,alias,body):
         with self.serial:
+            if body.get('action') in ('attach','attachment'):
+                require(self.supervisor.available(ROOM),409,'请先启用档案室。')
+            else:
+                require(self.supervisor.available('memory'), 409, '请先启用记忆库。')
             return self._continuity().handle(alias,body)
 
     def start(self,first):
         from . import installed110
+        if first and not getattr(self.base,'formal',False):
+            from .member_memory120 import initialize
+            self.fresh_public140=True
+            initialize(self)
+        if not getattr(self.base,'formal',False) or first:
+            from .first130 import defaults
+            try:
+                defaults(self)
+            except DeliveryError:
+                self.install_warning='初始模块未就绪，请核对原版模块包及模块管理。'
         installed110.load(self)
         if not first and not getattr(self.base,'formal',False) and (self.supervisor.folder/'archive-seeded.v1').is_file():
             # The archive's health check can overlap reopening the other modules.
@@ -142,7 +156,14 @@ class Bus:
             if not row or row['status']!='enabled':state='disabled'
             elif row['manifest']!=ARCHIVE or row['revision']!=s.revision:state='failed'
         result=view(state,*(self.queue.counts(alias) if self.queue else (0,0)))
-        result['modules'][0]['version']=s.image.version if s.image else ''
+        for item in result['modules']:
+            part=s.parts.get(item['id'])
+            if part:
+                item.update(status=state if part.wanted=='enabled' and part.image else part.status,
+                            version=part.image.version if part.image else '')
+        result.update(hasMemory=s.available('memory'),hasArchive=s.available(ROOM))
+        if result['active'] and not result['hasArchive']:
+            result['active']='memory'
         if self.install_warning:result['warning']=self.install_warning
         result['queueAvailable']=bool(self.queue and not self.queue.damaged)
         if getattr(self.base,'formal',False):
@@ -172,9 +193,13 @@ class Bus:
 
     def dispatch(self,port,method,args):
         write=method=='archive_write'
+        if method in ('archive_current','archive_write','archive_receipt'):
+            require('memory' in self.supervisor.features, 409, '请先启用记忆库。')
+        if method=='archive_context':
+            require(ROOM in self.supervisor.features, 409, '请先启用档案室。')
         if write and port.caller in SIDES:require(eligible(args),403,'仅可递交选定的笔记或待办。')
         binding=self._bound(port,write)
-        if method in ('archive_current','archive_recall'):
+        if method in ('archive_current','archive_recall') and self.supervisor.available('memory'):
             with self.serial:
                 generation=self.supervisor.generation
                 result=self._send(port.alias,port.caller,method,args)
@@ -226,6 +251,7 @@ class Bus:
                 raise
 
     def _commit(self,key,item):
+        require(self.supervisor.available('memory'),503,'请先启用记忆库。')
         alias,caller,args=item['alias'],item['caller'],item['args']
         require(caller=='desk' or (caller in SOURCES and 'archive_write' in SOURCES[caller]),403)
         binding=self.from_caller(alias,caller,True)
@@ -241,7 +267,7 @@ class Bus:
         if not self.queue:return
         with self.serial:
             for key,item in self.queue.pending():
-                if not self.supervisor.online:break
+                if not self.supervisor.available('memory'):break
                 if item['alias']=='star' and getattr(self.base,'locked14',False):continue
                 try:self._commit(key,item)
                 except DeliveryError as e:

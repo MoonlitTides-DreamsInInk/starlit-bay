@@ -5,6 +5,7 @@ from .foundation import n,dpapi
 from .recovery13 import before_commit
 from .errors import require,DeliveryError
 from .outbox import eligible
+from .work_schema110 import check_task_commit
 
 EX='exchange'
 TEAM='collaboration'
@@ -170,6 +171,8 @@ class Slot:
                 require(self.bound(alias)==binding,403,'授权已变化。')
                 if 'state' in reply and reply['state']!=state:
                     require(binding[-1],403)
+                    if self.mid==TEAM:
+                        check_task_commit(state,reply['state'],alias,action,args,reply['value']['id'])
                     if self.mid==TEAM and getattr(self.bus.base,'formal',False):
                         # Only new assignments need a current grant. Historical
                         # projects and already committed receipts stay readable.
@@ -233,7 +236,7 @@ class Suite:
         with self.slots[mid].lock:
             self.slots[mid].bound(alias)
             return dict(alias=alias,labels=self.bus.base.labels,activity=self.slots[mid].changed[alias],available={
-                ROOM:self.bus.supervisor.online,**{key:item.status=='enabled' for key,item in self.slots.items()}})
+                ROOM:self.bus.supervisor.available(ROOM),'memory':self.bus.supervisor.available('memory'),**{key:item.status=='enabled' for key,item in self.slots.items()}})
 
     def archive(self,alias,mid,args):
         require(set(args)=={'key','kind','id','title','text'})

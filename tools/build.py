@@ -14,8 +14,10 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / 'tools'
 PLATFORM = ROOT / 'platform'
-VERSION = '1.2.0'
+VERSION = '1.2.1'
+MODULE_VERSION = '1.4.0'
 NAME = 'StarlitBay-' + VERSION
+BUNDLED_MODULES = frozenset(('档案室.hxwmod', '记忆库.hxwmod', '交流.hxwmod', '协作.hxwmod'))
 PY = ('-IBu', '-X', 'utf8')
 GUIDES = {
     '操作说明.md': '幻星湾使用手册.md',
@@ -71,6 +73,15 @@ def sources():
         yield name, read_file(path)
 
 
+def check_starters(names):
+    # Quick start requests one pinned package per starter at the independently pinned bundle version.
+    # Installed modules and their historical pins are verified separately.
+    require(set(names) == BUNDLED_MODULES, 'Unexpected starter module set')
+    pins = json.loads(read_file(TOOLS / 'public_modules.json'))
+    require(len(pins) == len(BUNDLED_MODULES) and all(row.get('version') == MODULE_VERSION for row in pins.values()),
+            'Bundled module versions do not match Quick start')
+
+
 def check_core(files):
     # These release pins are reviewed source inputs, never recomputed to accept a changed runtime.
     svc = 'core/app/service/'
@@ -104,6 +115,7 @@ def prepare(stage, cache, offline):
             stream.write(data)
     script('dependencies.py', '--dest', stage, '--cache', cache, *(['--offline'] if offline else []))
     script('pack_modules.py', '--dest', stage)
+    check_starters(p.name for p in (stage / 'packages').iterdir())
     script('pack_clients.py', '--dest', stage)
     ps = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
     run([ps, '-NoLogo', '-NonInteractive', '-NoProfile', '-STA', '-File', stage / 'tools/build.ps1'], stage)

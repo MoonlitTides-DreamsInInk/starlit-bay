@@ -14,12 +14,13 @@ import tempfile
 import uuid
 
 ROOT = Path(__file__).absolute().parent
-VERSION = '1.2.0'
+VERSION = '1.2.1'
 MARKER = '.ldc13-install.json'
 MANIFEST = 'LDC13.sha256'
 UPDATING = '.ldc20-updating.json'
 CREATED = '.ldc13-created'
 LAYOUT = '.ldc203-layout.json'
+WORKSPACES = '.ldc121-workspaces.json'
 DATA = '单机数据'
 EXE = '幻星湾.exe'
 FILES = (EXE, EXE + '.config', 'LICENSE', 'BRAND.md', 'THIRD-PARTY.md', 'START-HERE.md', 'install13.py', '安装幻星湾.cmd', '管理幻星湾启动项.cmd',
@@ -27,10 +28,11 @@ FILES = (EXE, EXE + '.config', 'LICENSE', 'BRAND.md', 'THIRD-PARTY.md', 'START-H
          '模块包开发指南.md', '统一接入协议120.md',
          'agent_stdio.py', 'assistant09.py', 'daily12.py',
          'member_stdio.py', 'resume11.py', 'core/ORIGIN.json', 'core/verify.cmd',
-         'core/CODE.sha256')
+         'core/CODE.sha256', 'packages/档案室.hxwmod', 'packages/记忆库.hxwmod',
+         'packages/交流.hxwmod', 'packages/协作.hxwmod')
 DIRS = {
-    'archive': {'.py'}, 'desktop': {'.py'}, 'modules': {'.py'},
-    'web': {'.js', '.html', '.png', '.svg', '.css'}, 'lib': {'.dll', '.txt'},
+    'archive': {'.py'}, 'desktop': {'.py'}, 'modules': {'.py'}, 'recordstore': {'.py'},
+    'web': {'.js', '.html', '.png', '.svg', '.css', '.json'}, 'lib': {'.dll', '.txt'},
     'core/app': None, 'core/tests': None, 'core/tools': None,
     # Inventory older test-host files only for retirement during an in-place upgrade.
     'adapters': {'.py', '.mjs', '.js', '.md', '.json', '.yml'},
@@ -40,9 +42,10 @@ DIRS = {
 # Kept for old-install inventory and interrupted updates, never installed as part of the shell.
 _OLD_SAMPLES = ('samples/航标清点.hxwmod', 'samples/航标清点-新版.hxwmod')
 _BUSINESS = {f'modules/{name}.py' for name in ('archive_worker', 'collaboration', 'exchange', 'social17')}
-_BUSINESS |= {'web/index.html'} | {f'web/{name}.{ext}' for ext in ('js', 'css')
-              for name in ('room', 'folders', 'profiles', 'library', 'memory', 'organize11',
-                           'exchange', 'social17', 'collaboration')}
+# Desk, profiles and the local record store now belong to the shell. Module
+# implementations still ship exclusively in the four signed or pinned packages.
+_BUSINESS |= {f'web/{name}.{ext}' for ext in ('js', 'css')
+              for name in ('folders', 'memory', 'organize11', 'exchange', 'social17', 'collaboration')}
 
 
 def _detached(name):
@@ -50,11 +53,21 @@ def _detached(name):
 
 
 REQUIRED = ('core/app/runtime/python.exe', 'desktop/host.py', 'web/base/index.html',
+            'web/index.html', 'web/desk.en.json', 'web/room.js', 'web/room.css',
+            'web/profiles.js', 'web/profiles.css', 'web/library.js', 'web/library.css',
+            'recordstore/archive_worker.py', 'recordstore/agents.py', 'recordstore/bridge.py',
+            'recordstore/folders.py', 'recordstore/lab.py', 'recordstore/organizer11.py',
+            'recordstore/profiles.py', 'recordstore/records.py', 'recordstore/searchindex.py',
             'web/base/base.js', 'web/base/base.css', 'web/desktop/modules.js',
             'web/desktop/modules.css', 'web/mark.svg', 'web/lake.png', 'lib/WebView2Loader.dll',
             'desktop/archive_contract110.py', 'desktop/work_schema110.py', 'desktop/payload110.py',
-            'desktop/installed110.py', 'desktop/business110.py', 'desktop/publisher110.py', 'desktop/trust110.py', 'desktop/resources110.py',
+            'desktop/locales130.py','desktop/first130.py','desktop/example130.py',
+            'web/base/lang130.js','web/base/welcome130.js','web/base/welcome130.css','web/base/base.en.json',
+            'web/desktop/shell.en.json','web/desktop/panels.en.json','web/base/quick.en.json',
+            'desktop/installed110.py', 'desktop/parts140.py', 'desktop/business110.py', 'desktop/publisher110.py', 'desktop/trust110.py', 'desktop/resources110.py',
             'desktop/identity13.py', 'desktop/accounts18.py', 'desktop/recovery13.py',
+            'desktop/mcp121.py','desktop/cap121.py','desktop/join121.py',
+            'desktop/active143.py','desktop/port143.py','desktop/connector142.py','desktop/connector_registry142.py',
             'desktop/formal13.py','desktop/login102.py','desktop/autobackup203.py','desktop/cloud203.py','desktop/vault203.py',
             'desktop/portable101.py','desktop/transfer203.py','desktop/transfer_modules203.py','desktop/transfer_archive203.py',
             'desktop/manual104.py', 'desktop/manualmedia104.py', 'desktop/hxwmod104.py',
@@ -156,7 +169,7 @@ def _new_target(path, src):
         if parent == src or (parent == ROOT/'checks' and parent in src.parents):
             break
         _check(parent.name.lower() not in (DATA, '体验数据', 'data48') and
-               not any(os.path.lexists(parent/name) for name in (MARKER, LAYOUT, CREATED, EXE, '本地数据中心.exe', 'data48')),
+               not any(os.path.lexists(parent/name) for name in (MARKER, LAYOUT, WORKSPACES, CREATED, EXE, '本地数据中心.exe', 'data48')),
                '请勿安装到已有工作台或数据区内。')
     _check(len(str(path)) <= 145, '路径过长，请使用较短的本机目录。')
     _data_volume(path)
@@ -189,6 +202,8 @@ def _inventory(root, *, shell=False):
     _entry(root/'core', True)
     if os.path.lexists(root/'samples'):
         _entry(root/'samples', True)
+    if os.path.lexists(root/'packages'):
+        _entry(root/'packages', True)
     names = FILES if shell else FILES + _OLD_SAMPLES
     result = {name: _digest(root/name) for name in names if os.path.lexists(root/name)}
     for folder, suffixes in DIRS.items():
@@ -360,8 +375,100 @@ def verify_install(root):
     return marker
 
 
+def _workspace_stamp(marker, folder):
+    st = _entry(folder, True)
+    return _json(dict(version=1, install_id=marker['install_id'], root=marker['root'],
+                      parent=str(folder), directory=[st.st_dev, st.st_ino]))
+
+
 @_guard
-def install(source, destination, *, data_dir=None):
+def workspace_parent(root, *, reserve=False):
+    """A detached directory. Legacy public installs reserve it only on an explicit invitation."""
+    marker = check_registration(root)
+    root = _installed(root)
+    receipt = root/WORKSPACES
+    if os.path.lexists(receipt):
+        raw = _read(receipt)
+        parent = _location(json.loads(raw)['parent'])
+        _check(raw == _workspace_stamp(marker, parent) == _read(parent/WORKSPACES),
+               '工作区登记不一致，请保留原目录并核对。')
+    else:
+        parent = root.with_name(root.name+'-Workspaces')
+        _location(parent, new=True)
+        _new_target(parent, root)
+    _separate(root, parent)
+    if marker['data'] != DATA:
+        _separate(_data_path(root, marker).parent, parent)
+    if reserve and not os.path.lexists(receipt):
+        parent.mkdir()
+        stamp = _workspace_stamp(marker, parent)
+        _write(parent/WORKSPACES, stamp)
+        _write(receipt, stamp)
+    return parent
+
+
+def guided(src, request):
+    """No merging. Create only missing parents and unwind our empty ones on error."""
+    _check(type(request) is dict and set(request)=={'program','data','workspaces'}
+           and all(type(p) is str and p for p in request.values()), '请确认三个文件夹。')
+    src = _location(src)
+    targets = [_placement(request[k]) for k in ('program','data','workspaces')]
+    for i, folder in enumerate(targets):
+        for other in targets[:i]:
+            _separate(folder,other)
+    for folder in targets:
+        _check(ctypes.windll.kernel32.GetDriveTypeW(folder.anchor)==3, '请使用本机固定磁盘。')
+        current = Path(folder.anchor)
+        for part in folder.parts[1:-1]:
+            current /= part
+            if not os.path.lexists(current):
+                break
+            _entry(current,True)
+            _check(current.resolve(strict=True)==current, '请选择无重定向的本机目录。')
+        _new_target(folder,src)
+        _check(not os.path.lexists(folder),'目标已存在，不能合并安装。已有幻星湾单机安装请用更新选项。')
+    created = []
+    try:
+        for folder in targets:
+            for parent in reversed(folder.parents):
+                if not os.path.lexists(parent):
+                    parent.mkdir()
+                    st = _entry(parent,True)
+                    created.append((parent,st.st_dev,st.st_ino))
+                _entry(parent,True)
+        program,data,workspaces=targets
+        return install(src, program, data_dir=data, workspace_dir=workspaces)
+    finally:
+        for path,dev,ino in reversed(created):
+            try:
+                if path.resolve(strict=True)==path and (path.stat().st_dev,path.stat().st_ino)==(dev,ino):
+                    path.rmdir()  # only an empty directory created in the current attempt
+            except OSError:
+                pass
+
+
+def _window():
+    # Keep the .cmd entry itself ASCII on all Windows console code pages.
+    _entry(ROOT/EXE)
+    subprocess.run([str(ROOT/EXE),'--setup'],check=True,cwd=ROOT)
+
+
+def _guided():
+    import sys
+    try:
+        row = json.loads(sys.stdin.buffer.readline(8192))
+        if row.get('action')=='update' and set(row)=={'action','program'}:
+            update(ROOT,row['program'])
+        else:
+            guided(ROOT,row)
+        print('OK')
+    except (InstallError,ValueError,KeyError,AttributeError,TypeError,OSError) as exc:
+        _show_error(exc if isinstance(exc,InstallError) else InstallError('请核对安装路径及写入权限。'))
+        sys.exit(1)
+
+
+@_guard
+def install(source, destination, *, data_dir=None, workspace_dir=None):
     """Stage, verify and publish by same-volume Windows rename. Never merge with an old tree."""
     src, dst = _location(source), _location(destination, new=True, installation=True)
     _check(not any(os.path.lexists(src/item) for item in (MARKER, DATA, CREATED, UPDATING, LAYOUT)), '请使用解压后的发布包执行安装。')
@@ -371,6 +478,14 @@ def install(source, destination, *, data_dir=None):
         folder = _location(data_dir, new=True, data=True)
         _separate(dst, folder)
         _new_target(folder, src)
+    space = None
+    receipt = None
+    if workspace_dir is not None:
+        space = _location(workspace_dir,new=True)
+        _new_target(space,src)
+        _separate(dst,space)
+        if folder:
+            _separate(folder,space)
     files = _release(src)
     _check(max(len(str(dst/name)) for name in files) < 245 and len(str(dst)) <= 145,
            '路径过长，请使用较短的安装目录。')
@@ -393,10 +508,20 @@ def install(source, destination, *, data_dir=None):
             _write(folder/LAYOUT, reserved)
             _write(stage/LAYOUT, reserved)
             _check(_data_path(stage, marker) == folder/DATA, '独立目录登记核验失败。')
+        if space:
+            space.mkdir()
+            receipt = _workspace_stamp(marker,space)
+            _write(space/WORKSPACES,receipt)
+            _write(stage/WORKSPACES,receipt)
         os.rename(stage, dst)  # Windows rejects an existing destination, including an empty folder.
     except BaseException:
         if stage.exists() and stage.resolve() == stage and stage.parent == dst.parent and stage.name.startswith('.ldc13-stage-'):
             shutil.rmtree(stage)
+        if receipt and space.resolve()==space and receipt==_workspace_stamp(marker,space):
+            if list(space.iterdir())==[space/WORKSPACES] and _read(space/WORKSPACES)==receipt:
+                (space/WORKSPACES).unlink()
+            if not any(space.iterdir()):
+                space.rmdir()
         if reserved and folder.resolve() == folder and _layout(marker, folder) == reserved:
             if list(folder.iterdir()) == [folder/LAYOUT] and _read(folder/LAYOUT) == reserved:
                 (folder/LAYOUT).unlink()
@@ -429,10 +554,13 @@ def rollback(root):
     home = _data_path(root, info)
     _check(not os.path.lexists(home) and not os.path.lexists(root/CREATED), '已建立或曾建立单机数据，不能按空安装撤回。')
     _check(not any(os.path.lexists(root/_receipt(k)) for k in LINKS), '请先通过「管理幻星湾启动项」移除本版快捷方式。')
-    names = {name.split('/')[0] for name in FILES} | set(DIRS) | {MARKER, MANIFEST, LAYOUT, '桌面缓存', '.ldc20-retired'}
+    names = {name.split('/')[0] for name in FILES} | set(DIRS) | {MARKER, MANIFEST, LAYOUT, WORKSPACES, '桌面缓存', '.ldc20-retired'}
     _check(all(child.name in names for child in root.iterdir()), '目录内有额外内容，请先核对。')
     if os.path.lexists(root/'桌面缓存'):
         _entry(root/'桌面缓存', True)
+    space = workspace_parent(root) if os.path.lexists(root/WORKSPACES) else None
+    if space:
+        _check(list(space.iterdir())==[space/WORKSPACES],'工作区已有内容，不能按空安装撤回。')
     parked = root.with_name(root.name + '.已撤回-' + info['install_id'][:8])
     # Same verified parent, name generated from the registration, never user supplied.
     _check(not os.path.lexists(parked), '撤回留存目录已存在，请保留原目录并核对。')
@@ -442,11 +570,14 @@ def rollback(root):
         _check(_data_path(parked, info) == home and not os.path.lexists(home), '请核对保留的独立数据目录。')
         (home.parent/LAYOUT).unlink()
         home.parent.rmdir()
+    if space:
+        (space/WORKSPACES).unlink()
+        space.rmdir()
     return parked
 
 
 def _revision(version):
-    _check(type(version) is str and re.fullmatch(r'(?:0\.20\.[0-3]|1\.0\.(?:0|[1-9][0-9]{0,5})|1\.[12]\.0)',version),
+    _check(type(version) is str and re.fullmatch(r'(?:0\.20\.[0-3]|1\.0\.(?:0|[1-9][0-9]{0,5})|1\.[1234]\.0|1\.2\.1)',version),
            '不支持此版本的公开安装。')
     return tuple(int(piece) for piece in version.split('.'))
 
@@ -719,89 +850,176 @@ def _prompt(label):
 
 
 def _setup():
-    print('幻星湾',VERSION,'· 开源预览版')
-    print('底座可独立运行。需要档案室、交流或协作时，登录后在模块管理里选装对应的 .hxwmod 包。')
-    print(f'保留盘禁止安装或存放数据。新目录必须尚不存在。')
+    print('幻星湾', VERSION, '· 开源预览版 / Starlit Bay · Open Source Preview')
+    print('档案室、记忆库、交流和协作默认安装。可在模块管理中单独停用或卸载。')
+    print('Archive, Memory, Messaging and Collaboration are installed by default.')
+    print('Disable or remove them individually in Manage modules.')
+    print('保留盘禁止安装或存放数据。新目录必须尚不存在。')
+    print('Choose a new folder on a local fixed drive other than S. The folder must not already exist.')
     print('请保留原安装。开源预览版仅供独立试用，不要导入个人资料。')
-    print('1  全新安装，数据放在安装目录内的「单机数据」\n2  核验已有安装\n3  撤回未建立数据区的安装\n4  更新、修复或继续上次更新\n5  全新安装，单独选数据目录\n直接回车退出')
-    choice = input('请选择  ').strip()
+    print('Keep your current installation. Use this preview separately with fictional data only.\n')
+    print('1  全新安装，数据放在安装目录内的「单机数据」 / New install with data in the 单机数据 subfolder')
+    print('2  核验已有安装 / Verify an existing installation')
+    print('3  撤回未建立数据区的安装 / Undo an installation before creating a library')
+    print('4  更新、修复或继续上次更新 / Update, repair or resume an interrupted update')
+    print('5  全新安装，单独选数据目录 / New install with a separate data folder')
+    print('直接回车退出 / Press Enter to exit')
+    choice = input('请选择 / Select  ').strip()
     if choice not in ('1', '2', '3', '4', '5'):
         return
     if choice == '4':
-        target = _installed(_prompt('输入原幻星湾单机安装目录  '))
-        print('核对目标  ',target)
+        target = _installed(_prompt('输入原幻星湾单机安装目录 / Existing Starlit Bay installation folder  '))
+        print('核对目标 / Check the target  ', target)
         print('只支持同一公开发行系列，不能跨版本来源更新。请保留原有安装及备份。')
+        print('Only public builds from the same release line can be updated. Keep the original installation and backups.')
         print('仅更新程序。请先在原安装完成独立备份和核验，正常停服并退出。')
+        print('This updates the app only. First make and verify a separate backup, then choose Stop service and exit.')
         print('已中断的更新请用相同发布包和原目录继续。旧数据区和已登记的快捷方式保留。')
-        if input('确认请键入 UPDATE  ').strip() == 'UPDATE':
-            update(ROOT,target)
-            print('程序及原安装登记已核对。请登录原库核对并重新备份。\n数据位置  ',data_home(target))
+        print('To resume, use the same package and folder. Existing data and registered shortcuts are kept.')
+        if input('确认请键入 UPDATE，直接回车取消 / Type UPDATE to confirm or press Enter to cancel  ').strip() == 'UPDATE':
+            update(ROOT, target)
+            print('程序及原安装登记已核对。请登录原库核对并重新备份。')
+            print('App and registration verified. Sign in to check the original library and make a new backup.')
+            print('数据位置 / Data folder  ', data_home(target))
     elif choice in ('1', '5'):
-        target = _location(_prompt('输入全新安装目录的完整路径，父目录需已存在  '), new=True, installation=True)
+        target = _location(_prompt('输入全新安装目录的完整路径，父目录需已存在\n'
+                                   'Full path to a new installation folder under an existing folder  '),
+                           new=True, installation=True)
         folder = None
         if choice == '5':
-            folder = _location(_prompt('输入另一处全新数据目录的完整路径，父目录需已存在  '), new=True, data=True)
+            folder = _location(_prompt('输入另一处全新数据目录的完整路径，父目录需已存在\n'
+                                       'Full path to a separate new data folder under an existing folder  '),
+                               new=True, data=True)
             _separate(target, folder)
             print('首次安装只预留独立目录。登记后请勿移动、改名或替换程序及数据目录。')
-        print('安装位置  ', target)
-        print('数据位置  ', (folder or target)/DATA)
+            print('Setup reserves the data folder. Keep both folders in place without renaming or replacing them.')
+        print('安装位置 / Installation folder  ', target)
+        print('数据位置 / Data folder  ', (folder or target)/DATA)
         print('先复制并核对程序。不会建库、启动或替换旧版。安装完成后可另选开机启动。')
-        if input('确认请键入 INSTALL  ').strip() == 'INSTALL':
+        print('Setup copies and verifies the app without creating a library, launching it or replacing older versions.')
+        print('You can choose whether to start at sign-in after installation.')
+        if input('确认请键入 INSTALL，直接回车取消 / Type INSTALL to confirm or press Enter to cancel  ').strip() == 'INSTALL':
             install(ROOT, target, data_dir=folder)
-            print('幻星湾开源预览版已安装并核验。首次建库请打开以下程序。\n', target/EXE)
+            print('幻星湾开源预览版已安装并核验。首次建库请打开以下程序。')
+            print('Starlit Bay installed and verified. Open this file to create a local library.\n', target/EXE)
             print('可选开机启动  ·  仅当前 Windows 用户登录后启动到托盘，不会解锁管理界面。')
+            print('Optional startup opens the tray icon for this Windows user only. The admin view stays locked.')
             print('助手常驻需在首次建库或登录时另行勾选。日后可用安装目录里的「管理幻星湾启动项」修改启动方式。')
+            print('Enable background assistants separately during library setup or sign-in.')
+            print('To change startup later, run 管理幻星湾启动项.cmd in the installation folder.')
             try:
-                if input('开启请键入 ADD，直接回车跳过  ').strip() != 'ADD':
-                    print('已跳过开机启动。')
+                if input('开启请键入 ADD，直接回车跳过 / Type ADD to start at sign-in or press Enter to skip  ').strip() != 'ADD':
+                    print('已跳过开机启动。 / Startup skipped.')
                     return
             except (EOFError, KeyboardInterrupt):
-                print('已跳过开机启动。')
+                print('已跳过开机启动。 / Startup skipped.')
                 return
             try:
                 folder = _user_folder('startup')
                 shortcut(target, 'startup', 'add', folder, _windows_link)
-                print('已添加登录启动入口  ', folder/LINK_NAME)
+                print('已添加登录启动入口 / Startup shortcut added  ', folder/LINK_NAME)
             except (InstallError, OSError):
                 print('安装已完成，开机启动未确认。请用「管理幻星湾启动项」检查本机入口与旧版冲突。')
+                print('Installed. Startup unconfirmed. Run 管理幻星湾启动项.cmd to check for conflicting shortcuts.')
     else:
-        target = _installed(_prompt('输入已安装的幻星湾目录  '))
+        target = _installed(_prompt('输入已安装的幻星湾目录 / Existing Starlit Bay installation folder  '))
         verify_install(target)
-        print('通过程序及安装登记核对  ', target)
-        print('数据位置  ', data_home(target))
+        print('通过程序及安装登记核对 / App and registration verified  ', target)
+        print('数据位置 / Data folder  ', data_home(target))
         if choice == '3':
             print('只对尚未建立数据区的安装改名留存。请先退出工作台并移除本版快捷方式。')
-            if input('确认请键入 UNDO  ').strip() == 'UNDO':
-                print('已撤回，程序保留在  ', rollback(target))
+            print('Undo renames and keeps an unused installation. Exit the app and remove its shortcuts first.')
+            if input('确认请键入 UNDO，直接回车取消 / Type UNDO to confirm or press Enter to cancel  ').strip() == 'UNDO':
+                print('已撤回，程序保留在 / Installation undone. Files kept in  ', rollback(target))
 
 
 def _manage():
     verify_install(ROOT)
-    print('仅管理当前 Windows 用户的幻星湾入口  ', ROOT)
-    print('1  开机启动（登录后仅显示托盘图标）\n2  桌面快捷方式\n直接回车退出')
-    kind = {'1': 'startup', '2': 'desktop'}.get(input('请选择  ').strip())
+    print('仅管理当前 Windows 用户的幻星湾入口 / Starlit Bay shortcuts for this Windows user only  ', ROOT)
+    print('1  开机启动（登录后仅显示托盘图标） / Start in the tray at sign-in')
+    print('2  桌面快捷方式 / Desktop shortcut')
+    print('直接回车退出 / Press Enter to exit')
+    kind = {'1': 'startup', '2': 'desktop'}.get(input('请选择 / Select  ').strip())
     if not kind:
         return
     folder = _user_folder(kind)
     state = shortcut(ROOT, kind, 'status', folder, _windows_link)
-    print('目标  ', folder/LINK_NAME)
-    print({'owned': '已登记本版入口。', 'missing': '文件不存在，仅余本版登记。',
-           'conflict': '存在同名、已被改动或其他版本的启动项，现有内容保持原样。',
-           'absent': '尚未添加本版入口。'}[state])
+    print('目标 / Target  ', folder/LINK_NAME)
+    print({'owned': '已登记本版入口。 / Shortcut registered for this installation.',
+           'missing': '文件不存在，仅余本版登记。 / Shortcut missing. Only its registration remains.',
+           'conflict': '存在同名、已被改动或其他版本的启动项，现有内容保持原样。\n'
+                       'Shortcut conflict, modification or another version detected. No changes made.',
+           'absent': '尚未添加本版入口。 / No shortcut for this installation.'}[state])
     if state == 'conflict':
         return
     add = state == 'absent'
     action, code = ('add', 'ADD') if add else ('remove', 'REMOVE')
     prompt = ('添加' if add else '移除') + LINKS[kind]
-    if input(f'确认{prompt}请键入 {code}，直接回车取消  ').strip() == code:
+    label = 'startup shortcut' if kind == 'startup' else 'desktop shortcut'
+    if input(f'确认{prompt}请键入 {code}，直接回车取消\n'
+             f'Type {code} to {action} the {label} or press Enter to cancel  ').strip() == code:
         shortcut(ROOT, kind, action, folder, _windows_link)
-        print('操作已完成。')
+        print('操作已完成。 / Done.')
+
+
+def _show_error(exc):
+    if not isinstance(exc, InstallError):
+        print('已停止。请从随包命令文件打开。 / Stopped. Run the .cmd file from the extracted package.')
+        return
+    # Translate only at the console boundary. The host still receives the original error.
+    hints = {
+        '无法核验或写入指定位置，请检查路径、文件占用和权限。':
+            'Check the path, parent folder, open files and write permissions.',
+        '目录不可重定向，文件不可使用链接。': 'Avoid redirected folders and linked files.',
+        '请使用本机固定盘的绝对目录，不使用共享路径或盘符根目录。':
+            'Use a full path to a folder on a local fixed drive. Avoid network shares and drive roots.',
+        '保留盘禁止安装或存放数据。解压包和快捷方式请放在其他固定盘。':
+            'Drive S is reserved. Use another local fixed drive for the package, app, data and shortcuts.',
+        '路径含不支持的名称。': 'The path contains an unsupported name.',
+        '请使用本机固定磁盘。': 'Use a local fixed drive.',
+        '请选择无重定向的本机目录。': 'Choose a local folder without redirection.',
+        '独立数据目录已被占用，请指定尚不存在的目录。': 'Choose a data folder that does not already exist.',
+        '目标已存在，不能合并安装。已有幻星湾单机安装请用更新选项。':
+            'Destination already exists. Choose a new folder or use option 4 to update an existing installation.',
+        '此磁盘无法保留 Windows 文件权限，无法安全建库。请选择支持此功能的本机固定磁盘。':
+            'Choose a local fixed drive that supports Windows file permissions.',
+        '请只选择已登记的幻星湾单机安装，保留旧版及体验目录。':
+            'Select a registered Starlit Bay installation. Keep older and demo folders separate.',
+        '程序与数据目录必须分开，不能相同或互相嵌套。': 'Use two separate folders outside each other.',
+        '请选择解压目录以外的位置。': 'Choose a location outside the extracted package.',
+        '请勿安装到已有工作台或数据区内。': 'Choose a folder outside existing installations and data folders.',
+        '路径过长，请使用较短的本机目录。': 'Choose a shorter local path.',
+        '路径过长，请使用较短的安装目录。': 'Choose a shorter installation path.',
+        '程序不完整，请重新解压完整的正式安装包。': 'Files missing. Extract the complete package again.',
+        '发布清单与程序不符，请使用完整原包。': 'Manifest mismatch. Use the complete original package.',
+        '请使用对应版本的安装程序。': 'Use the installer that matches this version.',
+        '独立数据目录缺失、被占用或与本机登记不符，请保留现场。':
+            'The separate data folder is missing, in use or mismatched. Keep the original files intact.',
+        '上次程序更新未完成，请用原更新包继续。': 'Resume the interrupted update with the same package.',
+        '不是已登记的本机安装位置。': 'Select the registered installation folder.',
+        '请使用解压后的发布包执行安装。': 'Run setup from the extracted release package.',
+        '请先正常退出幻星湾工作台。': 'Stop the service and exit Starlit Bay first.',
+        '已建立或曾建立单机数据，不能按空安装撤回。': 'Undo is unavailable once a library has been created.',
+        '请先通过「管理幻星湾启动项」移除本版快捷方式。': 'Remove shortcuts with 管理幻星湾启动项.cmd first.',
+        '请先正常停服并退出已安装的工作台。': 'Choose Stop service and exit in the installed app first.',
+        '工作台或备份维护仍在运行，请正常退出后再更新。': 'Exit the app and finish backup maintenance before updating.',
+        '请先完成建库或导入并退出工作台。': 'Finish library setup or import, then exit the app.',
+        '这里只能更新公开版。请保留其他发行版，在新目录单独安装。':
+            'Only public builds can be updated. Keep other editions and install in a new folder.',
+        '拒绝降级，当前程序版本更高。': 'A newer version is installed. Downgrades are blocked.',
+        '请使用上次更新的同一份发布包，保留原目录和数据。':
+            'Use the exact package from the interrupted update. Keep the original folder and data.',
+        '已存在快捷方式或其他版本启动项，请先核对。': 'Check existing shortcuts and startup entries first.',
+        '未找到可安全移除的本版登记，不改动现有文件。': 'No matching registration. Existing files left unchanged.',
+    }
+    print('已停止。', str(exc))
+    print('Stopped.', hints.get(str(exc), 'Keep the original files and check the installation guide.'))
 
 
 if __name__ == '__main__':
     import sys
     try:
-        {'install': _setup, 'manage': _manage}[sys.argv[1]]()
+        {'install': _setup, 'manage': _manage, 'guided': _guided, 'window': _window}[sys.argv[1]]()
     except (InstallError, OSError, KeyError, IndexError, KeyboardInterrupt, EOFError) as exc:
-        print('已停止。', str(exc) if isinstance(exc, InstallError) else '请从随包命令文件打开。')
+        _show_error(exc)
         sys.exit(1)

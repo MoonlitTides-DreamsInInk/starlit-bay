@@ -30,7 +30,7 @@ def _state():
 
 def _remember():
     if not os.path.lexists(USED):
-        n.put(USED,b'1.2.0\n')
+        n.put(USED,b'1.2.1\n')
 
 
 def _maintenance(body):

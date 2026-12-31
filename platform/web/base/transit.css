@@ -6,7 +6,6 @@
 #transitOpen {white-space:nowrap;flex:none;position:relative}
 #transitOpen[data-unread]::after {content:"";position:absolute;right:4px;top:2px;width:7px;height:7px;background:#d97932;border-radius:50%;box-shadow:0 0 0 2px white}
 #shell header .find {min-width:0}
-#baseDesk #transitOpen {margin-right:-12px}
 body:has(#transitDialog[open]) {overflow:hidden}
 #transitDialog {
   --tr-line:#e1eaf1;--tr-blue:#285d87;--tr-ink:#1e3247;--tr-sub:#526b82;
@@ -133,7 +132,6 @@ body:has(#transitDialog[open]) {overflow:hidden}
   #shell #transitOpen span {display:none}
 }
 @media(max-width:700px) {
-  #baseDesk #transitOpen {margin-right:0}
   #baseDesk #transitOpen span {display:none}
 }
 @media(max-width:620px) {
@@ -174,4 +172,20 @@ body:has(#transitDialog[open]) {overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce) {
   #transitDialog,#transitDialog *,#transitOpen {animation:none!important;transition:none!important}
+}
+
+html:lang(en) #transitDialog .tr-meta{min-width:max-content}
+html:lang(en) #transitDialog #transitUsage{font-variant-numeric:tabular-nums}
+html:lang(en) #transitDialog #transitFoot{gap:8px}
+html:lang(en) #transitDialog .tr-filters{flex-wrap:wrap}
+@media(max-width:620px){
+  html:lang(en) #transitDialog .tr-filters{gap:6px;padding-bottom:4px}
+  html:lang(en) #transitDialog #transitFilter{max-width:130px}
+  html:lang(en) #transitDialog #transitFoot{gap:4px}
+  html:lang(en) #transitDialog #transitFoot button{padding-inline:8px}
+}
+@media(max-width:440px){
+  html:lang(en) #transitDialog #transitAccount{display:none}
+  html:lang(en) #transitDialog #transitTabs{gap:9px}
+  html:lang(en) #transitDialog .tr-meta span{font-size:12px}
 }

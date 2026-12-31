@@ -103,14 +103,15 @@
 
 (() => {
   'use strict';
+  const tr = (key, values) => window.BayI18n.t('base', key, values);
   const host=window.chrome?.webview, header=document.querySelector('header');
   if(!host || !header || window!==window.top)return;
   const strip=document.createElement('div');
   strip.className='window-actions';
-  const actions={min:['最小化','M3 8h10'],max:['最大化','M3 3h10v10H3Z'],close:['关闭窗口','M3 3l10 10 M13 3 3 13']};
+  const actions={min:[tr('最小化'),'M3 8h10'],max:[tr('最大化'),'M3 3h10v10H3Z'],close:[tr('关闭窗口'),'M3 3l10 10 M13 3 3 13']};
   for (const [action,[title,path]] of Object.entries(actions)){
     const b=document.createElement('button');
-    b.type='button';b.title=action==='close'?'关闭窗口（最后一个窗口收起到托盘，保持登录）':title;b.setAttribute('aria-label', title);
+    b.type='button';b.title=action==='close'?tr('关闭窗口（最后一个窗口收起到托盘，保持登录）'):title;b.setAttribute('aria-label', title);
     b.dataset.frame=action;
     b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" aria-hidden="true"><path d="'+path+'"/></svg>';
     b.addEventListener('click',ev=>{ev.stopPropagation();host.postMessage('frame:'+action)});
@@ -120,7 +121,7 @@
   window.ldcWindowState=max=>{
     document.documentElement.classList.add('integrated');
     const b=strip.querySelector('[data-frame=max]');
-    b.title=max?'向下还原':'最大化';b.setAttribute('aria-label',b.title);
+    b.title=max?tr('向下还原'):tr('最大化');b.setAttribute('aria-label',b.title);
     b.querySelector('path').setAttribute('d',max?'M3 5h8v8H3Z M5 5V3h8v8h-2':actions.max[1]);
   };
   host.postMessage('frame:ready');
