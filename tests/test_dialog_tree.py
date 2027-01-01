@@ -90,7 +90,7 @@ class TreeCase(unittest.TestCase):
 
     def test_names_only(self):
         with tempfile.TemporaryDirectory() as td:
-            home=Path(td)/'fake'
+            home=Path(td).resolve(strict=True)/'fake'
             make_db(home)
             a,_=add(home,None)
             b,_=add(home,None,attached_thread_parent_id=a)

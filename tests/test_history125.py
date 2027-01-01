@@ -13,10 +13,18 @@ from sample import make_db,emit
 from desktop.codex_live import LiveSelection,ref
 from desktop.codex_source import Blocked
 from desktop.history_sources125 import Exchange,Dsh,PROTOCOL,metadata,events
-from desktop.history_bind125 import authorized,Route,discover
 from types import SimpleNamespace
 from unittest.mock import MagicMock
-from connectors.history125 import check_source,capabilities
+
+# This suite exercises synthetic sources on a bare Python runner. A device-key
+# operation here is a test failure. Installed-client smoke tests use the real store.
+def forbid_device_keys(*args, **kwargs):
+    raise AssertionError('History fixtures must not access device keys')
+
+with patch.dict(sys.modules, {'keyring06': SimpleNamespace(dpapi=forbid_device_keys)}):
+    from desktop import history_bind125 as binding
+    from connectors.history125 import check_source,capabilities
+authorized,Route,discover = binding.authorized,binding.Route,binding.discover
 
 def age(p):
     v=time.time()-2400
@@ -28,7 +36,7 @@ class History(unittest.TestCase):
     def setUp(self):
         t=tempfile.TemporaryDirectory(prefix='adapter-')
         self.addCleanup(t.cleanup)
-        self.home=Path(t.name)
+        self.home=Path(t.name).resolve(strict=True)
         self.ws=self.home/'海湾'
         self.ws.mkdir()
         self.ref='session-'+str(uuid.uuid4())
@@ -232,7 +240,7 @@ class History(unittest.TestCase):
         client('dev-two','dsh','hx000002')
         client('dev-three','mcp','hx000003')
         registry=SimpleNamespace(site='test',data=dict(people=people,devices=devices))
-        with patch('desktop.history_bind125.Local',side_effect=stub),patch.dict(os.environ,
+        with patch.object(binding,'Local',side_effect=stub),patch.dict(os.environ,
                   {'CODEX_HOME':str(self.home/'codex'),'DSH_HOME':str(self.home/'dsh')}):
             result=discover(self.home,registry)
             self.assertEqual({(row.account,row.provider) for row in result},
@@ -248,7 +256,7 @@ class History(unittest.TestCase):
                     scopes=['archive-room'])},devices={'a':phone}))
         (self.home/'terminal18-sample.wrapped').touch()
         (self.home/'history125-sample.wrapped').touch()
-        with patch('desktop.history_bind125.Local') as stub,patch('desktop.history_bind125.read_file',side_effect=ValueError):
+        with patch.object(binding,'Local') as stub,patch.object(binding,'read_file',side_effect=ValueError):
             stub.return_value.load.return_value={'id':'a','key':'abc'}
             self.assertEqual(discover(self.home,registry),[])
 if __name__=='__main__':unittest.main()

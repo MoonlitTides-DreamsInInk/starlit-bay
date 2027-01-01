@@ -20,7 +20,7 @@ class Live(unittest.TestCase):
     def setUp(self):
         td=tempfile.TemporaryDirectory(prefix='selection-')
         self.addCleanup(td.cleanup)
-        self.home=Path(td.name)/'profiles'
+        self.home=Path(td.name).resolve(strict=True)/'profiles'
         make_db(self.home)
         self.human={'user':'合成甲','assistant':'合成乙'}
         self.lines=[dict(text='海岸观测'+str(n),role='user' if n%2==0 else 'assistant',
