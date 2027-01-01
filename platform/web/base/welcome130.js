@@ -58,7 +58,7 @@
     popup.setAttribute('aria-labelledby','qsTitle');
     const top=node('section','qs-hero');
     const head=node('div','qs-top');
-    const brand=node('span','qs-brand',tr('幻星湾')+'   /   1.2.1');
+    const brand=node('span','qs-brand',tr('幻星湾')+'   /   1.2.5');
     language=node('div','qs-language');
     for(const [code,label] of [['zh-CN','简体中文'],['en','English']]){
       const b=button('qsLang-'+code,'',label,()=>change(code));

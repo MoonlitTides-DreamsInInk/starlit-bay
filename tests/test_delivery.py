@@ -18,13 +18,15 @@ finally:
 
 class RegistryFixture:
     def __init__(self):
-        self.rows = {device: dict(id=device, scopes=['exchange'],
+        self.rows = {device: dict(id=device, account='member', scopes=['exchange'],
                                   connector142=dict(template=host, version=registry.LATEST))
                      for device, host in [('first', 'codex'), ('second', 'dsh')]}
         self.save(dict(devices=self.rows))
         self.disabled = set()
         self.managed142, self.receivers143, self.test142 = {}, {}, {}
-        self.wake = SimpleNamespace(instances=set())
+        self.diagnostics144 = {}
+        self.wake = SimpleNamespace(instances=set(), get=lambda account: {}, mode=lambda row: 'online',
+                                    counts={}, cool={})
         slot = SimpleNamespace(status='enabled')
         self.bus = SimpleNamespace(suite=SimpleNamespace(slots={'exchange': slot}))
 
@@ -82,8 +84,10 @@ class ReceivePolicy(unittest.TestCase):
                 with self.assertRaises(DeliveryError):
                     self.site.change('allow_receive')
                 self.assertNotIn('native143', row['connector142'])
+        # The maintenance-only MCP can now be prepared, but cannot receive.
+        registry.validate(dict(template='mcp', version=registry.GENERIC_RELEASE, action='prepare'))
         with self.assertRaises(DeliveryError):
-            registry.validate(dict(template='mcp', version=registry.LATEST, action='prepare'))
+            registry.validate(dict(template='mcp', version=registry.PREVIOUS, action='prepare'))
 
     def test_pause_and_expiration_require_a_fresh_attachment(self):
         s = self.site
@@ -99,7 +103,9 @@ class ReceivePolicy(unittest.TestCase):
 
     def test_rollback_target_must_be_the_previous_device_version(self):
         device = dict(previous=registry.BASE, staged=registry.LATEST)
-        registry.target(device, registry.BASE, 'rollback')
+        with self.assertRaises(DeliveryError):
+            registry.target(device, registry.BASE, 'rollback')
+        registry.target(dict(previous=registry.BASE), registry.BASE, 'rollback')
         registry.target(device, registry.LATEST, 'activate')
         with self.assertRaises(DeliveryError):
             registry.target(device, registry.OBSERVER, 'rollback')

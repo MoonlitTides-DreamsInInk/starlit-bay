@@ -117,13 +117,19 @@ class Archive:
                     snippet=snippet,index=hit,matches=match_count if q else 0,linked=bool(x.get('source')),
                     authors=x['authors'],origin=x.get('origin','manual'))
         if x.get('history_date'):result['history_date']=x['history_date']
+        if x['kind']=='原话' and x.get('codex'):
+            result['codex']=dict(x['codex'])
         if parts:result['parts']=matches
         return result
 
     def _list(self,q=''):
         check(isinstance(q,str) and len(q)<=100,'请将关键词缩短到 100 字以内。')
         items=[v for rid in self.current if (v:=self._summary(rid,q.strip()))]
-        return sorted(items,key=lambda i:i['at'],reverse=True)
+        ordered=sorted(items,key=lambda i:i['at'],reverse=True)
+        if any(item.get('codex') for item in ordered):
+            from desktop.codex_groups import ordered_dialogs
+            return ordered_dialogs(ordered)
+        return ordered
 
     def _formed120(self,versions):
         # Return only first-save times for the visible page. File commits can be
@@ -303,6 +309,12 @@ class Archive:
                     summary={k:v for k,v in raw.items() if k not in ('text','lines')}
                     if 'lines' in raw:
                         summary.update(authors=list(dict.fromkeys(t['who'] for t in raw['lines'])),preview=excerpt(raw['lines'][0]['text']))
+                        if raw['kind']=='原话':
+                            from desktop.dialog_tree import day_offsets
+                            summary['dayFirst']=day_offsets(raw['lines'])
+                        if raw.get('codex'):
+                            summary['dialogLength']=len(raw['lines'])
+                            summary['dialogEnd']=raw['lines'][-1]['when']
                     else:
                         author={'agent':'助手','manual':'本人','fixture':'示例'}.get(raw.get('origin'),'本人')
                         summary.update(authors=[author],preview=excerpt(raw['text']))
@@ -395,6 +407,21 @@ class Archive:
                     out=dict(formed120=self._formed120(req['formed120']))
                 else:
                     out=dict(items=self._list(),writable=self.writable)
+                    if req.get('calendar125') is True:
+                        check(not (agent or fixture) and 'archive-room' in self.features)
+                        for r in out['items']:
+                            if r['kind']=='原话' and r['status']=='live':
+                                r['dayFirst']=self.current[r['id']].get('dayFirst',{})
+                    if req.get('threaded') is True:
+                        check(not (agent or fixture) and 'archive-room' in self.features)
+                        from desktop.codex_labels import META,valid_names
+                        rev,labels=self.v.meta_read(META)
+                        check(not rev or valid_names(labels),'会话名称需要核对。')
+                        for r in out['items']:
+                            if not r.get('codex') or r['status']!='live':continue
+                            summary=self.current[r['id']]
+                            r.update(dialogLength=summary['dialogLength'],dialogEnd=summary['dialogEnd'],
+                                     dialogName=labels.get('names',{}).get(r['codex']['thread'],''))
             elif op in ('search','recall'):
                 out=self.index.search(self,req)
             elif op=='read':

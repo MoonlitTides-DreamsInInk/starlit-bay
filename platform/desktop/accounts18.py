@@ -105,6 +105,7 @@ class Accounts:
         self.probes121={}
         self.managed142={}
         self.receivers143={}
+        self.diagnostics144={}
         self.test142={}
         self.wake=Wake(self)
         # The dual-host QA harness is not part of the public distribution.
@@ -328,6 +329,10 @@ class Accounts:
     def _call(self,d,instance,name,args):
         require(type(args)==dict and type(name)==str)
         a=d['account']
+        if name.startswith('receiver144_'):
+            from . import reconcile144
+            if name in reconcile144.TOOLS:
+                return reconcile144.invoke(self.wake,d,instance,name,args)
         if name in connectors.INTERNAL or name in ('bay_connector_updates','bay_connector_seen'):
             return connectors.invoke(self,d,instance,name,args)
         if name=='bay_connector_manage':
@@ -463,7 +468,7 @@ class Accounts:
             require(alias=='star' and not self.s.locked14 and not getattr(self.base,'locked14',False)
                     and not op.startswith('demo_') and op!='trial',403,'请用本人登录后的单机入口。')
         if op.startswith('demo_'):
-            require(self.demo is not None,503,'公开预览版未附双端宿主演练器。')
+            require(self.demo is not None,503,'单机正式版未附双端宿主演练器。')
             return self.demo.page(alias,op,args)
         if op=='trial':
             # A preset sample can use only its two *local fixtures*. No arbitrary device selector.

@@ -81,6 +81,9 @@ def _example(archive, alias, data):
 
 
 def dispatch(archive,alias,channel,data):
+    if channel=='codex_once':
+        from codex_once import import_part
+        return import_part(archive,alias,data)
     if channel in ('example130','seed'):
         check(len(archive.features)==2)
     if channel=='example130':

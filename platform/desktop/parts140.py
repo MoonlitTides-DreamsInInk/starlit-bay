@@ -7,6 +7,7 @@ so no response from the previous combination can cross the transition.
 # SPDX-License-Identifier: MPL-2.0
 from types import SimpleNamespace
 from .catalog import ROOM
+from .series122 import split_module
 from .errors import require
 
 MEMORY = 'memory'
@@ -14,7 +15,7 @@ IDS = (ROOM, MEMORY)
 
 
 def combined(image):
-    return image is not None and tuple(map(int, image.version.split('.'))) < (1, 4, 0)
+    return image is not None and not split_module(image.version)
 
 
 class Part:

@@ -1,4 +1,4 @@
-"""Optional Windows regression with the original, pinned 1.2.0 public ZIP.
+"""Optional Windows regression with a pinned 1.2.0 or 1.2.1 public ZIP.
 
 Only test-created public installations and synthetic records are used.
 No repository access, existing installation, chat transcript or credentials.
@@ -52,10 +52,10 @@ class LocalDesk:
             time.sleep(.25)
         raise RuntimeError('Did not activate the expected package set')
 
-    def confirm(self, markers, version):
+    def confirm(self, markers, version, policy):
         state = self.wait(*(PACKS if version=='split' else PACKS[:3]))
         check(state['missing']==([] if version=='split' else ['memory']), 'Unexpected grants')
-        check(self.call('member_memory120',action='status',args={})['requireConfirmation'] is True,
+        check(self.call('member_memory120',action='status',args={})['requireConfirmation'] == policy,
               'An existing library was opted into direct corrections')
         for row in markers:
             item = self.call('read', id=row['id'])
@@ -64,7 +64,7 @@ class LocalDesk:
     def update(self, setup_folder, name):
         data = b64encode((setup_folder/'packages'/(name+'.hxwmod')).read_bytes()).decode('ascii')
         preview = self.call('manual104',action='inspect',data=data)
-        check(preview['item']['version']=='1.4.0', 'Incoming package version')
+        check(preview['item']['version']==('1.2.4' if preview['item']['id']=='memory' else '1.2.2'), 'Incoming package version')
         self.call('manual104',action='install',data=data,stamp=preview['stamp'])
 
 
@@ -75,9 +75,11 @@ def open_existing(ask, password):
 
 def run(source, old, work):
     env = env_for(work)
-    prior = work/'StarlitBay-1.2.0'
     blob = old.read_bytes()
-    check(sha256(blob).hexdigest()==PIN, 'Original 1.2.0 preview required')
+    rev = {PIN:'1.2.0', '84731e16302b1863682a74a38862cedd8080748eedc611eb7f4ef1fbf7da81e8':'1.2.1'}.get(sha256(blob).hexdigest())
+    check(rev, 'Use an original 1.2.0 or 1.2.1 public Windows archive')
+    prior = work/('StarlitBay-' + rev)
+    policy = rev == '1.2.0'
     with ZipFile(BytesIO(blob)) as package:
         for name in package.namelist():
             p = work/name
@@ -96,29 +98,34 @@ def run(source, old, work):
         key = ask(dict(op='generate16'))['code']
         ask(dict(op='create16',code=key,name='合成用户',password=password,consent=True))
         api = LocalDesk(ask(dict(op='login',password=password,resident=False),'READY'))
-        for name,mid in zip(('档案室','交流','协作'),PACKS):
-            data64 = b64encode((prior/'packages'/(name+'.hxwmod')).read_bytes()).decode('ascii')
-            preview = api.call('manual104',action='inspect',data=data64)
-            check(preview['item']['version']=='1.2.0','Previous pinned module')
-            api.call('manual104',action='install',data=data64,stamp=preview['stamp'])
-            for _ in range(240):
-                if any(row['id']==mid and row['status']=='enabled' for row in api.call('desktop_modules')['modules']):
-                    break
-                time.sleep(.25)
-            else: raise RuntimeError('Initial module not ready')
+        if rev == '1.2.1':
+            api.wait(*PACKS)
+            check(api.call('member_memory120',action='status',args={})['requireConfirmation'] is False,
+                  'Unexpected starting policy')
+        else:
+            for name,mid in zip(('档案室','交流','协作'),PACKS):
+                data64 = b64encode((prior/'packages'/(name+'.hxwmod')).read_bytes()).decode('ascii')
+                preview = api.call('manual104',action='inspect',data=data64)
+                check(preview['item']['version']=='1.2.0','Previous pinned module')
+                api.call('manual104',action='install',data=data64,stamp=preview['stamp'])
+                for _ in range(240):
+                    if any(row['id']==mid and row['status']=='enabled' for row in api.call('desktop_modules')['modules']):
+                        break
+                    time.sleep(.25)
+                else: raise RuntimeError('Initial module not ready')
         for kind, text in [('资料','Western marker Z18'),('待办','Review marker Z18')]:
             ident = api.call('create',kind=kind,title='Synthetic exercise',text=text,key=secrets.token_hex(16))['id']
             row = api.call('read',id=ident)
             markers.append(dict(id=ident,text=text,version=row['version']))
-    print('PASS original 1.2.0 installation, separate data folder and records')
+    print('PASS original ' + rev + ' installation, separate data folder and records')
     setup(setup_folder,env,['4',target,'UPDATE'],'原安装登记已核对')
     with host(target,env) as ask:
         api = open_existing(ask,password)
-        api.confirm(markers,'split')
+        api.confirm(markers,'split',policy)
         rows = api.call('manual104',action='list')['items']
-        check(len(rows)==4 and all(r['version']=='1.4.0' for r in rows),'Expected four default packages')
-        check(all(len(r['versions'])==(1 if r['id']=='memory' else 2) for r in rows),'Expected historical versions')
-    print('PASS added memory, upgraded three packages, preserved both versions and IDs')
+        check(len(rows)==4 and all(r['version']==('1.2.4' if r['id']=='memory' else '1.2.2') for r in rows),'Expected four default packages')
+        check(all(len(r['versions'])==(1 if rev=='1.2.0' and r['id']=='memory' else 2) for r in rows),'Expected historical versions')
+    print('PASS updated modules, preserved previous versions, IDs and memory settings')
     backup = work/'synthetic.hxwbak'
     with host(target,env) as ask:
         check(ask(b'1')['state']=='ready','Expected clean stop')
@@ -133,7 +140,7 @@ def run(source, old, work):
         ask(dict(op='commit16',code=plan['code'],name='合成用户',password=password,consent=True))
         api = LocalDesk(ask(dict(op='login',password=password,resident=False),'READY'))
         api.wait(*PACKS)
-        check(api.call('member_memory120',action='status',args={})['requireConfirmation'] is True,
+        check(api.call('member_memory120',action='status',args={})['requireConfirmation'] == policy,
               'Import must not relax memory review')
         found = api.call('list')['items']
         for row in markers:

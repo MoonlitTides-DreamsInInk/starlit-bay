@@ -58,7 +58,7 @@ class Distribution(unittest.TestCase):
     @contextmanager
     def session(self, first):
         from desktop.bus import Bus
-        from desktop.first130 import BUNDLE_VERSION as VERSION
+        from desktop.first130 import BUNDLE_VERSIONS as VERSIONS
         from desktop.foundation import open_base, check_stopped
         from desktop.gateway import serve
         from desktop.host import verify
@@ -77,7 +77,7 @@ class Distribution(unittest.TestCase):
                         preview = bus.manuals.page('star', dict(action='inspect', data=data))
                         self.assertEqual(preview['operation'], 'same')
                         item = preview['item']
-                        self.assertEqual((item['id'], item['version']), (mid, VERSION))
+                        self.assertEqual((item['id'], item['version']), (mid, VERSIONS[mid]))
                         self.assertEqual(preview['item']['status'],'enabled')
                 self.wait_store(bus)
                 self.assertEqual({k: v.status for k, v in bus.suite.slots.items()},

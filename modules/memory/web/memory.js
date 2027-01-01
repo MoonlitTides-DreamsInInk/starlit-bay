@@ -564,7 +564,11 @@ const arcHT = (source, values) => String(arcT(source, values) ?? '').replace(/[&
     const exactClock=new Intl.DateTimeFormat(document.documentElement.lang || 'zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
     const exact=at=>Number.isFinite(at)&&at>0?exactClock.format(at):arcT("时间未记录");
     const short=value=>esc(String(value||'').slice(0,8));
-    const call=(action,args={})=>api('member_memory120',{action,args});
+    const call=(action,args={})=>{
+      if(access?.calendar125&&(action==='dialogs'||action==='dialog'))args={...args,calendar125:true};
+      const tree=access?.owner&&access.dialogTree===1&&['dialogs','dialog','source'].includes(action);
+      return api('member_memory120',{action,args:tree?{...args,threaded:true}:args});
+    };
     const status=()=>call('status').catch(()=>null);
     let part='records',access=null,account='',tier='all',kind='',offset=0,previous=[],listing=null;
     let epoch=0,screen=null,sending=false,lastQuery='';
@@ -591,11 +595,158 @@ const arcHT = (source, values) => String(arcT(source, values) ?? '').replace(/[&
     const person=(value,selected)=>option(value.account,value.name,value.account===selected);
     const err=message=>`<p class="error" role="alert">${esc(arcT(message||"暂时无法读取，请重试。"))}</p>`;
 
+
+    // Calendar state is scoped to the current member. Only the authorised
+    // timestamps arrive here, never conversation text from other pages.
+    let dayRange=null,dayPopup=null;
+    const pad2=n=>String(n).padStart(2,'0');
+    const isoDay=d=>String(d.getFullYear()).padStart(4,'0')+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+    const asDate=key=>new Date(key+'T12:00:00');
+    const shiftDay=(d,n)=>{const t=asDate(d);t.setDate(t.getDate()+n);return isoDay(t)};
+    const shortDay=d=>d.replaceAll('-','/');
+    const rangeName=r=>!r?arcT('全部日期'):shortDay(r[0])+(r[0]===r[1]?'':' – '+shortDay(r[1]));
+    const calGlyph='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M7 15h3M14 15h3"/></svg>';
+    function dayButton(jump=false){
+      if(!access?.calendar125)return '';
+      const text=jump?arcT('跳至日期'):rangeName(dayRange);
+      return '<div class="mm-cal-choice"><button type="button" data-mm="dates" class="border" aria-haspopup="dialog">'+calGlyph+esc(text)+'</button>'+
+          (!jump&&dayRange?btn('clear-dates',arcT('清除日期'),'','quiet'):'')+'</div>';
+    }
+    function dismissDays(){
+      const node=dayPopup;dayPopup=null;
+      if(node){node.close();node.remove();}
+    }
+    function filterDays(span){
+      dayRange=span;offset=0;previous=[];
+      redraw('[data-mm="dates"]');
+    }
+    function jumpTo(s,key){
+      const focus=s.data.dayFirst[key];
+      if(!valid(s)||!Number.isSafeInteger(focus)||focus<0||focus>=s.data.total)return;
+      const page=Math.floor(focus/12)*12;
+      const view={...s,focus,offset:page,previous:[]};
+      if(page!==s.offset)return open(view);
+      screen=view;transcript(view);
+    }
+    function calendar(s){
+      if(dayPopup||!archive()||!access?.calendar125)return;
+      const jump=!!s;
+      if(jump?(!valid(s)||s.type!=='dialog'||!s.data?.dayFirst):
+          (!current()||part!=='dialogs'||!listing?.data.days))return;
+      const member=jump?s.account:account;
+      const days=new Set(jump?Object.keys(s.data.dayFirst):listing.data.days);
+      const ordered=[...days].sort();
+      const today=isoDay(new Date());
+      const currentDay=jump?Object.keys(s.data.dayFirst).sort((a,b)=>s.data.dayFirst[b]-s.data.dayFirst[a]).find(k=>
+        s.data.dayFirst[k]<=(s.focus>=s.offset&&s.focus<s.offset+s.data.items.length?s.focus:s.offset)):null;
+      let a=jump?currentDay:dayRange?.[0],b=jump?a:dayRange?.[1];
+      let range=!!a&&a!==b;
+      let cursor=a||ordered.at(-1)||today;
+      const dialog=document.createElement('dialog');
+      dayPopup=dialog;dialog.className='mm-calendar';dialog.setAttribute('aria-labelledby','mm-cal-title');
+      document.body.append(dialog);
+      const label=key=>esc(arcT(key));
+      const control=(cmd,text,extra='')=>'<button type="button" data-cal="'+cmd+'" '+extra+'>'+label(text)+'</button>';
+      const render=(setFocus=false)=>{
+        const year=Number(cursor.slice(0,4)),month=Number(cursor.slice(5,7));
+        const first=cursor.slice(0,8)+'01',skip=(asDate(first).getDay()+6)%7;
+        const cells=[];
+        const lower=Math.min(year,Number((ordered[0]||today).slice(0,4)),Number(today.slice(0,4)));
+        const upper=Math.max(year,Number((ordered.at(-1)||today).slice(0,4)),Number(today.slice(0,4)));
+        const years=Array.from({length:upper-lower+1},(_,i)=>option(String(upper-i),String(upper-i),upper-i===year));
+        const months=Array.from({length:12},(_,i)=>option(String(i+1),new Intl.DateTimeFormat(document.documentElement.lang||'zh-CN',{month:'long'}).format(new Date(2024,i,1)),month===i+1));
+        for(let n=1;n<=31;n++){
+          const key=first.slice(0,8)+pad2(n);
+          if(asDate(key).getMonth()+1!==month)break;
+          const has=days.has(key),edge=key===a||key===b;
+          cells.push('<button type="button" data-day="'+key+'" aria-label="'+key+' '+label(has?'有记录':'无记录')+'"'+
+            ' aria-pressed="'+edge+'"'+(key===today?' aria-current="date"':'')+
+            ' class="'+(has?'has-day ':'')+(a&&b&&a<key&&key<b?'in-range':'')+'" tabindex="'+(key===cursor?0:-1)+'">'+n+'</button>');
+        }
+        const firstMatch=a&&b&&ordered.find(k=>a<=k&&k<=b);
+        const info=range&&a&&!b?shortDay(a)+' · '+arcT('请选择结束日期'):
+           jump&&a&&b&&!firstMatch?arcT('所选日期没有发言'):a&&b?rangeName([a,b]):arcT('蓝点表示有发言');
+        const headings=(document.documentElement.lang==='en'?['Mo','Tu','We','Th','Fr','Sa','Su']:['一','二','三','四','五','六','日']);
+        dialog.innerHTML='<div class="mm-cal-head"><h3 id="mm-cal-title">'+label(jump?'跳至日期':'按发言日期筛选')+'</h3>'+
+          control('close','×','aria-label="'+label('关闭')+'"')+'</div>'+
+          '<div class="mm-cal-quick">'+['今天','昨天','近 7 天','近 30 天'].map((x,i)=>control('q'+i,x)).join('')+'</div>'+
+          '<div class="mm-cal-nav">'+control('prev','‹','aria-label="'+label('上个月')+'"')+
+          '<select aria-label="'+label('年')+'" data-year>'+years.join('')+'</select>'+
+          '<select aria-label="'+label('月')+'" data-month>'+months.join('')+'</select>'+
+          control('next','›','aria-label="'+label('下个月')+'"')+'</div>'+
+          '<div class="mm-cal-grid">'+headings.map(x=>'<span>'+x+'</span>').join('')+'<i></i>'.repeat(skip)+cells.join('')+'</div>'+
+          '<div class="mm-cal-info" aria-live="polite">'+esc(info)+'</div><div class="mm-cal-foot">'+
+          control('range','自选区间','aria-pressed="'+range+'"')+
+          (jump?'':control('clear','全部日期'))+control('apply',jump?'定位':'应用',(!a||!b||(jump&&!firstMatch))?'disabled':'')+'</div>';
+        if(setFocus)dialog.querySelector('[tabindex="0"]')?.focus({preventScroll:true});
+      };
+      function moveMonth(delta){
+        const d=asDate(cursor);d.setDate(1);d.setMonth(d.getMonth()+delta);
+        if(d.getFullYear()<1||d.getFullYear()>9999)return;
+        cursor=isoDay(d);render(true);
+      }
+      function apply(){
+        if(!a||!b)return;
+        const hit=ordered.find(d=>a<=d&&d<=b);
+        if(jump&&!hit)return;
+        dismissDays();
+        if(jump){if(valid(s))jumpTo(s,hit);}
+        else if(current()&&part==='dialogs'&&member===account)filterDays([a,b]);
+      }
+      dialog.onchange=e=>{
+        const t=e.target;
+        if(t.matches('[data-month],[data-year]')){
+          cursor=dialog.querySelector('[data-year]').value.padStart(4,'0')+'-'+pad2(Number(dialog.querySelector('[data-month]').value))+'-01';
+          render(true);
+        }
+      };
+      dialog.onkeydown=e=>{
+        e.stopPropagation();
+        if(e.key==='Escape'){e.preventDefault();dismissDays();return;}
+        if(!e.target.dataset.day)return;
+        const n={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];
+        if(n){e.preventDefault();const dest=shiftDay(cursor,n);if(dest.length===10){cursor=dest;render(true);}}
+        if(e.key==='PageUp'||e.key==='PageDown'){e.preventDefault();moveMonth(e.key==='PageUp'?-1:1);}
+      };
+      dialog.oncancel=e=>{e.preventDefault();dismissDays();};
+      dialog.onclick=e=>{
+        e.stopPropagation();
+        if(e.target===dialog){
+          const r=dialog.getBoundingClientRect();
+          if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismissDays();
+          return;
+        }
+        const t=e.target.closest('button');
+        if(!t||t.disabled)return;
+        const {cal,day}=t.dataset;
+        if(day){
+          cursor=day;
+          if(range){
+            if(!a||b){a=day;b=null;}
+            else [a,b]=[a,day].sort();
+          }else a=b=day;
+          render(true);return;
+        }
+        if(cal==='close')return dismissDays();
+        if(cal==='clear'){dismissDays();if(current()&&member===account)filterDays(null);return;}
+        if(cal==='range'){range=!range;a=b=null;render(true);return;}
+        if(cal==='prev'||cal==='next')return moveMonth(cal==='prev'?-1:1);
+        if(cal==='apply')return apply();
+        if(/^q[0-3]$/.test(cal)){
+          const i=Number(cal[1]);
+          a=shiftDay(today,[0,-1,-6,-29][i]);b=i===1?a:today;
+          cursor=a;range=i>1;render(true);
+        }
+      };
+      render();dialog.showModal();dialog.querySelector('[tabindex="0"]')?.focus({preventScroll:true});
+    }
+
     function clearSearch(){
       clearTimeout(debounce);query=find.value='';
       Library.resetSearch();
     }
     function reset(){
+      dayRange=null;dismissDays();
       ++epoch;part='records';account=kind=lastQuery='';tier='all';offset=0;previous=[];listing=null;
       document.getElementById('memberMemoryPanel')?.remove();
       closeDrawer();
@@ -620,12 +771,13 @@ const arcHT = (source, values) => String(arcT(source, values) ?? '').replace(/[&
         }
       }
       if(!archive()){
-        if(part==='dialogs'){part='records';++epoch;listing=null;clearSearch();}
+        if(part==='dialogs'){dayRange=null;dismissDays();part='records';++epoch;listing=null;clearSearch();}
         if(screen&&(archiveAction(screen.type)||archiveAction(screen.parent?.type)))closeDrawer();
         drawer.querySelector('#memberMemorySource')?.remove();
         drawer.querySelector('[data-mm=source]')?.remove();
       }
       if(old&&access&&old.dialogStamp!==access.dialogStamp){
+        dismissDays();
         ++epoch;listing=null;
         if(part==='dialogs')document.getElementById('memberMemoryRows')?.replaceChildren();
         const source=drawer.querySelector('#memberMemorySource');
@@ -672,13 +824,14 @@ const arcHT = (source, values) => String(arcT(source, values) ?? '').replace(/[&
     function sectionBar(){
       const tips={
         records:direct()?arcT("你可以提出建议，也可以直接纠正当前版本。查阅和修订都会留下记录。"):arcT("每次查阅都会留下记录。你可以提出建议，由成员本人决定是否修订。"),
-        dialogs:access.owner?arcT("你可以直接只读查看已归档的对话。可搜索说话人和原话，查阅会留痕。"):arcT("仅显示成员单独授权的归档对话。可搜索说话人和原话，查阅会留痕。"),
+        dialogs:access.owner&&access.dialogTree===1?arcT("长对话连续显示。展开主会话可查看侧聊，搜索结果包含折叠的侧聊。查阅只读并留痕。"):access.owner?arcT("你可以直接只读查看已归档的对话。可搜索说话人和原话，查阅会留痕。"):arcT("仅显示成员单独授权的归档对话。可搜索说话人和原话，查阅会留痕。"),
         evolution:arcT("按最近更新时间排列。选择一条记忆，逐版查看原文、状态、标记变化和修订说明。")
       };
       const choices=Object.entries(sections).filter(([k])=>k!=='dialogs'||archive()).map(([k,name])=>btn('part',name,'','mm-tab',
         `data-part="${k}" aria-pressed="${part===k}"`)).join('');
       return `<div class="mm-switch"><div class="mm-parts" role="group" aria-label="${arcHT("成员记忆内容")}">${choices}</div>
-        ${part==='dialogs'?btn('reload',arcT("刷新"),'history','quiet'):''}</div><p class="mm-policy">${tips[part]}</p>`;
+        ${part==='dialogs'?`<div class="mm-parts">${dayButton()}${access.owner&&access.desktopImport&&/^hx[0-9]{6}$/.test(account)&&window.chrome?.webview?
+          btn('open-import',arcT("导入对话"),'','border'):''}${btn('reload',arcT("刷新"),'history','quiet')}</div>`:''}</div><p class="mm-policy">${tips[part]}</p>`;
     }
     function panel(){
       if(!admin())return '';
@@ -714,10 +867,29 @@ const arcHT = (source, values) => String(arcT(source, values) ?? '').replace(/[&
         <span class="mm-dates"><span>${arcHT("形成")} ${exact(item.created)}</span><span>${arcHT("更新")} ${exact(item.at)}</span></span>${icon('right')}</button>`;
     }
     function dialogRow(item){
-      return `<button type="button" class="entry mm-record" data-mm="dialog" data-id="${esc(item.id)}" data-version="${esc(item.version)}" data-focus="${query?Number(item.index):-1}" aria-haspopup="dialog">
+      return `<button type="button" class="entry mm-record" data-mm="dialog" data-id="${esc(item.id)}" data-version="${esc(item.version)}" data-focus="${(query||dayRange)?Number(item.index):-1}" aria-haspopup="dialog">
         <span class="tile quote">${icon('chat')}</span><span class="body"><b>${hilite(item.title)}</b>
           <small>${hilite(item.speakers.join('、'))}　${hilite(item.preview)}</small></span>
-        <span class="mm-dates">${arcHT("归档")} ${when(item.at)}</span>${icon('right')}</button>`;
+        <span class="mm-dates">${item.hitDay?esc(shortDay(item.hitDay)):arcHT("归档")+" "+when(item.at)}</span>${icon('right')}</button>`;
+    }
+    function threadRow(item,n,child=false){
+      if(!item.codex)return dialogRow(item);
+      const count=item.sides?.length||0;
+      const branch='mmBranch-'+n;
+      const side=child||!!item.parentTitle;
+      const name=side&&(query||dayRange)?arcT("侧聊")+' · '+item.parentTitle:'';
+      const timing=item.hitDay?shortDay(item.hitDay):when(item.lastAt||item.at);
+      const sub=name||((item.speakers||[]).join('、'));
+      const open=`<button type="button" class="entry mm-record mm-open-thread" data-mm="dialog" data-id="${esc(item.id)}" data-version="${esc(item.version)}" data-focus="${(query||dayRange)?Number(item.index):-1}" aria-haspopup="dialog">
+        <span class="tile quote">${icon('chat')}</span><span class="body"><b title="${esc(item.title)}">${hilite(item.title)}</b>
+        <small>${hilite(sub)}${sub?'　':''}${hilite(item.preview)}</small></span>
+        <span class="mm-dates"><span>${esc(timing)}</span><span>${item.incomplete?arcHT("分段不完整"):arcHT("{n} 句",{n:item.lineCount})}</span></span>
+        ${icon('right')}</button>`;
+      const toggle=count?btn('fold',arcT("{n} 个侧聊",{n:count}),'right','mm-fold',`aria-controls="${branch}" aria-expanded="false" aria-label="${esc(arcT("侧聊 · {name}",{name:item.title}))}"`):'';
+      return `<div class="mm-conversation">
+        <div class="mm-thread-line">${open}${toggle}</div>
+        ${count?`<div class="mm-branch" id="${branch}" hidden>${item.sides.map(r=>threadRow(r,0,true)).join('')}</div>`:''}
+        </div>`;
     }
     function evolutionRow(item){
       const count=Number(item.versionCount);
@@ -728,11 +900,14 @@ const arcHT = (source, values) => String(arcT(source, values) ?? '').replace(/[&
         <span class="mm-dates"><span>${arcHT("形成")} ${exact(item.created)}</span><span>${arcHT("更新")} ${exact(item.at)}</span></span>${icon('right')}</button>`;
     }
     function results(data){
-      const row=part==='dialogs'?dialogRow:part==='evolution'?evolutionRow:recordRow;
-      const empty=part==='dialogs'?(query?arcT("可查看的原始对话中没有匹配项。"):access.owner?arcT("该成员暂无已归档的原始对话。"):arcT("暂无可查看的原始对话。请核对该成员授予你的对话权限。")):
+      const row=part==='dialogs'?(data.threaded?(item,n)=>threadRow(item,n):dialogRow):part==='evolution'?evolutionRow:recordRow;
+      const count=data.threaded?((query||dayRange)?arcHT("匹配 {n} 个会话",{n:data.total}):
+        arcHT("{n} 个主会话",{n:data.total})+' · '+arcHT("{n} 个侧聊",{n:data.sideTotal})):
+        arcHT(part==='dialogs'?"共 {n} 段":"共 {n} 条",{n:Number(data.total)});
+      const empty=part==='dialogs'?(dayRange?arcT("所选日期没有匹配的发言。"):query?arcT("可查看的原始对话中没有匹配项。"):access.owner?arcT("该成员暂无已归档的原始对话。"):arcT("暂无可查看的原始对话。请核对该成员授予你的对话权限。")):
         query?arcT("这个成员的记忆中没有匹配项。"):arcT("所选条件下还没有记忆。");
       return `<div class="mm-count"><b>${esc(display(account))}</b>
-        <small>${arcHT(part==='dialogs'?"共 {n} 段":"共 {n} 条",{n:Number(data.total)})}</small></div><div class="results">${data.items.map(row).join('')||blank(empty)}</div>${pages(data,offset)}`;
+        <small>${count}</small></div><div class="results">${data.items.map(row).join('')||blank(empty)}</div>${pages(data,offset)}`;
     }
     async function loadRows(){
       const target=document.getElementById('memberMemoryRows');
@@ -741,6 +916,7 @@ const arcHT = (source, values) => String(arcT(source, values) ?? '').replace(/[&
       const seq=++epoch;
       const valid=()=>seq===epoch&&current()&&target.isConnected&&allowed(account);
       const args={account,offset,...(tier==='all'?{}:{layer:tier}),...(query?{query}:{}),...(kind?{kind}:{})};
+      if(part==='dialogs'&&access.calendar125&&dayRange)args.dayRange=dayRange;
       const signature=JSON.stringify([part,args]);
       try{
         if(listing?.signature!==signature){
@@ -768,11 +944,13 @@ const arcHT = (source, values) => String(arcT(source, values) ?? '').replace(/[&
       if(!current())return;
       if(filter==='account'){
         if(value&&!access.members.some(m=>m.account===value))return;
+        const stayInDialogs=part==='dialogs'&&archive()&&value;
         reset();clearSearch();account=value;
+        if(stayInDialogs)part='dialogs';
       }
       if(filter==='part'&&Object.hasOwn(sections,value)){
         if(part===value||value==='dialogs'&&!archive())return;
-        clearSearch();part=value;lastQuery=kind='';tier='all';
+        clearSearch();dismissDays();dayRange=null;part=value;lastQuery=kind='';tier='all';
       }
       if(filter==='layer')tier=value;
       if(filter==='kind')kind=value;
@@ -788,7 +966,7 @@ const arcHT = (source, values) => String(arcT(source, values) ?? '').replace(/[&
     }
 
     function closeDrawer(){
-      screen=null;
+      dismissDays();screen=null;
       if(drawer.open)drawer.close();
       drawer.replaceChildren();
     }
@@ -806,6 +984,7 @@ const arcHT = (source, values) => String(arcT(source, values) ?? '').replace(/[&
       return back&&screen.parent?open(screen.parent):closeDrawer();
     }
     function frame(s,title,body,actions='',submitLabel=''){
+      dismissDays();
       const self=s.account===own();
       const person=s.account?`<span class="mm-subtitle">${esc(display(s.account))}
         ${self?arcT(" · 本人"):badge(s.type==='correct'||(!s.trace&&canCorrect(s)))}</span>`:'';
@@ -865,7 +1044,8 @@ const arcHT = (source, values) => String(arcT(source, values) ?? '').replace(/[&
       }
       b.disabled=true;box.textContent=arcT("正在核对来源授权…");
       try{
-        const item=await call('source',{account:s.account,id:s.id,version:s.data.version});
+        const raw=await call('source',{account:s.account,id:s.id,version:s.data.version});
+        const item=raw.displayLocator?{...raw,...raw.displayLocator}:raw;
         if(!valid(s)||!box.isConnected)return;
         const position=Number.isInteger(item.index)?arcT(item.kind==='原话'?"第 {n} 句":"第 {n} 行",{n:item.index+1}):'';
         const time=/^\d{10,13}$/.test(String(item.when))?when(Number(item.when)*(String(item.when).length===10?1000:1)):item.when;
@@ -1030,21 +1210,127 @@ const arcHT = (source, values) => String(arcT(source, values) ?? '').replace(/[&
         <p class="memory-note">${arcHT("撤回后，这位管理员将无法继续查看「")}${esc(display(g.account))}${arcHT("」的私人记忆。之前的查阅记录仍会保留。")}</p>`,
         '',arcT("确认撤回"));
     }
+    // All archived input remains inert. Only the constant tags below can enter the view.
+    // No remote rendering, resource fetches, raw HTML, or navigation into past prompts.
+    function readMessage(text){
+      const src=String(text), raw=()=>'<div class="mm-source">'+hilite(src)+'</div>';
+      if(src.length>64000)return raw();
+      const lines=src.replace(/\r\n?/g,'\n').split('\n');
+      if(lines.length>2400)return raw();
+      const inline=value=>{
+        const token=/\x60([^\x60\n]+)\x60|\*\*([^*\n]+)\*\*|__([^_\n]+)__|~~([^~\n]+)~~|(^|[^*])\*([^*\n]+)\*(?!\*)|!?\[([^\[\]\n]{1,300})\]\(([^()\n]{1,800})\)/g;
+        let out='',start=0,m;
+        while((m=token.exec(value))){
+          out+=hilite(value.slice(start,m.index));
+          if(m[1])out+='<code>'+hilite(m[1])+'</code>';
+          else if(m[2]||m[3])out+='<strong>'+hilite(m[2]||m[3])+'</strong>';
+          else if(m[4])out+='<del>'+hilite(m[4])+'</del>';
+          else if(m[6])out+=hilite(m[5])+'<em>'+hilite(m[6])+'</em>';
+          else out+='<span class="mm-ref">'+hilite(m[7])+'</span> ('+hilite(m[8])+')';
+          start=token.lastIndex;
+        }
+        return out+hilite(value.slice(start));
+      };
+      const fence=/^ {0,3}(\x60{3,}|~{3,})[ \t]*(.*)$/;
+      const heading=/^ {0,3}(#{1,6})[ \t]+(.+)$/;
+      const bullet=/^([ \t]{0,12})([-*+]|\d{1,6}[.)])[ \t]+(.+)$/;
+      function cells(line){
+        const out=[];let t=line.trim(),buf='',code=false;
+        if(t.startsWith('|'))t=t.slice(1);
+        if(t.endsWith('|')&&!t.endsWith('\\|'))t=t.slice(0,-1);
+        for(let i=0;i<t.length;++i){
+          const c=t[i];
+          if(c==='\\'&&t[i+1]==='|'){buf+='|';i++;continue;}
+          if(c==='\x60')code=!code;
+          if(c==='|'&&!code){out.push(buf.trim());buf='';}else buf+=c;
+        }
+        return out.concat(buf.trim());
+      }
+      const codeBlock=(items,lang)=>{
+        const label=lang.trim().slice(0,64);
+        return '<div class="mm-code">'+(label&&label!=='text'?'<span>'+esc(label)+'</span>':'')+
+          '<pre class="mm-pan" tabindex="0"><code>'+hilite(items.join('\n'))+'</code></pre></div>';
+      };
+      let blocks=[],para=[];
+      const flush=()=>{if(para.length){blocks.push('<p>'+para.map(inline).join('<br>')+'</p>');para=[];}};
+      for(let i=0;i<lines.length;){
+        const row=lines[i],open=fence.exec(row),head=heading.exec(row),item=bullet.exec(row);
+        if(!row.trim()){flush();++i;continue;}
+        if(open){
+          flush();++i;const chunk=[];
+          for(;i<lines.length;++i){
+            const end=lines[i].trim();
+            if(end.startsWith(open[1])&&![...end].some(c=>c!==open[1][0])){++i;break;}
+            chunk.push(lines[i]);
+          }
+          blocks.push(codeBlock(chunk,open[2]));continue;
+        }
+        if(head){
+          flush();++i;blocks.push('<div role="heading" aria-level="'+(head[1].length+2)+'" class="mm-heading mm-h'+Math.min(3,head[1].length)+'">'+inline(head[2])+'</div>');continue;
+        }
+        if(row.includes('|')&&i+1<lines.length&&/^[\s|:-]+$/.test(lines[i+1])&&lines[i+1].includes('|')){
+          const a=cells(row),rule=cells(lines[i+1]);
+          if(a.length>=2&&a.length<=32&&rule.length===a.length&&rule.every(x=>/^:?-{1,}:?$/.test(x))){
+            flush();i+=2;
+            const tab=(arr,tag)=>'<tr>'+arr.map((v,k)=>{
+              const r=rule[k],style=r.endsWith(':')?(r.startsWith(':')?'center':'right'):'left';
+              return '<'+tag+' class="mm-align-'+style+'">'+inline(v)+'</'+tag+'>';
+            }).join('')+'</tr>';
+            let body='';
+            while(i<lines.length&&lines[i].includes('|')){
+              const data=cells(lines[i]);
+              if(data.length!==a.length)break;
+              body+=tab(data,'td');++i;
+            }
+            blocks.push('<div class="mm-pan mm-grid" tabindex="0"><table><thead>'+tab(a,'th')+'</thead><tbody>'+body+'</tbody></table></div>');continue;
+          }
+        }
+        if(/^\s*(?:---+|\*\*\*+|___+)\s*$/.test(row)){flush();blocks.push('<hr>');++i;continue;}
+        if(/^ {0,3}>/.test(row)){
+          flush();const q=[];
+          while(i<lines.length&&/^ {0,3}>/.test(lines[i]))q.push(inline(lines[i++].replace(/^ {0,3}> ?/,'')));
+          blocks.push('<blockquote>'+q.join('<br>')+'</blockquote>');continue;
+        }
+        if(item){
+          flush();const ordered=/^\d/.test(item[2]),tag=ordered?'ol':'ul';
+          let list='',next;
+          while(i<lines.length&&(next=bullet.exec(lines[i]))&&ordered===/^\d/.test(next[2])){
+            const attr=ordered?' value="'+parseInt(next[2],10)+'"':'';
+            list+='<li'+attr+(next[1]?' class="mm-indent"':'')+'>'+inline(next[3])+'</li>';i++;
+          }
+          blocks.push('<'+tag+'>'+list+'</'+tag+'>');continue;
+        }
+        if(/^(?: {4}|\t)/.test(row)&&!para.length){
+          const chunk=[];while(i<lines.length&&/^(?: {4}|\t)/.test(lines[i]))chunk.push(lines[i++]);
+          blocks.push(codeBlock(chunk,''));continue;
+        }
+        para.push(row);++i;
+      }
+      flush();
+      return blocks.length?blocks.join(''):raw();
+    }
     function transcript(s){
-      const doc=s.data, index=Number(s.focus);
-      const links=i=>doc.related.filter(v=>v.index===i).map(v=>btn('linked',v.title,'book','link',`data-id="${esc(v.id)}"`)).join('');
+      const doc=s.data, index=Number(s.focus),author=display(s.account);
+      const links=i=>doc.related.filter(v=>v.index===i).map(v=>btn('linked',v.title,'book','link','data-id="'+esc(v.id)+'"')).join('');
       const lines=doc.items.map(r=>{
-        const selected=index===r.index, linked=links(r.index);
-        return `<li class="mm-speech${selected?' mm-match':''}" value="${Number(r.index)+1}" ${selected?'aria-current="true"':''}>
-          <div><b>${hilite(r.who)}</b><time>${esc(r.when)}</time><small>${arcHT("第 {n} 句",{n:Number(r.index)+1})}</small></div>
-          <p class="reading">${hilite(r.text)}</p>
-          ${linked?`<div class="mm-linked"><span>${arcHT("关联记忆")}</span>${linked}</div>`:''}</li>`;
+        const selected=index===r.index,linked=links(r.index);
+        const time=doc.codex&&Number.isFinite(Date.parse(r.when))?exact(Date.parse(r.when)):r.when;
+        const mine=r.role==='user'||(!r.role&&r.who!==author&&r.who===display('star'));
+        const value=s.sourceView?'<div class="mm-source">'+hilite(r.text)+'</div>':readMessage(r.text);
+        return '<li class="mm-speech'+(mine?' mm-mine':'')+(selected?' mm-match':'')+'" value="'+(Number(r.index)+1)+'" '+(selected?'aria-current="true"':'')+'>'+
+          '<div class="mm-byline"><b>'+hilite(r.who)+'</b><time>'+esc(time)+'</time><small>'+arcHT("第 {n} 句",{n:Number(r.index)+1})+'</small></div>'+
+          '<article class="mm-bubble">'+value+'</article>'+
+          (linked?'<div class="mm-linked"><span>'+arcHT("关联记忆")+'</span>'+linked+'</div>':'')+'</li>';
       }).join('');
-      const body=`<h2>${hilite(doc.title)}</h2>
-        <div class="mm-times"><span>${arcHT("归档")} ${when(doc.at)}</span><span>${arcHT("共 {n} 句",{n:Number(doc.total)})}</span>
-        <span>${access.owner?arcT("所有者只读"):arcT("成员已授权")}</span></div><ol class="mm-thread">${lines}</ol>${pages(doc,s.offset)}`;
+      const modes='<div class="mm-modes" role="group" aria-label="'+arcHT("阅读方式")+'">'+
+        [arcT("阅读"),arcT("原文")].map((name,i)=>btn('reading',name,'','mm-mode','data-source="'+i+'" aria-pressed="'+(!!s.sourceView===!!i)+'"')).join('')+'</div>';
+      const body='<div class="mm-titleline"><h2>'+hilite(doc.title)+'</h2>'+(doc.dayFirst&&Object.keys(doc.dayFirst).length?dayButton(true):'')+modes+'</div>'+(doc.incomplete?err(arcT("分段不完整")):"")+
+        '<div class="mm-times"><span>'+arcHT(doc.codex?"开始时间":"归档")+' '+when(doc.at)+'</span><span>'+arcHT("共 {n} 句",{n:Number(doc.total)})+'</span>'+
+        '<span>'+(access.owner?arcT("所有者只读"):arcT("成员已授权"))+'</span></div><ol class="mm-thread">'+lines+'</ol>'+pages(doc,s.offset);
       frame(s,arcT("原始对话"),body);
-      drawer.querySelector('.mm-match')?.scrollIntoView({block:'nearest'});
+      const hit=drawer.querySelector('.mm-match');
+      if(hit){hit.tabIndex=-1;hit.focus({preventScroll:true});hit.scrollIntoView({block:'start'});}
+      else drawer.querySelector('.mm-scroll').scrollTop=0;
     }
     function markHistory(v){
       if(!v.marks?.length)return '';
@@ -1238,8 +1524,37 @@ const arcHT = (source, values) => String(arcT(source, values) ?? '').replace(/[&
       e.stopImmediatePropagation();e.preventDefault();
       if(!active||sending||b.disabled||!access)return;
       const d=b.dataset,s=screen;
+      if(d.mm==='dates')return calendar(inside?s:null);
+      if(d.mm==='clear-dates'&&!inside&&current()&&part==='dialogs')return filterDays(null);
+      if(d.mm==='open-import'){
+        if(!inside&&current()&&access.owner&&access.desktopImport&&/^hx[0-9]{6}$/.test(account)&&part==='dialogs'&&archive())
+          window.chrome?.webview?.postMessage('frame:import125:'+account);
+        return;
+      }
       if(archiveAction(d.mm)&&!archive())return;
       if(d.mm==='prev'||d.mm==='next')return pageTurn(d.mm==='next',inside);
+      if(d.mm==='reading'){
+        if(!inside||s?.type!=='dialog'||!archive()||!s.data||!['0','1'].includes(d.source))return;
+        const src=d.source==='1';
+        if(src===!!s.sourceView)return;
+        const top=drawer.querySelector('.mm-scroll').getBoundingClientRect().top;
+        const prev=Array.from(drawer.querySelectorAll('.mm-speech')).find(el=>el.getBoundingClientRect().bottom>top);
+        const delta=prev?.getBoundingClientRect().top-top;
+        s.sourceView=src;transcript(s);
+        const sc=drawer.querySelector('.mm-scroll');
+        const after=prev&&drawer.querySelector('.mm-speech[value="'+prev.value+'"]');
+        if(after)sc.scrollTop+=after.getBoundingClientRect().top-sc.getBoundingClientRect().top-delta;
+        drawer.querySelector('.mm-mode[aria-pressed="true"]').focus({preventScroll:true});
+        return;
+      }
+      if(d.mm==='fold'){
+        if(inside||!current()||part!=='dialogs')return;
+        const branch=document.getElementById(b.getAttribute('aria-controls'));
+        if(!branch||branch.parentElement!==b.parentElement.parentElement)return;
+        branch.hidden=!branch.hidden;
+        b.setAttribute('aria-expanded',String(!branch.hidden));
+        return;
+      }
       if(d.mm==='dialog'){
         const focus=Number(d.focus);
         const parent=inside&&s?.parent?.type==='dialog'&&s.parent.id===d.id?s.parent.parent:inside?s:null;
@@ -1318,7 +1633,7 @@ const arcHT = (source, values) => String(arcT(source, values) ?? '').replace(/[&
     });
     drawer.addEventListener('submit',submit);
     drawer.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation();});
-    drawer.addEventListener('cancel',e=>{e.preventDefault();leavePane(false);});
+    drawer.addEventListener('cancel',e=>{e.preventDefault();if(dayPopup)dismissDays();else leavePane(false);});
     drawer.addEventListener('close',()=>{if(!drawer.open)closeDrawer();});
     DeskUI.dismissOutside(drawer,()=>!sending&&!edited(),closeDrawer);
     return {reset,admin,status,accept,searchHint,manage,inbox,panel};

@@ -8,6 +8,7 @@ from threading import RLock
 from . import locales130, hxwmod104, business110, installed110
 from .errors import require, DeliveryError
 from .catalog import ROOM
+from .series122 import module_order, split_module
 
 LIMIT = 64
 HISTORY = 32
@@ -16,6 +17,7 @@ STATES = ('enabled', 'disabled', 'uninstalled')
 # this internal alias is not legal in incoming packages. Never rename a signed
 # record, assign business privileges or rewrite a library merely by reading it.
 _OLD_TOOL = 'v1.memory'
+# Durable store markers. 1.4.0 means the first split Memory format.
 _FLOORS = {ROOM: '1.2.0', 'memory': '1.4.0'}
 
 
@@ -110,12 +112,13 @@ _EXPIRY_WARNING = '本库已启用记忆时效。旧版会误用到期内容，�
 
 
 def _compatible(entry, version):
-    return 'minimum' not in entry or _number(version) >= _number(entry['minimum'])
+    return 'minimum' not in entry or module_order(version) >= module_order(entry['minimum'])
 
 
 def _history(entry):
     result = []
-    for version in sorted(entry['versions'], key=_number, reverse=True):
+    order = module_order if entry['versions'][entry['current']]['tool']['kind'] == 'business' else _number
+    for version in sorted(entry['versions'], key=order, reverse=True):
         row = entry['versions'][version]
         compatible = _compatible(entry, version)
         result.append(dict(version=version, changes=row['changes'] if compatible else row['changes'] + ' ' + _EXPIRY_WARNING,
@@ -165,7 +168,8 @@ def _inspect(entry, record):
         else:
             method = 'update'
         if not before:
-            require(_number(record['version']) > max(map(_number, versions)), 409, '安装包版本低于已收录的版本。')
+            order = module_order if record['tool']['kind'] == 'business' else _number
+            require(order(record['version']) > max(map(order, versions)), 409, '安装包版本低于已收录的版本。')
             require(len(versions) < HISTORY, 409, '这个模块已收录 32 版，请保留历史并联系管理员。')
     public = _public(record)
     return dict(item=dict(public, status='enabled' if method in ('install','reinstall') else entry['status']),
@@ -205,8 +209,8 @@ class Manuals:
             key = 'memory' if 'memory' in data['modules'] else ROOM
             entry = data['modules'].get(key)
             require(entry and entry['status'] == 'enabled'
-                    and _number(entry['current']) >= _number(_FLOORS[key])
-                    and (key != ROOM or _number(entry['current']) < (1, 4, 0)),
+                    and module_order(entry['current']) >= module_order(_FLOORS[key])
+                    and (key != ROOM or not split_module(entry['current'])),
                     409, _EXPIRY_WARNING)
             if not entry.get('minimum'):
                 require(preflight(), 409, '未确认本次时效操作，请按原号核对。')

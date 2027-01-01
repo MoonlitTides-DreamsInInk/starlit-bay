@@ -90,14 +90,15 @@ class _Scope:
         _allow(not self.namespace or self.namespace == ns)
         self.namespace = ns
         self.prefix = 'ar-' + ns[:28] + '-'
-        self.metadata = {'am-' + ns[:28] + '-' + k + '.json' for k in ('folders','profile','organizer11')}
+        self.metadata = {'am-' + ns[:28] + '-' + k + '.json' for k in ('folders','profile','organizer11','codexnames')}
 
 
 class _Request:
     """Per-call authority. No worker-supplied member, paths, network settings or headers."""
-    def __init__(self, scope, write):
+    def __init__(self, scope, write, names_only=False):
         self.scope = scope
         self.write = write
+        self.names_only = names_only
         self.context = None
         self.upload = None
 
@@ -150,6 +151,7 @@ class _Request:
                          scope=dict(room='mine', stamp=scope.stamp)))
         _allow(self.write and self.context['private_access']=='write')
         if path == '/files/begin':
+            _allow(self.names_only == (data.get('name')=='am-'+scope.namespace[:28]+'-codexnames.json'))
             _allow(self.upload is None and scope.owns(data.get('name')) and data.get('folder')==''
                    and data.get('tags')==['档案室'] and data.get('note')=='私人档案'
                    and (data.get('id')=='' or scope.items.get(data.get('id'))==data['name'])
@@ -180,8 +182,12 @@ class _Request:
 
 class Worker:
     """One serial channel, per-call deadlines including all callbacks to the core."""
-    def __init__(self, members, *, label_for=None, package=None):
+    def __init__(self, members, *, label_for=None, package=None, import_for=None, owner_session=False):
         self.package = package
+        self._owner_session=owner_session
+        # Only a separate single-account owner worker may opt in. The
+        # desktop supervisor, desk, connectors and MCP never get this grant.
+        self._import_for = import_for
         self.members = members
         self.label_for = label_for
         self._gate = threading.Lock()
@@ -289,7 +295,13 @@ class Worker:
     def request(self,alias,channel,payload,timeout=25):
         _allow(type(alias) is str and alias in self.members)
         correction = channel in ('owner_correction','member_correction')
-        if type(payload) is not dict or not (correction or channel in ('desk','agent','health','seed','example130')):
+        once = channel == 'codex_once'
+        if once:
+            _allow(self.label_for is not None and self._import_for == alias and
+                   set(self.members)=={alias} and re.fullmatch('hx[0-9]{6}', alias) and
+                   type(payload) is dict and ('provider' not in payload or self._owner_session) and (payload.get('action') in ('check','commit','names_check','names_commit')
+                   or self._owner_session and payload.get('action') in ('anchors','outline','names_sync')))
+        if type(payload) is not dict or not (once or correction or channel in ('desk','agent','health','seed','example130')):
             raise Rejected(400,'请求类型不正确。')
         if channel in ('health','seed') and payload:
             raise Rejected(400,'不接受额外参数。')
@@ -303,7 +315,7 @@ class Worker:
                         (payload['action']=='create' and alias in ('star','ink'))))
         if correction:
             _allow(payload.get('op')=='edit' and set(payload)=={'op','id','key','etag','title','topic','text'})
-        writable=(correction or channel=='seed' or (channel=='example130' and payload['action']=='create')
+        writable=((once and payload['action'] in ('commit','names_commit','names_sync')) or correction or channel=='seed' or (channel=='example130' and payload['action']=='create')
                   or channel=='agent' and payload.get('name')=='archive_write'
                   or channel=='desk' and (payload['op'] in WRITES
                       or payload['op']=='history11' and payload.get('action')=='import'
@@ -314,7 +326,7 @@ class Worker:
                 _allow(type(label) is str and label.strip() and channel not in ('seed','example130')
                        and not (channel == 'desk' and payload.get('op') == 'history11'))
             if alias not in self._scopes:self._scopes[alias]=_Scope(self.members[alias])
-            proxy=_Request(self._scopes[alias],writable)
+            proxy=_Request(self._scopes[alias],writable,once and payload['action'] in ('names_commit','names_sync'))
             try:
                 send(p.stdin,dict(type='request',alias=alias,channel=channel,payload=payload,
                                   owner_label=label))

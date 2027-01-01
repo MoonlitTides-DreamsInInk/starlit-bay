@@ -125,7 +125,7 @@ class Vault:
         return out
 
     def _meta(self,scope,name):
-        check(name in ('profile','folders','organizer11'))
+        check(name in ('profile','folders','organizer11','codexnames'))
         filename=self.meta_prefix+name+'.json'
         rows=self.c.call('/files/list',dict(**scope,folder='*',q=filename,trash=False,page=0))
         entries=[r for r in rows['items'] if r['name']==filename and '档案室' in r['tags']]

@@ -15,9 +15,10 @@ def main():
         (root/'desktop/device18.py').resolve(strict=True)!=root/'desktop/device18.py'):
         raise ValueError()
     sys.path.insert(0,str(root))
-    from desktop.help14 import VERSION
+    # Match the wire protocol, independent of the desktop release.
+    from member_stdio import SERVER
     from desktop.listener19 import Listener
-    if VERSION!='1.2.0':raise ValueError()
+    if SERVER['version']!='1.2.0':raise ValueError()
     def report(state):
         print(json.dumps(dict(host=args.host,state=state,synthetic=not args.formal,
                               mode=link.mode,pending=link.pending)),flush=True)

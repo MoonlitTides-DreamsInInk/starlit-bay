@@ -19,7 +19,7 @@ import time
 
 
 EXE = '幻星湾.exe'
-BASE_WINDOW = '幻星湾 · 合成体验 1.2.1 · 书桌'
+BASE_WINDOW = '幻星湾 · 合成体验 1.2.5 · 书桌'
 DATA_DIR = '体验数据'
 NOT_CLEAN = {DATA_DIR, '单机数据', '桌面缓存', '.ldc13-install.json', '.ldc13-created',
              '.ldc20-updating.json', '.ldc203-layout.json', '.git', '.codex', '.dsh'}

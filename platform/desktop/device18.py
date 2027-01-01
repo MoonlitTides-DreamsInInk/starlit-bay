@@ -167,12 +167,12 @@ class Local:
                 # Tell the service before reserving so older running clients cannot
                 # take a delivery that they would be unable to confirm.
                 args=dict(args,with_digest=True)
-            elif name in ('wake_validate','wake_confirm','wake_fail') and self.wake_claim:
+            elif name in ('wake_validate','wake_confirm','wake_fail','receiver144_bind','receiver144_result','receiver144_defer') and self.wake_claim:
                 mid,claim,digest=self.wake_claim
                 if args.get('id')==mid:
                     args=dict(args)
                     args.setdefault('claim',claim)
-                    if name!='wake_fail':args.setdefault('prompt_sha256',digest)
+                    if name in ('wake_validate','wake_confirm'):args.setdefault('prompt_sha256',digest)
             value=self.post(r,item,'call',dict(name=name,arguments=args))
             if name=='wake_next' and value.get('state')=='ready':
                 self.wake_claim=(value['id'],value.pop('claim'),hashlib.sha256(value['prompt'].encode('utf8')).hexdigest())

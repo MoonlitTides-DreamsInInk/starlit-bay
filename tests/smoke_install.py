@@ -136,7 +136,7 @@ def quick_start(url, first, src):
         check(info['archiveAvailable'] is archive, 'Independent archive availability')
 
     current=call(action='status')
-    check(current['version']=='1.2.1','Unexpected desktop package version')
+    check(current['version']=='1.2.5','Unexpected desktop package version')
     check(current['synthetic'] is False and not current['first'],'Installation context and welcome state')
     check(current.get('demoAvailable') is False, 'One-click demo must be absent in an installed library')
     call(403,action='demo_install',confirm=True)
@@ -150,7 +150,7 @@ def quick_start(url, first, src):
         settings(False, 0, True)
         print('PASS four enabled by default on a fresh installed desktop',flush=True)
         call(403, op='history11', action='preview')
-        print('PASS installed library blocks conversation import even with all four modules', flush=True)
+        print('PASS installed library rejects the legacy demo-only history11 preview', flush=True)
         call(op='member_memory120',action='configure',args=dict(requireConfirmation=True,revision=0))
         settings(True, 1, True)
         print('PASS owner-only quick start, stale plans and demo fixtures refused, explicit approval enabled',flush=True)

@@ -210,5 +210,7 @@
   "提炼到记忆库": "Save to Memory",
   "幻星湾 1.4.0": "Starlit Bay 1.4.0",
   "启用记忆库后，选中一条消息，点「提炼到记忆库」。自行填写笔记或待办，原消息不会随附。": "With Memory enabled, select a message and choose Save to Memory. Enter a note or task. The original message stays in the conversation.",
-  "请单独核对个人记忆权限。将讨论要点存入本人的私人记忆时，只保留获准记录的内容。": "Check your personal memory access separately. Save only the points you have permission to retain in your private memory."
+  "请单独核对个人记忆权限。将讨论要点存入本人的私人记忆时，只保留获准记录的内容。": "Check your personal memory access separately. Save only the points you have permission to retain in your private memory.",
+  "适配独立书桌。只启用交流也能查看已授权的会话，不必安装记忆库。本次统一编号，更新客户端下载中心的版本提示。": "Messaging works directly from the Desk. View authorized conversations without installing Memory. This release aligns the version numbers and updates the client download label.",
+  "幻星湾 1.2.2": "Starlit Bay 1.2.2"
 }

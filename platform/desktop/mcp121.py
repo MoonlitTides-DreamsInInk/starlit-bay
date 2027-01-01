@@ -23,6 +23,9 @@ RUNTIME=ROOT/'core/app/runtime/python.exe'
 ENTRY=ROOT/'desktop/mcp121.py'
 COMMON=['-IBu','-X','utf8',str(ENTRY)]
 GUIDE='助手入驻与自动连接指南.md'
+# Invitations are pinned to the SDK they were issued with. Only the exact
+# earlier SDKs listed below can join this patch within its original 24h window.
+LEGACY_PUBLIC_SDK='8942758f9c63581d15ae1ed309753db4ba341d713e129ae2462bf34a6d8e5123'
 INTRO='幻星湾统一入驻 / Starlit Bay. Read bay_connector_guide, call bay_join_apply once, then bay_join_status. After owner approval, prepare and check your connector. Never post codes or edit host settings without consent.'
 
 
@@ -183,7 +186,7 @@ def connect():
 def check():
     frames = [
         dict(id=1,method="initialize",params=dict(protocolVersion="2025-11-25",
-             capabilities={},clientInfo=dict(name="Starlit adapter",version="1.2.1"))),
+             capabilities={},clientInfo=dict(name="Starlit adapter",version=%r))),
         dict(method="notifications/initialized"),
         dict(id=2,method="tools/call",params=dict(name="member_me",arguments={})),
         dict(id=3,method="tools/call",params=dict(name="bay_connector_check",arguments={}))]
@@ -209,7 +212,7 @@ if __name__=="__main__":
         sys.exit(subprocess.call(COMMAND,shell=False))
     else:
         sys.exit("Use --check or --stdio")
-'''%(account,[spec['command'],*spec['args']])
+'''%(account,[spec['command'],*spec['args']],cap.VERSION)
 
 
 def show_approval(ref):
@@ -272,7 +275,7 @@ class Onboarding:
     def run(self,name,args):
         saved=read_file(self.path,self.context)
         require(saved['profile']==self.profile and saved['formal'] is self.formal and saved['parent']==str(join.folders(self.home))
-                and saved['sdk']==join.check_pack('custom')['sha256'],403)
+                and saved['sdk'] in (join.check_pack('custom')['sha256'],LEGACY_PUBLIC_SDK),403)
         require(0<=int(time.time())-saved['issued']<join.AGE,410)
         client=Local(self.home,self.profile,formal=self.formal)
         try:
@@ -315,7 +318,7 @@ class Onboarding:
                 result,_=prepare(saved,self.home,self.profile,row)
                 if fresh:write_file(self.path,saved,self.context)
                 state=client.invoke('bay_connector_updates',{})
-                version='1.1.0' if template=='mcp' else state['latest']
+                version=cap.GENERIC_RELEASE if template=='mcp' else state['latest']
                 if not state['version'] and not state['paused'] and state['staged'] in ('',version):
                     result['managed']=client.invoke('bay_connector_manage',dict(action='prepare',template=template,version=version))
                 else:

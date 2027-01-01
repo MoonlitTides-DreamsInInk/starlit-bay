@@ -7,11 +7,11 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("幻星湾 · 开源预览版")]
-[assembly: AssemblyInformationalVersion("1.2.1")]
-[assembly: AssemblyProduct("幻星湾 · 开源预览版")]
-[assembly: AssemblyVersion("1.2.1.0")]
-[assembly: AssemblyFileVersion("1.2.1.0")]
+[assembly: AssemblyTitle("幻星湾 · 单机正式版")]
+[assembly: AssemblyInformationalVersion("1.2.5")]
+[assembly: AssemblyProduct("幻星湾 · 单机正式版")]
+[assembly: AssemblyVersion("1.2.5.0")]
+[assembly: AssemblyFileVersion("1.2.5.0")]
 
 namespace LdcDesktop {
     internal static class Program {
@@ -28,7 +28,7 @@ namespace LdcDesktop {
             }
         }
         internal static string Caption {
-            get {return UiLanguage.T(Pair?"幻星湾 · 双端隔离验证 1.2.1":(Formal?"幻星湾 · 开源预览版 1.2.1":"幻星湾 · 合成体验 1.2.1"));}
+            get {return UiLanguage.T(Pair?"幻星湾 · 双端隔离验证 1.2.5":(Formal?"幻星湾 · 单机正式版 1.2.5":"幻星湾 · 合成体验 1.2.5"));}
         }
         // Any sign of an installation requires validation by the formal host.
         // Never treat an inaccessible marker as permission to create a demo.

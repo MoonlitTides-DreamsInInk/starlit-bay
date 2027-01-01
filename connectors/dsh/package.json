@@ -1,1 +1,1 @@
-{"name":"@local/dsh-bay20-receiver","private":true,"version":"1.2.0","type":"module","exports":{".":"./index.js","./package.json":"./package.json"},"dsh":{"bundle":{"patch":"./cordis.patch.yml"}}}
+{"name":"@local/dsh-bay20-receiver","private":true,"version":"1.2.2","type":"module","exports":{".":"./index.js","./package.json":"./package.json","./window144.mjs":"./dsh/window144.mjs"},"dsh":{"bundle":{"patch":"./cordis.patch.yml"}}}

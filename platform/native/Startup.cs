@@ -200,7 +200,7 @@ namespace LdcDesktop {
             }
             DrawRail(g);
             if(e.ClipRectangle.Bottom>At(248)) {
-                LabelAt(g,Program.Pair?"双端隔离验证  1.2.1":(Program.Formal?"开源预览版  1.2.1":"桌面体验版  1.2.1"),Pad,251,260,28,12,muted);
+                LabelAt(g,Program.Pair?"双端隔离验证  1.2.5":(Program.Formal?"单机正式版  1.2.5":"桌面体验版  1.2.5"),Pad,251,260,28,12,muted);
                 string status=UiLanguage.T(Program.Formal?"采集已关闭":"合成体验  ·  采集已关闭");
                 LabelAt(g,status,W-Pad-204,251,204,28,12,muted,false,true);
                 using(var f=new Font("Microsoft YaHei UI",12*ScaleBy,GraphicsUnit.Pixel))

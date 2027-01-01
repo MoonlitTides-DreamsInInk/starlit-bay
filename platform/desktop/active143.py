@@ -7,33 +7,49 @@ from desktop.catalog import ROOT
 from desktop.connector142 import Runtime, bundle, reg, _login, join
 from desktop.errors import require,DeliveryError
 from desktop.wake120 import validate, route_digest
+from desktop import reconcile144, health144
 from clients17.workspace120 import Workspace,SESSION
 
 PROTOCOL='bay.receive/1'
+RESUMABLE='bay.receive/2'
 LIMIT=16384
+
+class HostFault(Exception):
+    pass
+
+def checked(frame, eid):
+    require(type(frame) is dict,409)
+    if frame.get('op')=='fault':
+        require(set(frame)=={'op','id','reason'} and frame['id']==eid
+                and frame['reason'] in health144.FAULTS,409)
+        raise HostFault(frame['reason'])
+    return frame
 
 
 class Bridge:
     """Bound to a single account/device. No command dispatch from message text."""
-    def __init__(self,client,host):
+    def __init__(self,client,host,*,resumable=False):
         require(host in ('codex','dsh') and client.expected,403)
         self.c,self.host=client,host
-        self.runtime=Runtime(client,host)
+        self.runtime=Runtime(client,host,receiver=True)
+        self.resumable=resumable
         self.ws=None
         self.boot=''
         self.identity=None
+        self.started=False
 
     def attach(self):
         c=self.c
         status=self.runtime.ready()
         if not status or not status['reception']['allowed']:return False
-        require(status['version']==reg.LATEST,409)
+        version=status['version']
+        require(version in reg.NATIVE and (not self.resumable or version in reg.RECOVERABLE),409)
         r=c.route()
         row=_login(c)
         identity=(r['site'],row['id'],row['account'],row['generation'])
         if self.identity is not None:require(identity==self.identity,403)
         if self.boot!=r['boot']:
-            parts=bundle(c,row,self.host,reg.LATEST)
+            parts=bundle(c,row,self.host,version)
             w=Workspace(ROOT,c.home,c.profile,self.host,join.folders(c.home),
                         account=c.expected,formal=not c.synthetic)
             # Only mount the already prepared workspace. Do not accept an initial
@@ -49,7 +65,7 @@ class Bridge:
             self.ws=w
             self.identity=identity
             self.boot=w.boot
-        require(c.invoke('native143_attach',dict(version=reg.LATEST,template=self.host))=={'ok':True},403)
+        require(c.invoke('native143_attach',dict(version=version,template=self.host))=={'ok':True},403)
         return True
 
     def guard(self,e):
@@ -74,28 +90,43 @@ class Bridge:
         return route
 
     def step(self,channel):
+        self.started=False
         if not self.attach():return dict(state='disabled')
-        e=self.c.invoke('wake_next',dict(host=self.host,routed=True))
+        options=dict(host=self.host,routed=True)
+        if self.resumable:options['reconcile']=True
+        e=self.c.invoke('wake_next',options)
         if e['state']!='ready':
             if e['state']=='recovered':self.ws._recover()
-            return {k:e[k] for k in ('state','retryAfter') if k in e}
+            return {k:e[k] for k in ('state','retryAfter','reason','event') if k in e}
+        self.started=True
         eid=e['id']
         deadline=time.monotonic()+145
+        previous=e.pop('recover144','')
         try:
             self.guard(e)
             route=self.reserve(e)
             def keep():
                 require(time.monotonic()<deadline and self.c.route()['boot']==self.boot and self.attach(),409)
                 require(self.c.invoke('wake_status',{})['mode']=='online',409)
-            opened=channel.ask(dict(op='open',route=dict(route,room_title=e['room_title'])),deadline,keep)
-            require(set(opened)=={'op','id','session'} and opened['op']=='bound' and opened['id']==eid
-                    and type(opened['session']) is str and SESSION.fullmatch(opened['session']),409)
+            if previous:
+                # The server and the protected route index must independently
+                # identify the original turn. No open() or deliver() on this path.
+                require(self.resumable and route['level']=='native' and route['session']
+                        and reconcile144.session_digest(route)==previous,409)
+                operation='recover'
+            else:
+                opened=checked(channel.ask(dict(op='open',route=dict(route,room_title=e['room_title'])),deadline,keep),eid)
+                require(set(opened)=={'op','id','session'} and opened['op']=='bound' and opened['id']==eid
+                        and type(opened['session']) is str and SESSION.fullmatch(opened['session']),409)
+                self.guard(e)
+                route=self.ws.bind(route['key'],opened['session'],'native')
+                require(route['event']==eid and route['session']==opened['session'],409)
+                self.guard(e)
+                if self.resumable:
+                    self._fence('bind',eid,reconcile144.session_digest(route))
+                operation='deliver'
             self.guard(e)
-            route=self.ws.bind(route['key'],opened['session'],'native')
-            require(route['event']==eid and route['session']==opened['session'],409)
-            self.guard(e)
-            # Session scope and the entire payload must be acknowledged separately.
-            result=channel.ask(dict(op='deliver',route=route,event=e),deadline,keep)
+            result=checked(channel.ask(dict(op=operation,route=route,event=e),deadline,keep),eid)
             required={'op','id','session','promptHash','routeHash','decision'}
             require(result.get('op')=='outcome' and result.get('id')==eid and
                     result.get('session')==route['session'] and result.get('routeHash')==route_digest(e) and
@@ -110,21 +141,40 @@ class Bridge:
                         (not handoff or (e['kind']=='dm' and e['sender'].startswith('hx'))),409)
             require(time.monotonic()<deadline,409)
             self.guard(e)
+            if self.resumable:
+                self._fence('result',eid,reconcile144.digest(text,handoff))
+                self.guard(e)
             receipt=self.c.invoke('wake_confirm',dict(id=eid,text=text,handoff=handoff))
             require(receipt.get('confirmed') is True and receipt.get('event')==eid and
                     receipt.get('sent') is bool(text),409)
             self.ws.finish(eid)
             return dict(state='confirmed',event=eid,sent=receipt['sent'],ref=receipt['ref'])
-        except Exception:
+        except Exception as ex:
             # An ambiguous outcome is never sent twice, even when stdout closes.
             try:
                 receipt=self.c.invoke('wake_receipt',dict(id=eid))
                 if receipt.get('confirmed') is True and receipt.get('event')==eid:
                     self.ws._recover()
                     return dict(state='recovered',event=eid,sent=receipt['sent'])
-                if receipt.get('working'):self.c.invoke('wake_fail',dict(id=eid))
+                if self.resumable and receipt.get('held'):
+                    state=self.c.invoke('wake_status',{})
+                    if state.get('heldEvent')==eid and state.get('reason144') in reconcile144.STOP:
+                        return dict(state='held',reason=state['reason144'],event=eid)
+                if receipt.get('working'):
+                    if self.resumable:
+                        reason=ex.args[0] if isinstance(ex,HostFault) else (
+                            'conflict' if isinstance(ex,(ValueError,DeliveryError)) and getattr(ex,'status',409)!=503
+                            else 'reconciling')
+                        return self.c.invoke('receiver144_defer',dict(id=eid,reason=reason))
+                    self.c.invoke('wake_fail',dict(id=eid))
             except Exception:pass
+            if self.resumable:
+                return dict(state='reconciling',reason='reconciling',event=eid)
             return dict(state='held',event=eid)
+
+    def _fence(self, step, eid, proof):
+        result=self.c.invoke('receiver144_'+step,dict(id=eid,proof=proof))
+        require(result==dict(ok=True),409)
 
 
 def decode(raw):
@@ -179,10 +229,12 @@ class Channel:
 def serve(client,host):
     channel=Channel()
     req=channel.wait(time.monotonic()+12)
-    require(req.get('mode') in ('listen','once') and
-            req==dict(op='start',protocol=PROTOCOL,host=host,account=client.expected,mode=req['mode']),403)
-    b=Bridge(client,host)
+    require(req.get('mode') in ('listen','once') and req.get('protocol') in (PROTOCOL,RESUMABLE) and
+            req==dict(op='start',protocol=req['protocol'],host=host,account=client.expected,mode=req['mode']),403)
+    v2=req['protocol']==RESUMABLE
+    b=Bridge(client,host,resumable=v2)
     last=None
+    failures=0
     while not channel.ended.is_set():
         try:result=b.step(channel)
         except DeliveryError as ex:
@@ -191,8 +243,14 @@ def serve(client,host):
         state=result['state']
         once=req['mode']=='once'
         if channel.ended.is_set():return
-        if once or result!=last or state in ('confirmed','recovered'):
+        if once or b.started or result!=last or state in ('confirmed','recovered'):
             channel.send(dict(op='result',**result))
-        if once or state in ('held','disabled','blocked','conflict'):break
+        if once or state in ('disabled','blocked') or (not v2 and state in ('held','conflict')):break
         last=result
-        channel.ended.wait(.35 if state in ('confirmed','recovered') else 2.5)
+        failures=min(5,failures+1) if state in ('offline','conflict') else 0
+        delay=.35 if state in ('confirmed','recovered') else 2.5
+        if v2:
+            if failures:delay=min(12,2**failures)
+            elif state=='held':delay=10
+            elif state in ('reconciling','cooldown'):delay=min(12,max(.5,result.get('retryAfter',1)))
+        channel.ended.wait(delay)

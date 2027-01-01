@@ -7,6 +7,7 @@ import struct
 import zipfile
 
 from . import locales130
+from .series122 import split_module
 from .hxwmod104 import _json, _keys, _plain, _require, read_json
 
 try:
@@ -54,7 +55,7 @@ _MAX_FILES = max(map(len, (*_BILINGUAL.values(), *PATHS.values())))
 def paths(mid, version):
     """Select one reviewed layout by ID and version, never by ZIP contents."""
     number = tuple(map(int, version.split('.')))
-    layouts = PATHS if number >= (1, 4, 0) else _BILINGUAL if number >= (1, 3, 0) else _LEGACY
+    layouts = PATHS if split_module(version) else _BILINGUAL if number >= (1, 3, 0) else _LEGACY
     _require(mid in layouts, _DAMAGED)
     return layouts[mid]
 
@@ -71,7 +72,7 @@ def _check_book(book):
     mid = book['id']
     _require(type(mid) is str and mid in IDS and type(book['version']) is str
              and re.fullmatch(r'(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2}', book['version'])
-             and (mid != 'memory' or tuple(map(int, book['version'].split('.'))) >= (1, 4, 0))
+             and (mid != 'memory' or split_module(book['version']))
              and book['name'] == NAMES[mid] and book['scope'] == SCOPES[mid]
              and book['tool'] == {'kind': 'business'}, _DAMAGED)
     _plain(book['summary'], 200)
@@ -133,7 +134,7 @@ def independent(mid, version):
     # Keep accepting already-issued independent revisions between 1.1 and 1.2.
     # Exact host releases cannot be replaced by new content with the same number.
     return (mid in IDS and newer(version) and (mid, version) not in RELEASES
-            and (mid != 'memory' or tuple(map(int, version.split('.'))) >= (1, 4, 0)))
+            and (mid != 'memory' or split_module(version)))
 
 
 def _verify(payload_digest, metadata_digest, proof):

@@ -47,6 +47,14 @@ desktop/catalog.py
 desktop/clients17.py
 desktop/clients17_manifest.py
 desktop/cloud203.py
+desktop/codex_groups.py
+desktop/codex_import.py
+desktop/codex_index.py
+desktop/codex_labels.py
+desktop/codex_live.py
+desktop/codex_rows.py
+desktop/codex_source.py
+desktop/codex_zstd.py
 desktop/connector142.py
 desktop/connector_registry142.py
 desktop/continuation11.py
@@ -57,7 +65,9 @@ desktop/daily_link12.py
 desktop/daily_memory12.py
 desktop/daily_protocol12.py
 desktop/demo19.py
+desktop/desktop_import125.py
 desktop/device18.py
+desktop/dialog_tree.py
 desktop/errors.py
 desktop/example130.py
 desktop/exchange20.py
@@ -66,7 +76,10 @@ desktop/formal13.py
 desktop/foundation.py
 desktop/gateway.py
 desktop/handbook14.py
+desktop/health144.py
 desktop/help14.py
+desktop/history_bind125.py
+desktop/history_sources125.py
 desktop/host.py
 desktop/hxwmod104.py
 desktop/identity13.py
@@ -79,6 +92,7 @@ desktop/listener19.py
 desktop/locales130.py
 desktop/login102.py
 desktop/lookup120.py
+desktop/maintain144.py
 desktop/manual104.py
 desktop/manualmedia104.py
 desktop/mcp121.py
@@ -92,8 +106,10 @@ desktop/parts140.py
 desktop/payload110.py
 desktop/personal120.py
 desktop/port143.py
+desktop/port144.py
 desktop/portable101.py
 desktop/publisher110.py
+desktop/reconcile144.py
 desktop/recovery13.py
 desktop/reference14.py
 desktop/relay16.py
@@ -101,6 +117,7 @@ desktop/resident14.py
 desktop/resident_xi.py
 desktop/resources110.py
 desktop/routes120.py
+desktop/series122.py
 desktop/staging.py
 desktop/suite.py
 desktop/supervisor.py
@@ -133,8 +150,11 @@ modules/tide_flow.py
 modules/wake_source19.py
 native/Access13.cs
 native/Backup203.cs
+native/DatePicker125.cs
 native/DeskStyle.cs
+native/HistoryPicker125.cs
 native/Language130.cs
+native/LiveImport125.cs
 native/Program.cs
 native/Setup121.cs
 native/Startup.cs
@@ -145,6 +165,7 @@ native/app.manifest
 recordstore/agents.py
 recordstore/archive_worker.py
 recordstore/bridge.py
+recordstore/codex_once.py
 recordstore/folders.py
 recordstore/lab.py
 recordstore/organizer11.py

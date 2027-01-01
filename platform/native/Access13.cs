@@ -193,6 +193,11 @@ namespace LdcDesktop {
             Hide();
         }
 
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool IsWindowVisible(IntPtr hwnd);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool ShowWindow(IntPtr hwnd,int command);
+
         internal void Reveal() {
             if(!Visible) {
                 var area=Screen.FromControl(this).WorkingArea;
@@ -201,6 +206,10 @@ namespace LdcDesktop {
                 Show();
             }
             if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;
+            // A hidden launch can consume the first Show while WinForms already
+            // reports Visible. Repair only this form on an explicit restore.
+            const int SW_SHOW=5;
+            if(Visible && IsHandleCreated && !IsWindowVisible(Handle))ShowWindow(Handle,SW_SHOW);
             Activate();
         }
 

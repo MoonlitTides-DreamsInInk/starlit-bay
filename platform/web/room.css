@@ -159,3 +159,10 @@ html:lang(en) #shell .desk-jot{white-space:normal}
   html.integrated #shell header .window-actions{height:46px;margin-right:-8px}
   html.integrated #shell header .find{order:2;flex-basis:100%;max-width:none}
 }
+.results .entry.conversation-side {
+  margin-inline-start:clamp(12px,3vw,36px);
+  width:calc(100% - clamp(12px,3vw,36px));
+  border-inline-start:2px solid var(--rule);
+  padding-inline-start:14px;
+}
+.results .entry.conversation-side .body b {color:var(--blue)}

@@ -139,6 +139,11 @@ html:lang(en) #bay18 .ac-head h2{font-size:18px}
 #bay18 .iv-report dd.ac-active{color:#15745f}
 #bay18 .iv-report p,#bay18 .iv-source{color:#49657e;font-size:12px;line-height:1.6}
 #bay18 #ivText{min-height:138px}
+#bay18 .iv-how .iv-host{display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px;margin:10px 0 7px}
+#bay18 .iv-host select{width:auto;flex:1 1 135px;min-width:0;color:#1e4462;padding:6px 9px}
+#bay18 .iv-host select:disabled{background:#f4f8fb;opacity:1}
+#bay18 .iv-how #ivKind{padding:6px 11px;margin:0}
+#bay18 .w19 .cm-recovering{background:#edf6fd;color:#285b7c;padding:6px 10px;border-radius:8px}
 
 /* The connector panel uses the account dialog's original controls and scrolling. */
 #cm142 .ac-line>span{font-size:13px;color:#58748a}
@@ -174,3 +179,34 @@ html:lang(en) #bay18 .ac-head h2{font-size:18px}
 @media(max-width:590px){#cm142 .rx143{display:block}#cm142 .rx143 p{margin:5px 0}}
 
 #bay18:has(#cm142){height:min(790px,94dvh)}
+
+/* Keep the observed results separate from the delivery grant and update policy. */
+#bay18 #cm142 .cm-device{min-width:0}
+#bay18 #cm142 .cm-device:focus-visible{outline:2px solid #2573ae;outline-offset:2px}
+#bay18 #cm142 .cm-row{display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px}
+#bay18 #cm142 .cm-row b{margin-right:auto;color:#183c58;font-size:14px;font-weight:600}
+#bay18 #cm142 .cm-row small{font-size:12px;color:#536f86;font-variant-numeric:tabular-nums}
+#bay18 #cm142 .cm-health{margin-top:12px}
+#bay18 #cm142 .cm-health dl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;border-radius:9px;background:#dfe9f1;border:1px solid #dfe9f1;overflow:hidden;margin:6px 0}
+#bay18 #cm142 .cm-health dl div{display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:4px;background:#f7fafd;padding:8px 4px;text-align:center;font-size:13px;line-height:1.35}
+#bay18 #cm142 .cm-health dt{color:#36566f}
+#bay18 #cm142 .cm-health dd{display:inline-flex;align-items:center;gap:5px;margin:0;color:#587082;font-size:12px;font-weight:600}
+#bay18 #cm142 .cm-health dd:before{content:"";width:7px;height:7px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor}
+#bay18 #cm142 .cm-health [data-state=ok] dd{color:#116d56}
+#bay18 #cm142 .cm-health [data-state=blocked] dd,#bay18 #cm142 .cm-health [data-state=offline] dd{color:#975020}
+#bay18 #cm142 .cm-health :is([data-state=ok],[data-state=blocked],[data-state=offline]) dd:before{background:currentColor}
+#bay18 #cm142 .cm-guide{display:flex;align-items:center;gap:5px 12px;flex-wrap:wrap;padding:3px 0}
+#bay18 #cm142 .cm-guide p{margin:0;flex:1 1 240px;color:#416583;line-height:1.5}
+#bay18 #cm142 .cm-guide.attention{background:#fff4e6;padding:8px 11px;border-radius:8px}
+#bay18 #cm142 .cm-guide.attention p{color:#854720}
+#bay18 #cm142 .cm-maintenance{border-top:1px solid #e3ecf5;padding:9px 0 4px;margin-top:9px}
+#bay18 #cm142 .cm-maintenance p{font-size:13px;line-height:1.55;color:#526d89;margin:5px 0 0}
+#bay18 #cm142 .cm-maintenance .cm-progress{color:#245778;font-weight:600}
+#bay18 #cm142 .cm-device button{font-size:13px;max-width:100%;padding:5px 10px;white-space:normal}
+#bay18 #cm142 .cm-device .cm-values{margin-top:6px;padding-block:8px}
+#bay18 #cm142 .cm-device .cm-values dd{margin-top:2px}
+@media(max-width:550px){
+  #bay18 #cm142 .cm-health dl{grid-template-columns:1fr}
+  #bay18 #cm142 .cm-health dl div{flex-direction:row;padding:6px 11px;text-align:start}
+  #bay18 #cm142 .cm-maintenance b{flex-basis:100%}
+}

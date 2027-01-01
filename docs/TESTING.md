@@ -29,7 +29,7 @@ python -IBu -X utf8 -m unittest discover -s tests -p test_business.py -v
 Use a **fresh, trusted** copy of the complete application. These checks run code from it. Keep any existing installations, app data and backups separate. Use a writable local NTFS volume and a short, ordinary `TEMP` directory outside the distribution. If you already launched the app in this copy, build or extract another one.
 
 ```powershell
-$dist = (Resolve-Path -LiteralPath '.\dist\StarlitBay-1.2.1').Path
+$dist = (Resolve-Path -LiteralPath '.\dist\StarlitBay-1.2.5').Path
 python -IBu -X utf8 tools/verify_dist.py $dist
 python -IBu -X utf8 tests/smoke_install.py --dist $dist
 python -IBu -X utf8 tests/smoke_onboard121.py --dist $dist
@@ -39,7 +39,7 @@ python -IBu -X utf8 tests/smoke_desktop.py --dist $dist
 python -IBu -X utf8 tests/smoke_example130.py --dist $dist
 ```
 
-For the [upgrade test](../tests/smoke_upgrade140.py), supply the original public Windows ZIP from v1.2.0-oss.1. It verifies the ZIP digest and upgrades a synthetic library with the three original modules. It checks automatic migration to four modules and restores a verified backup to a fresh installation.
+For the [upgrade test](../tests/smoke_upgrade140.py), supply the original public Windows ZIP from v1.2.1 or v1.2.0-oss.1. It validates the archive digest, preserves synthetic account and module records through an update, and restores a verified backup to a fresh installation.
 
 ```powershell
 python -IBu -X utf8 tests/smoke_upgrade140.py --dist $dist --previous $previousZip
@@ -87,7 +87,7 @@ Use isolated copies of a verified build. These checks can be performed without s
 
 ## Memory
 
-This is a manual review checklist for the 1.2.1 preview. Use disposable stores and fictional accounts only. Record which cases you actually ran, the platform and module versions, expected and observed results, and any skips.
+This is a manual review checklist for the 1.2.5 release. Use disposable stores and fictional accounts only. Record which cases you actually ran, the platform and module versions, expected and observed results, and any skips.
 
 | Test | Expected result |
 | --- | --- |
@@ -106,7 +106,7 @@ This is a manual review checklist for the 1.2.1 preview. Use disposable stores a
 
 - **准备成品**　使用可信、完整、尚未启动过的构建或解压目录。`TEMP` 应指向成品目录以外的本机可写 NTFS 短路径。已有安装、私人资料和备份无需参与。
 - **安装与修复**　运行 `smoke_install.py`，核对独立数据目录、首次登录、跨机备份在本机读回、拒绝不同来源的安装、缺件修复和撤回空安装。
-- **跨版升级**　将 `$previousZip` 设为 v1.2.0-oss.1 的原版 Windows 压缩包，运行 `smoke_upgrade140.py`，核对合成记录、旧库确认选项、自动补齐四模块与恢复后的版本记录。
+- **跨版升级**　将 `$previousZip` 设为 v1.2.1 或 v1.2.0-oss.1 的原版 Windows 压缩包，运行 `smoke_upgrade140.py`，核对合成记录、旧库确认选项、模块与恢复后的版本记录。
 - **业务联调**　`smoke_desktop.py` 用成品内置运行环境在临时副本里创建合成库，安装四个模块，核对原话、授权与撤销、记忆修订、消息回执、任务交付复核和归档。停服重开后再读回。测试程序载入已核验的档案室和记忆库后，在隔离库写入虚构原话，不读取任何聊天窗口。
 - **桌面验证**　`native_smoke.py` 需要已登录的 Windows x64 图形会话与 WebView2 Runtime。在独立桌面核对工作台、收起到托盘、恢复、正常停服和再次启动。
 - **向导交互**　`smoke_start130.py` 将同版界面源码与测试驱动编入临时程序，在独立桌面里分别验证一键体验与默认安装，核对语言切换、跳过和重开、原话与引用、草稿保护、装卸期间的面板及逐次复验历史。可加 `--shots <新目录>` 保存合成截图。交付程序不带测试驱动，直接启动原版 EXE 的检查另由 `native_smoke.py` 执行。
@@ -126,3 +126,9 @@ Run `python -IBu -X utf8 -m unittest discover -s tests -p test_delivery.py` to c
 For a separate host test, use two new synthetic accounts and isolated profiles. Check that neither can receive content before opt-in. Permit just one device first. After enabling both devices, send a long direct message, restart each host and confirm the next turn uses the same room. Test a group mention and a project separately. Record only the outcome, receipt count and whether the session was reused. Report whether the host used fixed local responses or a real model.
 
 本机隔离验证使用合成身份与固定回包。复验时先核对未授权设备无法接收正文，再分别核对双向私聊、重开复用、群聊点名、项目交付与复核。区分收到消息、宿主确认、明确回复和自主判断。公开源码中的单元测试不启动日常客户端，也不验证真实模型。
+
+## 1.2.5 history coverage · 对话导入覆盖范围
+
+See [tested behavior and limitations](VALIDATION.md). Run the test discovery command above with `-v` to see individual cases. Native device and storage tests require Windows. Compressed fixture tests require the exact optional zstd DLL accepted by the application. Those cases report a skip when the dependency is unavailable. The local Windows release run includes that decoder.
+
+在临时工作区用合成索引核对主会话、侧聊、重名、日期筛选、改名和去重。核对隐私筛选、越权与暂停，确认停止跟随后新改名不再生效。Windows 专用用例和依赖指定解码库的用例在环境不符时显示跳过。复跑时请区分通过和跳过。

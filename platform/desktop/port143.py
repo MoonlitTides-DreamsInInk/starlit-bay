@@ -3,7 +3,7 @@
 import json
 
 def source(args):
-    return r'''// Starlit Bay 1.2.1 · private native port. Importing does not connect.
+    return r'''// Starlit Bay 1.2.5 · private native port. Importing does not connect.
 // SPDX-License-Identifier: MPL-2.0
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';

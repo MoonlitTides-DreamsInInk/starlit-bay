@@ -42,8 +42,14 @@ class ClientZips(unittest.TestCase):
                 self.assertEqual(len(data), row['size'])
                 expected = {**self.fixtures, 'LICENSE': (ROOT / 'LICENSE').read_bytes()}
                 for name in (*pack.COMMON, *pack.PACKAGES[client][2]):
-                    expected[Path(name).name] = (pack.SRC / name).read_bytes()
+                    expected[name if '/window144.' in name else Path(name).name] = (pack.SRC / name).read_bytes()
                 with ZipFile(BytesIO(data)) as z:
+                    expected['receive144.json'] = z.read('receive144.json')
+                    contract = __import__('json').loads(expected['receive144.json'])
+                    self.assertEqual((contract['api'], contract['version']), ('bay.receive/2', pack.VERSION))
+                    self.assertTrue(contract['requiresOwner'])
+                    self.assertFalse(contract['enabled'] or contract['model'])
+                    self.assertEqual(contract['recover'], 'read-only')
                     self.assertEqual(z.namelist(), sorted([*expected, 'package.sha256']))
                     lines = z.read('package.sha256').decode().splitlines()
                     self.assertEqual(lines, [f'{sha256(expected[k]).hexdigest()}  {k}'
@@ -52,7 +58,8 @@ class ClientZips(unittest.TestCase):
                         self.assertEqual(z.read(name), body)
                         if name.endswith('.md'):
                             for link in re.findall(r'\]\(([^)]+)\)', body.decode()):
-                                self.assertIn(link, expected)
+                                if not link.startswith('#'):
+                                    self.assertIn(link.split('#', 1)[0], expected)
                         if name.endswith('.py'):
                             compile(body, name, 'exec', dont_inherit=True)
 

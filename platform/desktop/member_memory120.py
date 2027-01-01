@@ -510,14 +510,26 @@ class _View:
         self.continuity = self.bus._continuity()
         self._rows = self._catalog = None
         self._marks = None
+        self.threaded = False
+        self.calendar = False
+        self.span = None
+        self._tree = None
 
     def desk(self, op, **args):
         return self.worker.invoke(self.target, 'desk', dict(op=op, **args))
 
     def catalog(self):
         if self._catalog is None:
-            self._catalog = self.desk('list')['items']
+            self._catalog = self.desk('list',**({'threaded':True} if self.threaded else {}),
+                                      **({'calendar125':True} if self.calendar else {}))['items']
         return self._catalog
+
+    def tree(self):
+        from .dialog_tree import DialogTree
+        require(self.threaded and self.actor=='star' and self.lease is None,403,_DENIED)
+        if self._tree is None:
+            self._tree = DialogTree(self._permitted())
+        return self._tree
 
     def rows(self):
         if self._rows is None:
@@ -613,8 +625,23 @@ class _View:
 
     def dialogs(self, args):
         query = args.get('query', '').strip().casefold()
+        days={}
+        if self.calendar:
+            permitted=self._permitted()
+            days['days']=sorted({d for row in permitted.values() for d in row.get('dayFirst',{})})
+        if self.threaded:
+            rows=self.tree().listing(query,self._conversation,self.span)
+            return dict(_chunk(rows,args),threaded=True,
+                        sideTotal=sum(len(r.get('sides',())) for r in rows),**days)
+        if self.span:
+            # A delegated viewer may see only individually granted versions.
+            # Do not join these into threads or look up an ungranted parent.
+            from .dialog_tree import DialogTree
+            flat={key:dict(row,codex=None) for key,row in permitted.items()}
+            return dict(_chunk(DialogTree(flat).listing(query,self._conversation,self.span),args),**days)
         matches = []
-        for row in self._permitted().values():
+        permitted = self._permitted()
+        for row in permitted.values():
             index, preview = 0, row['snippet']
             if query:
                 lines = self._conversation(row)['lines']
@@ -628,23 +655,35 @@ class _View:
                 preview = ('…' if start else '') + line[start:start+140]
             matches.append(dict(id=row['id'], version=row['version'], title=row['title'],
                                 at=row['at'], speakers=row['authors'], preview=preview, index=index))
-        return _chunk(sorted(matches, key=lambda r:(r['at'],r['id']), reverse=True), args)
+        ordered=sorted(matches, key=lambda r:(r['at'],r['id']), reverse=True)
+        if any(row.get('codex') for row in permitted.values()):
+            from .codex_groups import ordered_dialogs
+            ordered=ordered_dialogs(ordered,permitted)
+        return dict(_chunk(ordered, args),**days)
 
     def dialog(self, args):
         row = self._permitted().get(args['id'])
         require(row and row['version'] == args['version'], 403, '这份对话不可查看、已停用或版本已变化。')
+        if self.threaded and row.get('codex'):
+            result=self.tree().page(row,args.get('offset',0),self._conversation,self._dialog_links)
+            if self.calendar:result['dayFirst']=self.tree().days(row['id'])
+            return result
         doc = self._conversation(row)
         start = args.get('offset', 0)
         require(start < len(doc['lines']), 400, '原文位置已变化，请重新查找。')
         result = _chunk([dict(index=i, who=x['who'], when=x['when'], text=x['text'])
                          for i,x in enumerate(doc['lines'])], args, 12)
+        if self.calendar:result['dayFirst']=row.get('dayFirst',{})
+        return dict(result, title=doc['title'], at=doc['at'], version=row['version'], related=self._dialog_links(row,doc))
+
+    def _dialog_links(self,row,doc):
         links = []
         for linked in doc['related']:
             if linked['id'] in self.rows():
                 ref = self.desk('read', id=linked['id']).get('source') or {}
                 if ref.get('id') == row['id'] and ref.get('version') == row['version']:
                     links.append(dict(id=linked['id'], title=linked['title'], index=ref['index']))
-        return dict(result, title=doc['title'], at=doc['at'], version=row['version'], related=links)
+        return links
 
     def _with_marks(self, value):
         """Decorate a retained text/status revision with its own mark changes."""
@@ -800,8 +839,11 @@ class _View:
                 allowed = self._permitted().get(locator['id']) if doc['source'].get('kind') == '原话' else None
                 if allowed and allowed['version'] == locator['version']:
                     original = self._conversation(allowed)
-                    return dict(locator, title=original['title'], kind='原话', dialog=True,
+                    result=dict(locator, title=original['title'], kind='原话', dialog=True,
                                 **original['lines'][locator['index']])
+                    if self.threaded and allowed.get('codex'):
+                        result['displayLocator']=self.tree().locate(locator)
+                    return result
                 result = self.worker.invoke(self.actor, 'agent', dict(
                     name='archive_context', arguments=dict(locator, radius=0)))
                 require(result['id'] == locator['id'] and result['version'] == locator['version']
@@ -1026,6 +1068,20 @@ def _run(accounts, actor, action, args, lease=None):
     from .foundation import n
     bus = accounts.bus
     require(type(args) is dict and type(action) is str)
+    calendar='calendar125' in args
+    span=None
+    if calendar:
+        from .dialog_tree import checked_range
+        require(lease is None and action in ('dialogs','dialog') and args['calendar125'] is True,403,_DENIED)
+        args=dict(args)
+        del args['calendar125']
+        if action=='dialogs' and 'dayRange' in args:
+            span=checked_range(args.pop('dayRange'))
+    threaded='threaded' in args
+    if threaded:
+        require(actor=='star' and lease is None and action in ('dialogs','dialog','source')
+                and args['threaded'] is True,403,_DENIED)
+        args={k:v for k,v in args.items() if k!='threaded'}
     require(action in _ACTIONS.values() or action in ('grant', 'revoke', 'configure', 'correct'), 403,
             '成员记忆不支持此操作。')
     if action in ('grant', 'revoke', 'configure', 'correct'):
@@ -1058,7 +1114,12 @@ def _run(accounts, actor, action, args, lease=None):
         own, writable = bus.check(actor, write)
         book = _Journal(bus)
         if action == 'status':
-            return _status(accounts, book.data, actor)
+            status=_status(accounts, book.data, actor)
+            if lease is None:status['calendar125']=True
+            if actor=='star' and lease is None:
+                status['dialogTree']=1
+                status['desktopImport']=bool(getattr(bus.base,'_session_password',None))
+            return status
         if action == 'configure':
             return _configure(accounts, book, actor, args)
         if action in ('grant', 'revoke'):
@@ -1070,6 +1131,9 @@ def _run(accounts, actor, action, args, lease=None):
         require(action not in ('rights','share') or personal, 403, _DENIED)
         binding, target_writable = ((own, writable) if personal else bus.check(target, action == 'correct'))
         view = _View(book, actor, target, binding, lease)
+        view.threaded=threaded
+        view.calendar=calendar
+        view.span=span
         event = {}
         if action == 'rights':
             result = view.rights(args)
@@ -1114,7 +1178,11 @@ def _run(accounts, actor, action, args, lease=None):
             result = view.decide(args)
         if not personal and action not in ('suggest', 'correct'):
             # No disclosure when the viewer cannot be logged, including empty searches.
-            book.event(actor, target, action, **event)
+            if action=='dialog' and view._tree and view._tree.touched:
+                for seen in view._tree.touched:
+                    book.event(actor,target,action,**seen)
+            else:
+                book.event(actor, target, action, **event)
             book.save()
         require(bus.supervisor.online and bus.supervisor.generation == generation and
                 bus.supervisor.available('memory') and archive == bus.supervisor.available('archive-room'),

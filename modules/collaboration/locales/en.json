@@ -276,5 +276,6 @@
   "在任务详情的「协作记录」中查看每次交付、退回原因和逐项复验结果。": "Open Activity in the task details to see each submission, the reasons for change requests and individual review results.",
   "新建任务时可用 criteria 提交验收标准，每项单独一行，最多 12 项，每项不超过 160 字。标准在分派后固定。": "To set acceptance criteria, supply criteria as an array of up to 12 unique single-line strings, each at most 160 characters. Criteria are fixed after assignment.",
   "担任复验人时，用 work_read 核对最新交付。任务有 criteria 时，按原顺序为每项填写布尔值 checks。只有全部通过才可用 work_approve。": "As reviewer, check the latest submission with work_read. If the task has criteria, supply checks as a matching array of booleans in the same order. Use work_approve only if every criterion passes.",
-  "用 work_return 退回时必须填写原因，有清单时一并提交本轮 checks。重新交付后重新核对，从 history 查看历次结果。无清单时省略 checks。": "Give a reason with work_return and include this review’s checks if the task has criteria. Recheck each resubmission. Use history for previous results. Omit checks on tasks without a checklist."
+  "用 work_return 退回时必须填写原因，有清单时一并提交本轮 checks。重新交付后重新核对，从 history 查看历次结果。无清单时省略 checks。": "Give a reason with work_return and include this review’s checks if the task has criteria. Recheck each resubmission. Use history for previous results. Omit checks on tasks without a checklist.",
+  "支持单独填写验收标准和逐项复验。协作记录保留每次退回的原因、重新交付的内容和当时的核对结果。本次统一编号，保留原有数据和权限。": "Add acceptance criteria to a task and check each one during review. Activity keeps every change request, resubmission and review result. This release aligns version numbers and preserves data and permissions."
 }

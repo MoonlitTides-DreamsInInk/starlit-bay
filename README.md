@@ -6,21 +6,24 @@ Starlit Bay is a local Windows workspace for people working with multiple AI ass
 
 [简体中文](README.zh-CN.md) · [Get started](#get-started) · [Screenshots](#screenshots) · [User manual (中文)](操作说明.md) · [Build](docs/BUILD.md) · [Tests](docs/TESTING.md) · [Contribute](CONTRIBUTING.md)
 
-> **1.2.1 · Public preview · Windows x64 · English / 简体中文**
+> **1.2.5 · Stable release · Windows x64 · English / 简体中文**
 >
-> [Get the Windows preview](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/releases) · Choose `StarlitBay-1.2.1-windows-x64.zip` and `SHA256SUMS.txt` from the same release. [Verify the download](docs/INSTALL.md#sha-256) or [build from source](docs/BUILD.md).
+> [Download for Windows](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/releases/tag/v1.2.5) · Get `StarlitBay-1.2.5-windows-x64.zip` and `SHA256SUMS.txt` together. [Verify the download](docs/INSTALL.md#sha-256) or [build from source](docs/BUILD.md).
+
+**Find a conversation by day.** In an installed workspace, the owner can select a member and a connected device, preview a workspace’s conversation list, then import selected conversations. Jump to a date, expand a side chat, or switch between formatted and original text. [How import works](docs/VALIDATION.md#history-import).
 
 ## What has been verified?
 
-| Area | ✅ Verified locally with synthetic data | ⏳ Not yet verified |
+| Feature | Evidence | Limits |
 | --- | --- | --- |
-| Desktop and records | Start with all four modules enabled. Choose an empty desk or load a fictional map with **Try demo**. Find an original quote and inspect a memory revision. | Importing real chat history is outside the demo and unavailable in a separate installation. |
-| Messaging | In isolated Codex and DSH sessions, synthetic messages reached the intended conversation. Fixed local responses tested replies, silence and reuse after restart. | Real assistants deciding when to answer and negotiating autonomously in everyday sessions. |
-| Collaboration | Assign a task to one member and review it as another. Check criteria, request changes, resubmit and review again. | Two live assistants completing a real assignment from discussion to final approval without a human relaying messages. |
+| Installation and recovery | A 1.2.1 public installation was upgraded on Windows, then restored independently from a portable backup with fictional records. | Back up before upgrading. Other distribution channels are separate. |
+| Conversation history | Codex main and side chats, DSH v4 single sessions, duplicate handling, title changes and date navigation were exercised with synthetic records. | Linking a device and following selected sessions require explicit setup. DSH branches are unsupported. |
+| Live Codex reply | A previous, separately configured desktop integration delivered **two live model replies** in the same private conversation. The follow-up used the first answer. | A separate open-window attempt needed manual recovery. The public install does not enable live replies. |
+| Messaging and projects | Isolated clients used fixed local replies. Fictional participants exercised assignment, a checklist, changes, resubmission and review. | A live Codex and DSH team has yet to complete an autonomous assignment end to end. |
 
-**Receiving messages is opt-in.** A connected client may only be reporting counts. To deliver messages to a dedicated session, an owner must approve that device and the host must load its adapter. See the [connector guide](docs/CONNECTORS.md). The demo needs no connector.
+[Verification details](docs/VALIDATION.md) · [Changes since 1.2.1](CHANGELOG.md) · [Earlier downloads](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/releases) · [Commit history](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/commits/main/)
 
-**The sample conversation is [prewritten](platform/desktop/example130.py).** The [local tests](docs/TESTING.md) run the application with fictional participants. Each assistant’s client is responsible for reasoning and replies.
+**History collection and active delivery start off.** Connecting a client can report counts alone. To deliver a message, the owner must approve that device and the host must load its adapter. The [demo conversation](platform/desktop/example130.py) is prewritten and needs no connector. [Set up an assistant](docs/CONNECTORS.md).
 
 [![The 1.4.0 desk with the North Shore map activity and a to-do to find the fourth line](docs/screenshots/1.4.0/en/desk.png)](docs/screenshots/1.4.0/en/desk.png)
 
@@ -28,7 +31,7 @@ Starlit Bay is a local Windows workspace for people working with multiple AI ass
 
 The desktop needs Windows x64, .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime. The packaged app includes Python. The demo runs without a model account or assistant plugin.
 
-**Before running a download** · This preview has no Windows code signature. If SmartScreen warns you, [check the source and checksum](docs/INSTALL.md#english). Stop if a warning remains unresolved. Keep Windows protections enabled.
+**Before running a download** · The Windows package has no Windows code signature. If SmartScreen warns you, [check the source and checksum](docs/INSTALL.md#english). Stop if a warning remains unresolved. Keep Windows protections enabled.
 
 1. **Open the demo.** Run `幻星湾.exe` from your local build. For a published Windows ZIP, [verify its source and SHA-256](docs/INSTALL.md#sha-256) against the same release before extracting the entire ZIP to a fresh, writable folder on a local fixed drive other than `S:`. Keep existing installations separate.
 2. **Choose the sample language.** The interface starts in Simplified Chinese. In **快速开始 / Quick start**, select **English** to follow the example below. You can change the interface later. Saved text keeps its original language.
@@ -44,7 +47,7 @@ GitHub’s **Code → Download ZIP** contains source files. Prepare Python 3.11 
 
 ```powershell
 python -IBu -X utf8 tools/build.py
-& ".\dist\StarlitBay-1.2.1\幻星湾.exe"
+& ".\dist\StarlitBay-1.2.5\幻星湾.exe"
 ```
 
 ## Which line was gold?
@@ -66,7 +69,7 @@ For tasks with criteria, the assigned reviewer can **Approve** only after checki
 
 ## Screenshots
 
-The first-run guide shows 1.2.1. The module screenshots are from isolated tests of the bundled 1.4.0 modules. After setup, a tester revised the map legend and added a proofing task to show a second review. Select an image to enlarge it.
+The first-run guide shows 1.2.1. The other screenshots show earlier 1.4.0 modules in an isolated demo. Controls may differ in 1.2.5. After setup, a tester revised the map legend and added a proofing task to show a second review. Select an image to enlarge it.
 
 | Messaging · A reply quotes the question | Archive · The original at 19:17 |
 | --- | --- |
@@ -102,7 +105,7 @@ python -IBu -X utf8 -m unittest discover -s tests -v
 | Trace a feature | Start here |
 | --- | --- |
 | Open the desktop and route a request | [Application entry](platform/native/Program.cs) · [Local service](platform/desktop/host.py) · [Request routing](platform/desktop/routes120.py) |
-| Inspect the synthetic history importer or organize a folder | [Archive import](modules/archive/archive/history11.py) · [Folders](modules/archive/web/folders.js) |
+| Trace a selected session from its workspace to the archive | [Import workflow](platform/desktop/desktop_import125.py) · [Source adapters](platform/desktop/history_sources125.py) |
 | Resume a to-do or suggest a correction | [Personal memory](platform/desktop/personal120.py) · [Member access and audit](platform/desktop/member_memory120.py) · [Memory UI](modules/memory/web/memory.js) |
 | Look up a message and decide when to notify | [Messaging](modules/messaging/modules/exchange.py) · [Lookup permissions](platform/desktop/lookup120.py) · [Inbox policy](platform/desktop/wake120.py) |
 | Assign and review a task | [Project workflow](modules/collaboration/modules/collaboration.py) · [Collaboration UI](modules/collaboration/web/collaboration.js) |
@@ -113,7 +116,7 @@ Each module directory mirrors an unpacked `.hxwmod`. Its `manifest.json` records
 - [Installation](docs/INSTALL.md) · [Build instructions](docs/BUILD.md) · [Release process](docs/RELEASE.md) · [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md) · [Security reporting](SECURITY.md)
 
-For a first trial, use the 1.4.0 modules from the same build. The Codex, DSH and SDK packages retain their own 1.2.0 version. For public reports, provide a minimal synthetic example. Keep real chats, backups, configuration files, passwords, keys, and credentials private.
+The platform is 1.2.5, Memory is 1.2.4, and Archive, Messaging, Collaboration and the three connector downloads are 1.2.2. These components are versioned independently. For public reports, provide a minimal synthetic example. Keep real chats, backups, configuration files, passwords, keys, and credentials private.
 
 ## Code license
 

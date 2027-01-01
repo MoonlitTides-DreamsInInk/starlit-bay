@@ -173,7 +173,8 @@ class _Sample:
             self.work(actor, 'post', key=self.key(name), project=project, text=t[name])
         # A partially completed example may have been created by the previous
         # module. Resume that exact request instead of adding fields to it.
-        current = self.bus.suite.slots['collaboration'].image.version == '1.4.0'
+        from .series122 import split_module
+        current = split_module(self.bus.suite.slots['collaboration'].image.version)
         for name, detail in (('route', 'legend'), ('light', 'check')):
             prior = self.work('star', 'receipt', key=self.key(name))
             criteria = t[name+'_checks'] if current else None

@@ -759,5 +759,6 @@
   "用 archive_recall 查找关键词，再用 archive_read 或 archive_context 核对原文与上下文。": "Find keywords with archive_recall, then check the original and its context with archive_read or archive_context.",
   "引用资料时注明出处。没有查到可核实的记录时，请明确说明。": "Cite the source when quoting. Say when no verifiable record was found.",
   "只能查看已归档且获准访问的内容。不要把私人原话自动转发到其他会话。": "Only access archived records you have permission to read. Do not automatically forward private quotes to other conversations.",
-  "记忆续接和修订另需启用记忆库并核对本人权限。": "To resume or revise a memory, enable Memory and check your permissions."
+  "记忆续接和修订另需启用记忆库并核对本人权限。": "To resume or revise a memory, enable Memory and check your permissions.",
+  "档案室独立管理原始对话和资料。记忆整理与修订请使用记忆库。本次统一编号，保留原有数据和权限。": "Archive now manages original conversations and documents separately. Use Memory to organize and revise notes. This release aligns version numbers and preserves data and permissions."
 }

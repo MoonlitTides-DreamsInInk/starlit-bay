@@ -7,11 +7,12 @@ import os
 
 from . import business110 as biz, locales130
 from .catalog import ROOT
+from .series122 import module_order
 from .errors import DeliveryError, require
 from .foundation import n
 
-VERSION = '1.2.1'
-BUNDLE_VERSION = '1.4.0'
+VERSION = '1.2.5'
+BUNDLE_VERSIONS = {'archive-room':'1.2.2','memory':'1.2.4','exchange':'1.2.2','collaboration':'1.2.2'}
 INJECT = (b'<link rel="stylesheet" href="/base/welcome130.css">'
           b'<script defer src="/base/lang130.js"></script>'
           b'<script defer src="/base/welcome130.js"></script>')
@@ -93,7 +94,7 @@ def _bundle(mid):
         raw = n.read(path)
     except (OSError, ValueError, n.Refusal):
         raise DeliveryError(409,'请核对解压目录中的四个原始模块包。') from None
-    require(biz.RELEASES.get((mid,BUNDLE_VERSION)) == sha256(raw).hexdigest(),409,'模块包未通过原版核验。')
+    require(biz.RELEASES.get((mid,BUNDLE_VERSIONS[mid])) == sha256(raw).hexdigest(),409,'模块包未通过原版核验。')
     return b64encode(raw).decode('ascii')
 
 
@@ -110,14 +111,15 @@ def defaults(bus):
             entry = modules.get(mid)
             if entry:
                 # Keep intentional uninstalls, disabled slots, new versions and rollbacks.
-                if (entry['status'] != 'enabled' or entry['current'] != '1.2.0' or
-                        len(entry['versions']) != 1 or (mid,'1.2.0') not in biz.RELEASES):
+                if (entry['status'] != 'enabled' or entry['current'] not in ('1.2.0','1.4.0') or
+                        (mid,entry['current']) not in biz.RELEASES or
+                        any(module_order(v) > module_order(entry['current']) for v in entry['versions'])):
                     continue
             elif mid == 'memory' and archive and archive['status'] != 'enabled':
                 # The old combined archive supplied memory.
                 continue
             record = _decode(_bundle(mid))
-            require(record['id'] == mid and record['version'] == BUNDLE_VERSION, 409)
+            require(record['id'] == mid and record['version'] == BUNDLE_VERSIONS[mid], 409)
             require(_inspect(entry,record)['operation'] == ('update' if entry else 'install'), 409)
             entry = modules.setdefault(mid, dict(status='enabled', versions={}))
             entry['current'] = record['version']
@@ -145,7 +147,7 @@ def _install(manuals, requested, *, pristine=False):
             data = _bundle(mid)
             preview = manuals.page('star',dict(action='inspect',data=data))
             item = preview['item']
-            require(item['id']==mid and item['version']==BUNDLE_VERSION and
+            require(item['id']==mid and item['version']==BUNDLE_VERSIONS[mid] and
                     preview['operation'] in ('install','reinstall'),409,'请在模块管理中逐项核对。')
             plans.append((data,preview['stamp']))
         for data,stamp in plans:

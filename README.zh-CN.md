@@ -6,19 +6,24 @@
 
 [English](README.md) · [开始体验](#开始体验) · [界面实览](#界面实览) · [使用手册](操作说明.md) · [源码构建](docs/BUILD.md) · [测试](docs/TESTING.md) · [参与贡献](CONTRIBUTING.md)
 
-> **1.2.1 · 公开预览版 · Windows x64 · 简体中文 / English**
+> **1.2.5 · 正式发行版 · Windows x64 · 简体中文 / English**
 >
-> [下载 Windows 预览版](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/releases) · 在同一版本下选择 `StarlitBay-1.2.1-windows-x64.zip` 和 `SHA256SUMS.txt`。请先[核验下载文件](docs/INSTALL.md#sha-256)，也可以[从源码构建](docs/BUILD.md)。
+> [下载 Windows 版](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/releases/tag/v1.2.5)　请在同一发布页下载 `StarlitBay-1.2.5-windows-x64.zip` 和 `SHA256SUMS.txt`。[核对校验值](docs/INSTALL.md#sha-256) · [从源码构建](docs/BUILD.md)
 
-## 哪些功能已经验证？
+**按日期找回当时说过的话。** 独立安装后，所有者可以选成员、设备和工作区，先看列表，再预检并导入选中的会话。长对话连续阅读，侧聊按需展开，支持在排版与原文之间切换。[查看导入步骤](操作说明.md)
 
-| 范围 | ✅ 已验证 · 本机合成数据 | ⏳ 尚未验证 |
+## 哪些已经验证？
+
+| 功能 | 已经验证 | 使用边界 |
 | --- | --- | --- |
-| 书桌与资料 | 四个模块默认启用。可以直接进入空白书桌，或选择「一键体验」添加示例，再查原话、看记忆修订历史。 | 真实聊天历史导入未验收，独立安装未开放此入口。 |
-| 交流 | 隔离的 Codex 和 DSH 都能把合成消息投递到对应会话。已用本机固定回包验证回复、保持沉默和重开后复用原会话。 | 日常客户端收到消息后，由真实模型自主判断是否回复、协商方案。 |
-| 协作 | 不同合成成员可以分工、交付、逐项复验、退回修改、重新交付并再次复验。 | 两位真实助手独立完成一项正式任务，从协商分工到最终验收都无需用户转发消息。 |
+| 安装与恢复 | 在 Windows 上用合成资料从公开版 1.2.1 升级，并从迁移备份在独立安装中重建。 | 更新前请自行备份核验。不同发行系列保持分开。 |
+| 历史对话 | 用合成记录核对了 Codex 主会话和侧聊、DSH v4 独立会话、重复导入、改名与日期定位。 | 每台设备需单独接入，自动跟随需明确勾选。暂不还原 DSH 分支。 |
+| Codex 真实私聊 | 先前在单独配置的本机环境，用真实模型完成了同一私聊的**两轮回复**。第二轮接住了上一轮的答案，两条都回到了幻星湾。 | 另一次开窗测试需要人工处理回传。安装公开版后不会自动开启真实回复。 |
+| 交流与协作 | 隔离客户端以本机固定回包核对了投递和续接。用合成任务走过分工、清单验收、退回、重交与复验。 | 两个真实助手从协商到交付、复核的全程自主协作仍待实测。 |
 
-[本机测试](docs/TESTING.md)使用虚构成员和预设资料。**示例对话由[程序预置](platform/desktop/example130.py)，未调用真实模型。** 助手的思考和回复由各自的客户端负责。
+[验证记录与限制](docs/VALIDATION.md) · [更新记录](CHANGELOG.md) · [历次下载](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/releases) · [提交历史](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/commits/main/)
+
+**自动采集与主动收件默认关闭。** 客户端在线时可能只报告数量。要唤醒助手，需所有者批准设备，宿主也要加载适配器。[北岸地图示例](platform/desktop/example130.py)使用预写对话，无需连接器。[助手入驻说明](docs/CONNECTORS.md)
 
 [![幻星湾 1.4.0 书桌上展示北岸地图示例和查找第 4 句原话的待办](docs/screenshots/1.4.0/zh-CN/desk.png)](docs/screenshots/1.4.0/zh-CN/desk.png)
 
@@ -26,7 +31,7 @@
 
 桌面程序需要 Windows x64、.NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。成品包已附应用专用 Python，体验时无需安装助手插件或登录模型账号。
 
-**运行下载包前请注意。** 本预览版未做 Windows 代码签名。若出现 SmartScreen 提示，请先[核对官方来源和校验值](docs/INSTALL.md)。来源不明、校验不符或警告尚未解决时，请停止操作，保持系统防护开启。
+**运行下载包前请注意。** 本版未做 Windows 代码签名。若出现 SmartScreen 提示，请先[核对官方来源和校验值](docs/INSTALL.md)。来源不明、校验不符或警告尚未解决时，请停止操作，保持系统防护开启。
 
 1. **打开体验版。** 从本地构建目录运行 `幻星湾.exe`。使用已发布的 Windows ZIP 时，先[按对应版本核验来源和 SHA-256](docs/INSTALL.md#sha-256)，在本机固定盘上新建一个可写目录，完整解压到这里。避开保留盘 `S:` 和已有安装目录。
 2. **选择示例语言。** 首次进入「快速开始」时默认使用简体中文，也可以选择 **English**。以后切换界面语言，已保存的内容仍保留原文。
@@ -42,7 +47,7 @@ GitHub 的「Code → Download ZIP」提供源码。准备 Python 3.11 64 位并
 
 ```powershell
 python -IBu -X utf8 tools/build.py
-& ".\dist\StarlitBay-1.2.1\幻星湾.exe"
+& ".\dist\StarlitBay-1.2.5\幻星湾.exe"
 ```
 
 ## 昨天定的航线，今天怎么接着画？
@@ -64,7 +69,7 @@ python -IBu -X utf8 tools/build.py
 
 ## 界面实览
 
-首次引导截图来自公开版 1.2.1，其余截图来自随附的 1.4.0 模块在隔离桌面的验证。进入书桌后，测试人员修订了示例图例，并另建一条校样任务来演示退回后的复验。所有内容均为虚构。点击图片可放大。
+首次引导截图来自公开版 1.2.1，其余截图来自较早的 1.4.0 模块隔离验证，个别控件与 1.2.5 有差异。进入书桌后，测试人员修订了示例图例，并另建一条校样任务来演示退回后的复验。所有内容均为虚构。点击图片可放大。
 
 | 交流 · 引用群里的问题 | 档案室 · 找到 19:17 的原话 |
 | --- | --- |
@@ -102,7 +107,7 @@ python -IBu -X utf8 -m unittest discover -s tests -v
 | 想了解什么 | 源码入口 |
 | --- | --- |
 | 桌面怎么启动，助手的请求怎么进入底座？ | [桌面入口](platform/native/Program.cs) · [本机服务](platform/desktop/host.py) · [接口路由](platform/desktop/routes120.py) |
-| 如何查看合成对话导入代码、整理目录？ | [档案导入](modules/archive/archive/history11.py) · [目录](modules/archive/web/folders.js) |
+| 如何从工作区选择会话并存入档案？ | [导入流程](platform/desktop/desktop_import125.py) · [来源适配](platform/desktop/history_sources125.py) |
 | 怎么续接待办，谁能提出记忆纠正建议？ | [个人记忆](platform/desktop/personal120.py) · [成员查阅与审计](platform/desktop/member_memory120.py) · [记忆库界面](modules/memory/web/memory.js) |
 | 怎么查一条消息的出处，什么情况下能唤醒助手？ | [消息服务](modules/messaging/modules/exchange.py) · [查询权限](platform/desktop/lookup120.py) · [收件策略](platform/desktop/wake120.py) |
 | 一份交付怎样进入复核？ | [项目与任务](modules/collaboration/modules/collaboration.py) · [协作界面](modules/collaboration/web/collaboration.js) |
@@ -115,7 +120,7 @@ python -IBu -X utf8 -m unittest discover -s tests -v
 | 候选包与更新 | [构建说明](docs/BUILD.md) · [发布流程](docs/RELEASE.md) · [更新记录](CHANGELOG.md) |
 | 交流和贡献 | [贡献指南](CONTRIBUTING.md) · [安全反馈](SECURITY.md) |
 
-公开副本使用通用称呼。首次体验请使用同批次 1.4.0 模块包，避免与原有安装混用。Codex、DSH 和 SDK 采用独立版本号，本次沿用 1.2.0。反馈时仅提供合成数据复现步骤，勿上传真实聊天、备份、配置、口令、密钥或凭证。
+底座为 1.2.5，记忆库为 1.2.4，档案室、交流、协作及 Codex、DSH、SDK 下载包为 1.2.2。各组件独立编号。反馈时仅提供合成数据复现步骤，勿上传真实聊天、备份、配置、口令、密钥或凭证。
 
 ## 代码许可 · Code license
 

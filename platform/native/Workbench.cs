@@ -24,6 +24,11 @@ namespace LdcDesktop {
         DeskView recent;
         NotifyIcon tray;
         Access13 access;
+        readonly Dictionary<string,LiveImport125> importers=new Dictionary<string,LiveImport125>();
+        readonly HashSet<string> watches=new HashSet<string>();
+        Form destination;
+        bool readingSources;
+        bool following;
         bool formalRunning,keepAssistants,locking;
         Uri deferredDesk;
         // Restore may arrive before the host reports the first login screen.
@@ -109,6 +114,21 @@ namespace LdcDesktop {
                         continue;
                     }
                     if(stopping)continue;
+                    if(line.StartsWith("IMPORT125 ",StringComparison.Ordinal)){
+                        if(!locking && formalRunning){
+                            var decode=new System.Web.Script.Serialization.JavaScriptSerializer {MaxJsonLength=8388608};
+                            var message=decode.Deserialize<LiveImport125.Reply>(line.Substring(10));
+                            if(message.@event=="sources"){readingSources=false;ChooseSource(message);continue;}
+                            LiveImport125 importer;
+                            if(message.route==null||!importers.TryGetValue(message.route,out importer)||importer.IsDisposed)continue;
+                            importer.Receive(message);
+                            if(message.auto)watches.Add(message.route);else watches.Remove(message.route);
+                            if(following!=(watches.Count>0)){following=watches.Count>0;MakeTray();}
+                            if(message.@event!="progress")foreach(var window in windows.ToArray())
+                                ImportNotice(window,message.@event=="done"||message.@event=="update");
+                        }
+                        continue;
+                    }
                     if(Program.Formal&&line=="RESIDENT") {
                         if(formalRunning||access==null||!access.LoginPending)throw new InvalidDataException();
                         keepAssistants=true;
@@ -236,6 +256,64 @@ namespace LdcDesktop {
             finally {Array.Clear(bytes,0,bytes.Length);}
         }
 
+        void ImportNotice(DeskView win,bool changed) {
+            if(!Program.Formal||win.IsDisposed||win.Browser.CoreWebView2==null)return;
+            try{
+                win.Browser.CoreWebView2.PostWebMessageAsString("history125:"+(following?"on":"off")+(changed?":refresh":""));
+            }catch(InvalidOperationException){}
+            catch(System.Runtime.InteropServices.COMException){}
+        }
+        void SendImport(object body) {
+            if(stopping||locking||ending||!formalRunning||access!=null)return;
+            byte[] data=Encoding.UTF8.GetBytes(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(body));
+            if(data.Length>65536) {
+                var tagged=body as Dictionary<string,object>;
+                LiveImport125 importer;
+                if(tagged!=null && importers.TryGetValue((string)tagged["route"],out importer))
+                    importer.Receive(new LiveImport125.Reply{reason="bad_selection"});
+                return;
+            }
+            var packet=new byte[data.Length+5];
+            packet[0]=(byte)'I';
+            BitConverter.GetBytes(data.Length).CopyTo(packet,1);
+            data.CopyTo(packet,5);
+            try{
+                host.StandardInput.BaseStream.Write(packet,0,packet.Length);
+                host.StandardInput.BaseStream.Flush();
+            }catch(IOException){Failed("与本机服务的连接中断，请保留当前目录。");}
+            catch(InvalidOperationException){Failed("本机入口已关闭，请保留原安装并重新打开。");}
+            finally{Array.Clear(data,0,data.Length);Array.Clear(packet,0,packet.Length);}
+        }
+        void OpenImport(string account=""){
+            if(!Program.Formal||!formalRunning||access!=null||locking||ending||closing||stopping||readingSources)return;
+            readingSources=true;
+            SendImport(new{op="sources",account=account});
+        }
+        void ChooseSource(LiveImport125.Reply r){
+            if(destination!=null)destination.Dispose();
+            var list=r.options??new LiveImport125.Target[0];
+            if(list.Length==1){ShowSource(list[0]);return;}
+            destination=new HistoryPicker125(icon,list,ShowSource);
+            destination.Show();destination.Activate();
+        }
+        void ShowSource(LiveImport125.Target target){
+            if(!formalRunning||locking||ending||stopping)return;
+            LiveImport125 importer;
+            if(!importers.TryGetValue(target.key,out importer)||importer.IsDisposed){
+                importer=new LiveImport125(SendImport,icon,target);
+                importers[target.key]=importer;
+            }
+            if(!importer.Visible)importer.Show();
+            if(importer.WindowState==FormWindowState.Minimized)importer.WindowState=FormWindowState.Normal;
+            importer.Activate();
+        }
+        void CloseImport(){
+            if(destination!=null)destination.Dispose();
+            destination=null;
+            foreach(var importer in importers.Values)importer.Dispose();
+            importers.Clear();watches.Clear();
+            readingSources=following=false;
+        }
         void MakeTray() {
             RemoveTray();
             var menu=DeskStyle.TrayMenu();
@@ -248,8 +326,11 @@ namespace LdcDesktop {
             menu.Items.Add(UiLanguage.T(desktop?"显示书桌":locked?"解锁工作台":"打开本机入口"),null,(s,e)=>Restore());
             if(desktop) {
                 menu.Items.Add(UiLanguage.T("收起到托盘"),null,(s,e)=>{
-                    if(!closing&&!stopping)foreach(var win in windows)win.Hide();
+                    if(!closing&&!stopping){foreach(var win in windows)win.Hide();foreach(var importer in importers.Values)importer.Hide();if(destination!=null)destination.Hide();}
                 });
+                if (Program.Formal&&formalRunning)
+                    menu.Items.Add(following?(UiLanguage.English?"Import chats · Following…":"导入对话 · 跟随中…"):
+                        (UiLanguage.English?"Import chats / progress…":"导入对话与进度…"),null,(s,e)=>OpenImport());
                 if(Program.Formal&&formalRunning)
                     menu.Items.Add(UiLanguage.T("锁定工作台"),null,(s,e)=>AskClose(null,true));
             }
@@ -301,6 +382,7 @@ namespace LdcDesktop {
                 prepared=null;
                 windows.Add(win);
                 win.RequestExit=()=>AskClose(null);
+                win.RequestImport=OpenImport;
                 win.Activated+=(s,e)=>recent=win;
                 win.Resize+=(s,e)=>{
                     if(!restoring && !stopping && win.WindowState==FormWindowState.Minimized && tray!=null && tray.Visible)
@@ -342,7 +424,8 @@ namespace LdcDesktop {
                     win.Browser.AccessibleName=UiLanguage.T("幻星湾工作台");
                 };
                 win.RefreshTitle=updateTitle;
-                page.NavigationCompleted+=(s,e)=>{if(e.IsSuccess)updateTitle();};
+                page.NavigationCompleted+=(s,e)=>{if(e.IsSuccess){updateTitle();ImportNotice(win,false);}};
+                ImportNotice(win,false);
                 updateTitle();
                 if(first) {
                     // Prefer the completed desk, but leave a stalled module's fallback accessible.
@@ -387,7 +470,7 @@ namespace LdcDesktop {
                 }
                 if(stopping||ending)return;
                 if(lockRequested)LockWorkbench();
-                else if(which==null||windows.Count<=1)Stop();
+                else if(which==null||windows.Count<=1){Stop();}
                 else {
                     approved=true;
                     try{which.Close();}finally{approved=false;}
@@ -398,6 +481,7 @@ namespace LdcDesktop {
         void LockWorkbench() {
             if(!Program.Formal||!formalRunning||locking||stopping||ending)return;
             locking=true;
+            CloseImport();
             startInTray=true;
             deferredDesk=null;
             recent=null;
@@ -433,6 +517,7 @@ namespace LdcDesktop {
         }
 
         void Stop() {
+            CloseImport();
             ShowStop();
             try{
                 if(host!=null) {
@@ -454,6 +539,7 @@ namespace LdcDesktop {
             }
         }
         void Finish() {
+            CloseImport();
             ending=true;
             UiLanguage.Changed-=RefreshLanguage;
             activation.Stop();

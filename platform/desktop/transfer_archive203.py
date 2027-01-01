@@ -16,7 +16,7 @@ from vault import CHUNK, Index
 
 _ID = re.compile('[a-f0-9]{32}')
 _DIGEST = re.compile('[a-f0-9]{64}')
-_META = ('profile', 'folders', 'organizer11')
+_META = ('profile', 'folders', 'organizer11', 'codexnames')
 _LIMIT = CHUNK + 16384
 _KINDS = ('原话', '资料', '约定', '待办', '偏好', '笔记')
 _BAD = '档案正文、版本或所属成员无法核对，已停止迁移。'
@@ -107,7 +107,10 @@ def _metadata(record, item, records):
     _check(set(item) == {'type', 'payload'} and item['type'] == record)
     payload = item['payload']
     _check(type(payload) is dict and len(n.blob(payload)) <= 384*1024)
-    if record == 'organizer11':
+    if record == 'codexnames':
+        from .codex_labels import valid_names
+        _check(valid_names(payload))
+    elif record == 'organizer11':
         _check(set(payload) == {'enabled'} and type(payload['enabled']) is bool)
     elif record == 'profile':
         _check(set(payload) == {'schema', 'fields'} and payload['schema'] == 'profile/1')
@@ -139,7 +142,7 @@ def _metadata(record, item, records):
 
 def _item(item, records):
     fields = {'kind', 'origin', 'title', 'topic', 'source', 'number', 'status', 'at', 'request'}
-    _check(fields <= set(item) <= fields | {'previous', 'daily12', 'personal120', 'lines', 'history_date', 'text', 'filename'})
+    _check(fields <= set(item) <= fields | {'previous', 'daily12', 'personal120', 'lines', 'history_date', 'text', 'filename', 'codex'})
     kind = item['kind']
     _check(kind in _KINDS and item['origin'] in ('manual', 'agent', 'fixture')
            and item['status'] in ('paused', 'live', 'done', 'pending')
@@ -148,6 +151,14 @@ def _item(item, records):
            and type(item['title']) is str and 0 < len(item['title']) <= 90)
     if item['status'] == 'paused':
         _check(item['previous'] in ('live', 'done', 'pending'))
+    if 'codex' in item:
+        ref=item['codex']
+        _check(kind=='原话' and item['origin']=='manual' and (item['topic'] in ('Codex','DSH') or re.fullmatch('[a-z][a-z0-9-]{1,31}',item['topic'])) and
+               item['source'] is None and type(ref) is dict and set(ref)=={'thread','parent','part','total'}
+               and type(ref['thread']) is str and _DIGEST.fullmatch(ref['thread'])
+               and type(ref['parent']) is str and (not ref['parent'] or _DIGEST.fullmatch(ref['parent']))
+               and ref['thread']!=ref['parent'] and type(ref['part']) is int and type(ref['total']) is int
+               and 1<=ref['part']<=ref['total']<=99999)
     if 'personal120' in item:
         _check(personal120.valid_meta(item['personal120']) and kind in ('待办', '笔记')
                and item['origin'] == 'agent' and item['source'] is None

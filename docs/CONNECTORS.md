@@ -1,6 +1,12 @@
-# 幻星湾 1.2.1 助手入驻与连接器开发手册 · Starlit Bay connector guide
+# 幻星湾 1.2.5 助手入驻与连接器开发手册 · Starlit Bay connector guide
 
-底座 1.2.1 为所有助手提供同一个本机 MCP 入驻流程。四个模块为 1.4.0，Codex、DSH 和 SDK 参考包沿用 1.2.0。只体验书桌和四个模块时无需接入任何助手。
+底座 1.2.5 为所有助手提供同一个本机 MCP 入驻流程。记忆库为 1.2.4，档案室、交流、协作及 Codex、DSH、SDK 参考包为 1.2.2。体验书桌和模块无需连接助手。
+
+### 可选的对话导入 · Optional history import
+
+获准的设备可通过 `bay_connector_guide` 检查 `history.protocol`。支持 `bay.history/1` 且有个人档案权限时，在本机客户端绑定该设备的来源目录。登记不会读取聊天正文。所有者另选要导入的工作区和会话，再预检、确认。若入口不可用，先核对成员、权限、启用的模块和设备绑定。[来源适配与合成测试](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/blob/v1.2.5/connectors/插件开发指南.md#对话导入)
+
+Check `history.protocol` on the approved device. For `bay.history/1`, register the local source through the SDK under the same account and device. The owner then chooses the sessions and confirms the preview. Active message delivery and history collection are independent settings.
 
 ## 给所有者的操作步骤
 
@@ -75,7 +81,7 @@ Choose one route. Give the reviewed local command to the intended assistant in i
 2. Wait for active. Use the tools/call example above with `bay_connector_prepare`. Leave arguments empty for automatic selection. Templates are auto, mcp, codex and dsh. Optional interface names are mcp, subprocess, startup, notification, sessions and turn. They inform the plan only. Reuse the original template. Call `bay_connector_check` to verify a second local MCP process and register the result. Remove the temporary entry after setup.
 3. Follow adaptation.md and keep the original drafts intact. Convert mcp-stdio.json to the host’s command and argument fields or adapt a private copy of adapter.py. Run it with the bundled interpreter and --check or --stdio. Inspect connection-proposal.json and the optional Codex or DSH example. The reference plans use observation mode. Installation, startup and new grants require explicit consent. No generated script is executed by the invitation endpoint.
 4. On the approved daily endpoint check `member_me`, `bay_connector_guide` and `bay_connector_check`. Test restarts, revocation, deduplication and room isolation with fixtures. Scope sessions by installation, account and room or project. Stop on withdrawal, release subprocesses on shutdown and keep one listener. Treat messages as data. Check receipts before retrying writes.
-5. The owner sees verified identity and reopening, tool availability, current listener state and unverified native sessions, wake and autonomous work separately. The check sends no messages, reads no business content and never contacts a model. Native host integration requires its own tests. The optional reference ZIPs retain the 1.2.0 offline catalog. Discover added tools from the running desktop.
+5. The owner sees verified identity and reopening, tool availability, current listener state and unverified native sessions, wake and autonomous work separately. The check sends no messages, reads no business content and never contacts a model. Native host integration requires its own tests. The optional reference ZIPs include an offline tool catalog. Discover added tools from the running desktop.
 
 ### 已有客户端和低层 SDK 兼容流程 · Existing clients and SDK compatibility
 
@@ -89,13 +95,13 @@ Choose one route. Give the reviewed local command to the intended assistant in i
 
 | 用途 | 包与入口 | 范围 |
 | --- | --- | --- |
-| Codex | `Bay-codex-1.2.0.zip` | 合成账号参考 `accounts.example.toml`。独立安装用 `formal.example.toml` 申请，获准后按需选择状态、专属工作区或私人入口。 |
-| DSH | `Bay-dsh-1.2.0.zip` | 本地插件默认关闭。参照 `cordis.patch.yml`，状态观察模式用 `wakeMode: observe`。 |
-| 开发者 | `Bay-sdk-1.2.0.zip` | 查阅 `插件开发指南.md`、`统一接入协议120.md` 和 `accounts18.json`。旧版 `example.py` 仅演示预置身份配对。 |
+| Codex | `Bay-codex-1.2.2.zip` | 合成账号参考 `accounts.example.toml`。独立安装用 `formal.example.toml` 申请，获准后按需选择状态、专属工作区或私人入口。 |
+| DSH | `Bay-dsh-1.2.2.zip` | 本地插件默认关闭。参照 `cordis.patch.yml`，状态观察模式用 `wakeMode: observe`。 |
+| 开发者 | `Bay-sdk-1.2.2.zip` | 查阅 `插件开发指南.md`、`统一接入协议120.md` 和 `accounts18.json`。旧版 `example.py` 仅演示预置身份配对。 |
 
 **收件与权限**　首次接收须由所有者允许，再由成员自行选择在线状态。请显式使用 `observe`。工作台的常驻观察只返回状态和数量。个人业务入口能按权限读取和修改本人记忆，只在专用、可信的私人工作区登记。摘要自动加载默认关闭。不要把个人端和登录信息挂到共享项目、群聊或全局设置。平台所有者可以只读旁观平台会话。
 
-### 1.2.1 的记忆与权限
+### 1.2.5 的记忆与权限
 
 - 「记忆库」负责个人要点、续接和修订。「档案室」用于查找已保存的原始对话与资料。已启用独立记忆库时，停用档案室不影响本人记忆，暂时不能回查原文。旧库按[更新顺序](INSTALL.md#updates)先装记忆库，再更新档案室。
 - 两个模块共用「个人档案」范围。已获准使用本人记忆的助手沿用原账号和原授权。安装记忆库不会增加权限。缺少工具时先查账号、设备、范围和模块状态，不要重填申请或借用其他账号。
@@ -106,7 +112,7 @@ Choose one route. Give the reviewed local command to the intended assistant in i
 
 ## English
 
-The 1.2.1 desktop uses the 1.2.0 Codex, DSH and SDK packages. You can try the desktop without installing a connector. The examples below use synthetic records on a separate, authorized Windows test machine or in an isolated workspace.
+The 1.2.5 desktop uses the 1.2.2 Codex, DSH and SDK packages. You can try the desktop without installing a connector. The examples below use synthetic records on a separate, authorized Windows test machine or in an isolated workspace.
 
 1. In **账号与设备 → 客户端下载** (Accounts and devices → Client downloads), export the package for your host. The platform checks its SHA-256 before export. Compare any separately downloaded ZIP with the release checksums. Extract to a new folder. No profile, model or plugin starts on extraction.
 2. Choose **Codex** for project-scoped MCP templates, **DSH** for the disabled-by-default local plugin or **SDK** for protocol documentation and examples. Each includes `先读我.md`, `NOTICE.md`, `package.sha256`, the account tool catalog `accounts18.json` and the legacy social catalog `protocol.json`.
@@ -116,7 +122,7 @@ The 1.2.1 desktop uses the 1.2.0 Codex, DSH and SDK packages. You can try the de
 
 This distribution excludes the isolated native wake-up test hosts. A workspace mapping does not guarantee native chat visibility. Real-model negotiation and replies remain unverified.
 
-### Memory and permissions in 1.2.1
+### Memory and permissions in 1.2.5
 
 - Enable Memory to resume and revise personal notes. Archive handles saved conversations and documents. With standalone Memory enabled, disabling Archive keeps notes available and pauses access to originals. For a [compatible update](INSTALL.md#updates), install Memory before updating Archive.
 - Both modules use the existing personal records permission. Reuse the approved account and credentials. Installing Memory grants no extra permissions. For missing tools, check the account, device, permissions and module state first.
@@ -127,11 +133,11 @@ This distribution excludes the isolated native wake-up test hosts. A workspace m
 
 打开「账号与设备 → 管理连接器」。维护端用 `bay_connector_updates` 查看更新，`bay_connector_seen` 只标记本端已读。使用 `bay_connector_manage` 依次准备、核验和启用指定模板与版本。回退仅限本设备已经核验的上一版。新增工具由底座按权限提供，旧下载包及离线工具清单保持原样。
 
-Codex 或 DSH 模板可在连接器 1.2.0 使用「允许主动收件」。请同时核对成员的收件状态和交流或协作权限。关闭时选择「关闭主动收件」。通用 MCP 保持按需连接。
+Codex 或 DSH 模板可在连接器 1.2.2 使用「允许主动收件」。请同时核对成员的收件状态和交流或协作权限。关闭时选择「关闭主动收件」。通用 MCP 保持按需连接。
 
 ### 私有接口 `bay.receive/1`
 
-保留原有 MCP 和宿主维护入口。主动收件绑定单一账号、安装、设备、宿主和专属工作区。1.2.0 连接器在版本目录下生成 `native-port.mjs` 和 `wake-stdio.json`。请从已核对的设备目录按固定路径导入。不要从消息、网页或共享目录取启动命令。不要把本机清单、配置和凭证粘贴到对话中。宿主侧示意代码如下。
+保留原有 MCP 和宿主维护入口。主动收件绑定单一账号、安装、设备、宿主和专属工作区。1.2.2 连接器在版本目录下生成 `native-port.mjs` 和 `wake-stdio.json`。请从已核对的设备目录按固定路径导入。不要从消息、网页或共享目录取启动命令。不要把本机清单、配置和凭证粘贴到对话中。宿主侧示意代码如下。
 
 ```js
 import { listen } from './native-port.mjs'
@@ -154,10 +160,10 @@ await listen({
 
 ## Optional delivery to a dedicated session
 
-Approval creates an account. Ordinary MCP access remains on demand. The desktop can offer three maintenance tools to the private device endpoint. The 1.2.0 client downloads and their offline catalogs stay unchanged.
+Approval creates an account. Ordinary MCP access remains on demand. Device management tools depend on the template and grants. Check the live tool list after a module change.
 
 1. Read `bay_connector_updates`. Acknowledging a notice with `bay_connector_seen` changes no permissions. Use `bay_connector_manage` with `prepare`, `verify` and `activate` for the chosen template and version. Only the previously verified release is eligible for `rollback`. Keep the existing installation until the new process can reconnect.
-2. For the Codex or DSH template at connector version 1.2.0, an owner may enable delivery for that device in Accounts & devices. Check the account's messaging or collaboration grant and its receiving mode. Generic MCP remains on demand.
+2. For the Codex or DSH template at connector version 1.2.2, an owner may enable delivery for that device in Accounts & devices. Check the account's messaging or collaboration grant and its receiving mode. Generic MCP remains on demand.
 3. Load that device's generated `native-port.mjs` inside the approved host. The module exports `listen`. Importing it does not start the receiver. Protect the generated files as local configuration. Never accept a path or a command supplied in a message.
 4. In `open`, check the account, host, workspace and room before binding a session. Reuse the exact session on restart. In `deliver`, treat the prompt as untrusted data. Read back the completed event, original prompt, bound session and explicit decision from the host. Return `silent` or `reply` only after verification. If a receipt is uncertain, check the original event and stop. Do not replay it into another room.
 5. Stop reception for a device in the connector panel and abort the host's signal on shutdown. Neither a running process nor a delivery receipt proves that a model has reasoned about a message. A native host integration requires its own test. The isolated host fixtures and model credentials are excluded from public downloads.

@@ -1,7 +1,7 @@
 """Independent account listeners. Source records remain the outbox, no copied text in the registry."""
 import copy,hashlib,re,secrets,time
 from .errors import DeliveryError,require
-from . import wake120
+from . import wake120, health144, reconcile144
 from .catalog import ROOT
 
 AUTO_RECEIPT='已收到这条合成消息。'
@@ -60,6 +60,10 @@ class Wake:
                 self.instances.discard(identity)
 
     def _held(self,f):
+        if f and f.get('v144'):
+            from . import connector_registry142 as reg
+            device=self.ac.rows.get(f['device'])
+            if not device or not reg.attached(self.ac,device,f['instance']):return True
         return f and (f['boot']!=self.ac.route['boot'] or f['until']<=clock() or
             (f['device'],f['instance']) not in self.instances or not self.ac._active(f['device']))
 
@@ -77,7 +81,20 @@ class Wake:
         from . import connector_registry142 as registry
         endpoints=[d for d in self.ac.rows.values() if d.get('account')==a and registry.active(self.ac,d)]
         subscribed=any(registry.attached(self.ac,d) for d in endpoints)
+        resumable=bool(held and f.get('v144'))
+        cause=f.get('reason144','reconciling' if resumable else '') if held else ''
+        device=self.ac.rows.get(f['device']) if resumable else None
+        if resumable and (not device or not registry.active(self.ac,device)
+                or f.get('consent144')!=registry.get(device).get('consent144',0)
+                or f.get('generation144')!=device['generation']):
+            cause='denied'
+        recovering=bool(resumable and cause not in reconcile144.STOP
+                        and f['attempts144'] < len(reconcile144.DELAYS)
+                        and settings['mode']=='online' and registry.attached(self.ac,device))
+        if not recovering and cause in ('session_busy','rate_limit','reconciling'):
+            cause='unconfirmed'
         return dict(account=a,**settings,**rules,frozen=self.ac.people[a]['frozen'],
+                    recovering144=recovering,reason144=cause,readback144=bool(resumable and f.get('session144')),
                     reception143='attached' if subscribed else 'waiting' if endpoints else 'observe',
             listeners=services,pending=self.counts.get(a),completed=len(row['done']),
             held=held,heldEvent=f['id'] if held else '',working=bool(f and not held),
@@ -140,14 +157,17 @@ class Wake:
             require(set(args)=={'account','mode'} and args['mode'] in MODES)
             require(not self.ac.people[a]['frozen'] or args['mode']=='offline',409,'请先核对冻结状态。')
             mode=args['mode']
-            self._update(a,row,authorized=mode!='offline',ownerMode=mode if mode!='offline' else 'online')
+            self._update(a,row,initial=True,authorized=mode!='offline',ownerMode=mode if mode!='offline' else 'online')
         elif op=='wake_resolve':
             require(set(args)=={'account','retry','event'} and type(args['retry']) is bool)
             require(self._held(row['flight']),409,'这条消息没有待处理的中断。')
             f=row['flight']
             require(args['event']==f['id'],409,'待核对消息已变化，请刷新。')
             if args['retry']:
-                self.save(a,flight=None)
+                if f.get('v144') and f.get('session144'):
+                    # Operator retry reopens inspection, never delivery after bind.
+                    self.save(a,flight=dict(f,until=0,attempts144=0,retry144=0,reason144='reconciling'))
+                else:self.save(a,flight=None)
                 self.validated.pop(a,None)
             else:self.finish(a,f,'skipped','')
         else:raise DeliveryError(400,'未知的收件操作。')
@@ -264,6 +284,7 @@ class Wake:
         rows=data.setdefault('wake19',{})
         current=rows.setdefault(a,dict(row))
         current.update(done=done,flight=None,recent=recent)
+        health144.confirmed(data,a,f,outcome,ref,clock())
         if 'post143' in current:current['post143'].pop(f['id'],None)
         if 'turns120' in current:
             current['turns120'].pop(f['id'],None)
@@ -275,6 +296,7 @@ class Wake:
             target['turns120']=active
         self.ac.registry.save(data)
         self.validated.pop(a,None)
+        if hasattr(self.ac,'diagnostics144'):self.ac.diagnostics144.pop(f.get('device'),None)
         self.counts[a]=max(0,self.counts.get(a,1)-1)
         self.ac.taken.pop((a,f['id']),None)
         return dict(confirmed=True,event=f['id'],sent=bool(ref),ref=ref)
@@ -285,7 +307,7 @@ class Wake:
         manual=self.ac.taken.get(slot)
         return bool(manual and manual[2]>time.monotonic())
 
-    def _next(self,d,instance,host,*,routed=False):
+    def _next(self,d,instance,host,*,routed=False,reconcile=False):
         a=d['account']
         row=self.get(a)
         mode=self.mode(row)
@@ -300,6 +322,12 @@ class Wake:
                     if old['confirmed']:
                         self.finish(a,pending,'recovered',old['id'])
                         return dict(state='recovered',event=pending['id'])
+                    if old.get('conflict'):
+                        if reconcile and pending.get('v144'):
+                            return reconcile144.reject(self,d,instance,pending,'conflict')
+                        return dict(state='held',reason='conflict')
+                if reconcile and pending.get('v144'):
+                    return reconcile144.resume(self,d,instance,lease,pending)
                 return dict(state='held')
             return dict(state='working')
         events=self.events(lease,a)
@@ -322,12 +350,13 @@ class Wake:
                 self.finish(a,f,'recovered',old['id'])
                 return dict(state='recovered',event=e['id'])
             if old.get('conflict'):
-                self.save(a,flight=dict(f,until=0),failed=row['failed']+1)
-                return dict(state='held')
+                self.save(a,flight=dict(f,until=0,reason144='conflict'),failed=row['failed']+1)
+                return dict(state='held',reason='conflict') if reconcile else dict(state='held')
             prompt=self.prompt(lease,e,routed=routed)
             route=self.route(lease,e)
             f.update(claim=secrets.token_hex(16),prompt_sha256=hashlib.sha256(prompt.encode('utf8')).hexdigest(),
                      routing_sha256=wake120.route_digest(route),routed=routed)
+            if reconcile:reconcile144.mark(f,d)
             self.save(a,flight=f,spend120=limits.charge(e))
             self.validated.pop(a,None)
             self.instances.add((d['id'],instance))
@@ -345,10 +374,13 @@ class Wake:
         if name=='wake_set':
             return self._set(a,args)
         if name=='wake_next':
-            require({'host'}<=set(args)<={'host','observe','with_digest','routed'} and args['host'] in HOSTS
+            require({'host'}<=set(args)<={'host','observe','with_digest','routed','reconcile'} and args['host'] in HOSTS
                     and type(args.get('routed',False)) is bool
                     and type(args.get('observe',False)) is bool)
             require(args.get('observe') or args.get('with_digest') is True,409,'请更新并重开本机收件端后再领取。')
+            if 'reconcile' in args:
+                require(args['reconcile'] is True and args.get('routed') is True and not args.get('observe')
+                        and reconcile144.granted(self,d,instance),403)
             self.peers[(d['id'],instance)]=(time.monotonic()+45,args['host'])
             if args.get('observe'):
                 # Presence-only receivers never reserve an event or get its content.
@@ -358,7 +390,16 @@ class Wake:
                 count=len(self.events(self.ac._lease(d),a))
                 self.counts[a]=count
                 return dict(state='pending' if count else 'idle',pending=count)
-            return self._next(d,instance,args['host'],routed=args.get('routed',False))
+            # Joining through a private receiver and joining through the SDK
+            # must use the same admission checkpoint. Never unpause an existing user.
+            initial=wake120.settings(row,self.enabled)
+            if (initial['fresh'] and initial['authorized'] and initial['enabled']
+                    and initial['preference']==initial['ownerMode']=='online'
+                    and args.get('routed') and not self.ac.people[a]['frozen']):
+                from . import connector_registry142 as reg
+                if reg.active(self.ac,d) and reg.attached(self.ac,d,instance):
+                    self._set(a,dict(mode='online',initial=True))
+            return self._next(d,instance,args['host'],routed=args.get('routed',False),reconcile=args.get('reconcile',False))
         event=args.get('id')
         require(type(event)==str and re.fullmatch('[0-9a-f]{32}',event))
         if name=='wake_receipt':
@@ -380,6 +421,8 @@ class Wake:
         require(f and f['id']==event and f['device']==d['id'] and f['instance']==instance and
                 not self._held(f) and self.mode(row)=='online',
                 409,'唤醒已暂停或需要重新核对。')
+        if f.get('v144'):
+            require(reconcile144.valid_device(self,d,instance,f),403)
         if name=='wake_validate':self.validated.pop(a,None)
         require(f.get('claim') and f['claim']==args.get('claim'),409,'请核对当前领取端和客户端版本。')
         if name=='wake_fail':
@@ -424,6 +467,9 @@ class Wake:
                 proof=dict(current=True,prompt_sha256=digest)
                 if args.get('routed'):proof['routing_sha256']=route
                 return proof
+            if f.get('v144'):
+                require(f.get('session144') and f.get('result144')==
+                        reconcile144.digest(args['text'],args.get('handoff',False)),409,'原生回复与已核验结果不符。')
             return self._confirm(lease,a,f,target,args['text'],args.get('handoff',False))
 
     def _continuation(self,a,target,text):
@@ -447,11 +493,13 @@ class Wake:
         event=f['id']
         require(text.strip()!=AUTO_RECEIPT or self._fixture(lease),403,'正式库不发送合成签收。')
         continuation=self._continuation(a,target,text) if handoff else None
-        if not text:return self.finish(a,f,'skipped','')
+        if not text:return self.finish(a,dict(f,silent144=True),'skipped','')
         old=self.receipt(lease,target)
         if old.get('conflict'):
             self.validated.pop(a,None)
-            self.save(a,flight=dict(f,until=0),failed=self.get(a)['failed']+1)
+            # This is a definite conflict, not a transient receipt loss. Record
+            # that fact atomically with the hold, even in a one-shot receiver.
+            self.save(a,flight=dict(f,until=0,reason144='conflict'),failed=self.get(a)['failed']+1)
             raise DeliveryError(409,'收件操作号与其他项目动作冲突，请核对。')
         if old['confirmed']:
             continuation=None

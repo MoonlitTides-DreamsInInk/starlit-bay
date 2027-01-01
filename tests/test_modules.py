@@ -27,7 +27,7 @@ class PublicModules(unittest.TestCase):
         self.addCleanup(job.cleanup)
         self.stage = Path(job.name).resolve() / 'fresh copy'
         (self.stage / 'desktop').mkdir(parents=True)
-        for file in ('__init__.py', 'catalog.py', 'business110.py', 'hxwmod104.py', 'trust110.py', 'locales130.py'):
+        for file in ('__init__.py', 'catalog.py', 'business110.py', 'hxwmod104.py', 'trust110.py', 'series122.py', 'locales130.py'):
             shutil.copyfile(pack.PLATFORM / 'desktop' / file, self.stage / 'desktop' / file)
 
     def test_canonical_inputs_and_repeatability(self):
@@ -64,7 +64,7 @@ class PublicModules(unittest.TestCase):
                                    'web/organize11.js', 'locales/en.json'})
         self.assertEqual(memory, {'archive/daily_record12.py', 'archive/curate11.py',
                                   'web/memory.css', 'web/memory.js', 'locales/en.json'})
-        for old in ('1.2.0', '1.3.0', '1.3.9'):
+        for old in ('1.2.0', '1.2.1', '1.3.0'):
             with self.assertRaises(ValueError):
                 biz.paths('memory', old)
             self.assertFalse(biz.independent('memory', old))
@@ -109,16 +109,17 @@ class PublicModules(unittest.TestCase):
         lock = self.stage / 'public_modules.json'
         approved = pack.read_json(pack.read(pack.LOCK))
         prior = {}
-        for mid in pack.biz.IDS[:3]:
-            first, second = approved[mid]['history']
-            prior[mid] = dict(second, history=[first])
+        for mid in pack.biz.IDS:
+            *history, last = approved[mid]['history']
+            self.assertEqual(last['version'], '1.4.0')
+            prior[mid] = dict(last, history=history)
         lock.write_bytes(pack._json(prior))
         with (patch.object(pack, 'ROOT', self.stage), patch.object(pack, 'LOCK', lock),
               redirect_stdout(StringIO())):
-            pack.prepare_140()
+            pack.prepare_125()
             snapshot = lock.read_bytes()
             self.assertEqual(pack.read_json(snapshot), approved)
-            pack.prepare_140()
+            pack.prepare_125()
             self.assertEqual(lock.read_bytes(), snapshot)
             self.assertEqual(pack.build(modules), (self.packages, self.ledger))
             # An accidental edit of the source tree cannot change a staged ledger.
@@ -127,7 +128,7 @@ class PublicModules(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pack.build(modules)
             self.assertEqual(lock.read_bytes(), snapshot)
-            pack.prepare_140()
+            pack.prepare_125()
             changed = pack.read_json(pack.read(lock))
             self.assertNotEqual(changed['memory'], approved['memory'])
             for mid in pack.biz.IDS[:3]:
@@ -145,7 +146,7 @@ class PublicModules(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'missing public history'):
                 pack.build(modules)
             with self.assertRaisesRegex(ValueError, 'expected original public history'):
-                pack.prepare_140()
+                pack.prepare_125()
         for path, data in backups.items():
             self.assertEqual(path.read_bytes(), data)
 
@@ -205,7 +206,7 @@ from desktop import business110 as biz
 case = unittest.TestCase()
 older = biz.parse(Path('old.hxwmod').read_bytes())
 newer = biz.parse((Path('packages') / (biz.NAMES['exchange'] + '.hxwmod')).read_bytes())
-case.assertEqual((older['version'], newer['version']), ('1.4.0', '1.4.1'))
+case.assertEqual((older['version'], newer['version']), ('1.2.2', '1.4.1'))
 older.pop('blob')
 biz.validate(older)
 """], cwd=self.stage, check=True)
@@ -239,6 +240,7 @@ from desktop import business110 as biz
 case = unittest.TestCase()
 expected = {(mid, v) for mid in biz.IDS[:3] for v in ('1.2.0', '1.3.0')}
 expected.update((mid, '1.4.0') for mid in biz.IDS)
+expected.update((mid,'1.2.4' if mid=='memory' else '1.2.2') for mid in biz.IDS)
 case.assertEqual(set(biz.RELEASES), expected)
 for mid in biz.IDS:
     raw = (Path('packages') / (biz.NAMES[mid] + '.hxwmod')).read_bytes()

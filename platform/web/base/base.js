@@ -10,6 +10,12 @@
   const inTransition = item => ['starting','recovering','stopping'].includes(item.status);
   const dialogs = el('baseConfirm');
   const {candidate} = DeskUI;
+  if(candidate)window.chrome?.webview?.addEventListener('message',event=>{
+    if(typeof event.data!=='string'||!/^history125:(on|off)(:refresh)?$/.test(event.data))return;
+    const label=document.querySelector('#baseEdition ~ span:last-child');
+    if(label)label.textContent=event.data.startsWith('history125:on')?
+        (document.documentElement.lang==='en'?'Following selected chats':'跟随所选会话'):tr('采集关闭');
+  });
   const member = el('baseMember');
   const quick = el('bayQuickStart');
   let welcomed = false;
@@ -26,7 +32,7 @@
     if (!quick.hidden && !quick.disabled && !locked && !changing) window.BayWelcome?.open();
   };
   el('baseEdition').textContent = candidate ? tr('单机正式版') : tr('合成体验');
-  el('baseVersion').textContent = (candidate ? tr('单机正式版') : tr('桌面体验版')) + ' 1.2.1';
+  el('baseVersion').textContent = (candidate ? tr('单机正式版') : tr('桌面体验版')) + ' 1.2.5';
   if (candidate) {
     member.remove();
     document.title = tr('幻星湾 · 单机正式版');

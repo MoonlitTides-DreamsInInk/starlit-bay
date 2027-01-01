@@ -14,7 +14,7 @@ import tempfile
 import uuid
 
 ROOT = Path(__file__).absolute().parent
-VERSION = '1.2.1'
+VERSION = '1.2.5'
 MARKER = '.ldc13-install.json'
 MANIFEST = 'LDC13.sha256'
 UPDATING = '.ldc20-updating.json'
@@ -68,6 +68,29 @@ REQUIRED = ('core/app/runtime/python.exe', 'desktop/host.py', 'web/base/index.ht
             'desktop/identity13.py', 'desktop/accounts18.py', 'desktop/recovery13.py',
             'desktop/mcp121.py','desktop/cap121.py','desktop/join121.py',
             'desktop/active143.py','desktop/port143.py','desktop/connector142.py','desktop/connector_registry142.py',
+            'desktop/codex_groups.py',
+            'desktop/codex_import.py',
+            'desktop/codex_index.py',
+            'desktop/codex_labels.py',
+            'desktop/codex_live.py',
+            'desktop/codex_rows.py',
+            'desktop/codex_source.py',
+            'desktop/codex_zstd.py',
+            'desktop/desktop_import125.py',
+            'desktop/dialog_tree.py',
+            'desktop/health144.py',
+            'desktop/history_bind125.py',
+            'desktop/history_sources125.py',
+            'desktop/maintain144.py',
+            'desktop/port144.py',
+            'desktop/reconcile144.py',
+            'desktop/series122.py',
+            'recordstore/codex_once.py',
+            'clients17/history125.py',
+            'clients17/native144.mjs',
+            'clients17/presentation144.py',
+            'clients17/codex/window144.py',
+            'clients17/dsh/window144.mjs',
             'desktop/formal13.py','desktop/login102.py','desktop/autobackup203.py','desktop/cloud203.py','desktop/vault203.py',
             'desktop/portable101.py','desktop/transfer203.py','desktop/transfer_modules203.py','desktop/transfer_archive203.py',
             'desktop/manual104.py', 'desktop/manualmedia104.py', 'desktop/hxwmod104.py',
@@ -577,7 +600,7 @@ def rollback(root):
 
 
 def _revision(version):
-    _check(type(version) is str and re.fullmatch(r'(?:0\.20\.[0-3]|1\.0\.(?:0|[1-9][0-9]{0,5})|1\.[1234]\.0|1\.2\.1)',version),
+    _check(type(version) is str and re.fullmatch(r'(?:0\.20\.[0-3]|1\.0\.(?:0|[1-9][0-9]{0,5})|1\.[1234]\.0|1\.2\.[15])',version),
            '不支持此版本的公开安装。')
     return tuple(int(piece) for piece in version.split('.'))
 
@@ -850,14 +873,14 @@ def _prompt(label):
 
 
 def _setup():
-    print('幻星湾', VERSION, '· 开源预览版 / Starlit Bay · Open Source Preview')
+    print('幻星湾', VERSION, '· 开源正式版 / Starlit Bay · Public Release')
     print('档案室、记忆库、交流和协作默认安装。可在模块管理中单独停用或卸载。')
     print('Archive, Memory, Messaging and Collaboration are installed by default.')
     print('Disable or remove them individually in Manage modules.')
     print('保留盘禁止安装或存放数据。新目录必须尚不存在。')
     print('Choose a new folder on a local fixed drive other than S. The folder must not already exist.')
-    print('请保留原安装。开源预览版仅供独立试用，不要导入个人资料。')
-    print('Keep your current installation. Use this preview separately with fictional data only.\n')
+    print('请先核对安装包。已有公开版请先备份，再使用更新入口。')
+    print('Verify the package. For an existing public install, back up before updating.\n')
     print('1  全新安装，数据放在安装目录内的「单机数据」 / New install with data in the 单机数据 subfolder')
     print('2  核验已有安装 / Verify an existing installation')
     print('3  撤回未建立数据区的安装 / Undo an installation before creating a library')
@@ -900,7 +923,7 @@ def _setup():
         print('You can choose whether to start at sign-in after installation.')
         if input('确认请键入 INSTALL，直接回车取消 / Type INSTALL to confirm or press Enter to cancel  ').strip() == 'INSTALL':
             install(ROOT, target, data_dir=folder)
-            print('幻星湾开源预览版已安装并核验。首次建库请打开以下程序。')
+            print('幻星湾开源正式版已安装并核验。首次建库请打开以下程序。')
             print('Starlit Bay installed and verified. Open this file to create a local library.\n', target/EXE)
             print('可选开机启动  ·  仅当前 Windows 用户登录后启动到托盘，不会解锁管理界面。')
             print('Optional startup opens the tray icon for this Windows user only. The admin view stays locked.')

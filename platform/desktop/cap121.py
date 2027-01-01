@@ -5,7 +5,8 @@ import re
 import time
 from .errors import require
 
-VERSION='1.2.1'
+from install13 import VERSION
+from .series122 import NATIVE_RELEASE, GENERIC_RELEASE
 TEMPLATES=('mcp','codex','dsh')
 TOOLS=('bay_connector_check','bay_connector_guide')
 INTERFACES=('mcp','subprocess','startup','notification','sessions','turn')
@@ -21,6 +22,7 @@ def adaptation(interfaces,scopes):
         tasks.append('先确认本地 MCP 或进程接口。缺失时停止安装。 Confirm local MCP or subprocess support before installation.')
     if 'archive-room' in scopes:
         tasks.append('仅在本人私域验证记忆隔离。 Check memory isolation only in a private workspace.')
+        tasks.append('按插件开发指南使用 clients17/history125.py 自检来源。只登记本人设备，采集由所有者在导入窗口确认。')
     if {'exchange','collaboration'}.intersection(scopes):
         if 'startup' in interfaces:
             tasks.append('经同意后在启动事件接入，退出时断开。 With approval, connect on start and close on exit.')
@@ -55,13 +57,14 @@ def suggestion(name):
 
 
 def guide():
-    return dict(pinned=True,version=VERSION,manual='助手入驻与自动连接指南.md',
+    from clients17.history125 import capabilities
+    return dict(pinned=True,version=VERSION,history=capabilities(),historySDK='clients17/history125.py',manual='助手入驻与自动连接指南.md',
         invitationTools=['bay_join_status','bay_join_apply','bay_connector_guide','bay_connector_prepare','bay_connector_check'],
         dailyTools=['member_me','bay_connector_guide','bay_connector_check','bay_connector_updates',
                     'bay_connector_seen','bay_connector_manage'],
         maintenance=dict(protocol='bay.connector/1',templates=list(TEMPLATES),
-            steps=['prepare','verify','activate'],fallback='rollback',defaultVersion='1.2.0',genericVersion='1.1.0',
-            receiver=dict(protocol='bay.receive/1',templates=['codex','dsh'],entry='native-port.mjs',
+            steps=['prepare','verify','activate'],fallback='rollback',defaultVersion=NATIVE_RELEASE,genericVersion=GENERIC_RELEASE,
+            receiver=dict(protocol='bay.receive/1',supportedProtocols=['bay.receive/1','bay.receive/2'],templates=['codex','dsh'],entry='native-port.mjs',
                           launch='wake-stdio.json',ownerOptIn=True,enabledByDefault=False),
             permissionsAdded=[],hostConfigRequiresApproval=True,modelEnabled=False),
         preparation=dict(template='auto',interfaces=['mcp']),
@@ -79,14 +82,14 @@ def guide():
             '先核对自己的宿主、版本、已获授权和支持的扩展接口。仅在本机读取连接器开发手册。',
             '在入驻入口用 bay_connector_prepare 生成专属草稿。可复用 Codex、DSH 示例或选 mcp 生成通用适配器。',
             '在工作区副本里按宿主接口适配。先用合成资料自测。改宿主配置、启用后台或新增授权前请用户确认。',
-            'Codex 和 DSH 可选 1.2.0。仅当所有者按设备允许主动收件、宿主绑定专属原生会话后，方可通过 native-port.mjs 接收正文。',
+            'Codex 和 DSH 可选 1.2.2。仅当所有者按设备允许主动收件、宿主绑定专属原生会话后，方可通过 native-port.mjs 接收正文。',
             '接入日常端后用 member_me 和 bay_connector_check 复查账号和权限。原生会话与自主回复需分别验证。'],
         stepsEn=[
             'Reuse the approved device. Call bay_connector_updates and bay_connector_manage to prepare, verify and activate. Host loading requires a separate check.',
             'Check host APIs, version and grants. Open the local connector manual.',
             'Call bay_connector_prepare on the invitation endpoint. Choose codex, dsh or mcp.',
             'Adapt a copy in the private workspace. Test on fixtures. Confirm host changes and new grants with the owner.',
-            'Codex and DSH 1.2.0 can opt into native-port.mjs. Require device approval and dedicated native sessions before receiving message bodies.',
+            'Codex and DSH 1.2.2 can opt into native-port.mjs. Require device approval and dedicated native sessions before receiving message bodies.',
             'Run member_me and bay_connector_check on the daily endpoint. Verify sessions and reasoning separately.'])
 
 
@@ -147,6 +150,10 @@ def report(service,d,*,owner=False):
     from . import connector_registry142 as registry
     if registry.active(service,d) and registry.attached(service,d):
         caps['wake']='available'
+        from .health144 import summary
+        observed=summary(service,d)['checks']
+        if observed['session']=='ok':caps['sessions']='verified'
+        if observed['wake']=='ok':caps['wake']='verified'
     if 'exchange' not in d['scopes'] and 'collaboration' not in d['scopes']:
         for field in ('listener','wake','sessions','autonomous'):caps[field]='denied'
     return dict(version=VERSION,template=checked.get('template',''),checked=checked.get('at',0),

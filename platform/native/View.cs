@@ -172,6 +172,7 @@ namespace LdcDesktop
         }
         internal Action RefreshTitle;
         internal Action RequestExit;
+        internal Action<string> RequestImport;
         void WindowCommand(object sender, CoreWebView2WebMessageReceivedEventArgs e)
         {
             if (failed || IsDisposed || !policy.Document(e.Source) || !policy.Document(Browser.CoreWebView2.Source)) return;
@@ -191,6 +192,12 @@ namespace LdcDesktop
                 frameReady=true; SetFrame(true); ShowWindowState();return;
             }
             if (!frameReady || !integrated) return;
+            if (Program.Formal && RequestImport!=null && command!=null &&
+                System.Text.RegularExpressions.Regex.IsMatch(command,@"\Aframe:import125:hx[0-9]{6}\z")) {
+                string account=command.Substring("frame:import125:".Length);
+                Post(delegate{if(!IsDisposed && RequestImport!=null)RequestImport(account);});
+                return;
+            }
             switch(command) {
                 case "frame:min":WindowState=FormWindowState.Minimized;break;
                 case "frame:max":WindowState=WindowState==FormWindowState.Maximized?

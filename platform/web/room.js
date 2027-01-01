@@ -31,6 +31,16 @@ document.addEventListener('DOMContentLoaded',()=>{
 document.title=arcT("幻星湾 · 书桌 · ")+(candidate?arcT("单机正式版"):arcT("合成体验"));
 $('#roomEdition').textContent=candidate?arcT("单机正式版"):arcT("合成体验");
 $('.lab').title=candidate?arcT("本机正式库，聊天采集已关闭"):arcT("本机独立示例库，仅限合成资料");
+if(candidate)window.chrome?.webview?.addEventListener('message',event=>{
+  if(typeof event.data!=='string'||!/^history125:(on|off)(:refresh)?$/.test(event.data))return;
+  const follows=event.data.startsWith('history125:on');
+  const text=follows?(document.documentElement.lang==='en'?'Following selected chats':'跟随所选会话'):arcT('采集关闭');
+  const flag=document.querySelector('.lab span:last-child');
+  if(flag)flag.textContent=text;
+  $('.lab').title=text;
+  if(event.data.endsWith(':refresh')&&!document.getElementById('memberMemoryDialog')?.open)
+    document.querySelector('#memberMemoryPanel [data-mm="reload"]')?.click();
+});
 $('#find').placeholder=arcT("搜原话、记忆、资料…");
 $('#newwin').title=arcT("在新窗口续接");
 $('#title').textContent=arcT("欢迎回到幻星湾。");
@@ -174,8 +184,12 @@ function originLine(x,body){
  return x.status==='pending'?arcT("待核对原文 · ")+x.topic:arcT("来自个人档案 · ")+x.topic;
 }
 function row(x,full=false){
- return `<button class="entry" data-open="${x.id}" data-index="${x.index??0}">${tile(x)}
- <span class="body"><b>${deskMemory.labels(x,full)}${hilite(x.title,x.term||query)}</b><small>${full?arcHT(x.kind)+' · '+hilite(x.topic,x.term||query)+'　':''}${hilite((full||query?x.snippet:originLine(x,x.snippet))||arcT("仅保留在已停用列表中"),x.term||query)}</small></span>
+ const tree=view==='chat'&&!searched&&x.kind==='原话';
+ const child=tree&&x.sideIndex>0;
+ const before=child?'↳ '+arcHT("侧聊 {n}",{n:x.sideIndex})+' · ':'';
+ const after=tree&&x.sideCount>0?' · '+arcHT("{n} 个侧聊",{n:x.sideCount}):'';
+ return `<button class="entry${child?' conversation-side':''}" data-open="${x.id}" data-index="${x.index??0}">${tile(x)}
+ <span class="body"><b>${before}${deskMemory.labels(x,full)}${hilite(x.title,x.term||query)}${after}</b><small>${full?arcHT(x.kind)+' · '+hilite(x.topic,x.term||query)+'　':''}${hilite((full||query?x.snippet:originLine(x,x.snippet))||arcT("仅保留在已停用列表中"),x.term||query)}</small></span>
  ${badge(x)}<span class="tail">${full?(x.matches?x.matches+arcT(" 处匹配"):(x.history_date||stamp(x.at))):arcHT(x.kind)}</span></button>`;
 }
 function section(title,target,label=arcT("查看全部")){

@@ -30,7 +30,8 @@ def _state():
 
 def _remember():
     if not os.path.lexists(USED):
-        n.put(USED,b'1.2.1\n')
+        from install13 import VERSION
+        n.put(USED,(VERSION+'\n').encode('ascii'))
 
 
 def _maintenance(body):
@@ -129,22 +130,31 @@ def _service(emit, *, background, password=None, remember=None):
 
 
 def _desk(emit,base,server):
-    """Read exactly one desktop control byte. No second reader survives a lock."""
+    """One stdin reader per unlocked desktop. Drain private import work before relocking."""
     n.require(not base.locked14 and not server.done.is_set(),'请重新登录。')
     remembered=resident.enabled(HOME)
     if remembered and not emit('RESIDENT'):return False
     if not emit('READY '+server.url):return False
+    from .desktop_import125 import Controller,read_command
+    imports=Controller(server,HOME,emit)
     event=threading.Event()
     def read():
         try:
-            event.command=os.read(sys.stdin.fileno(),1)
-        except OSError:
+            fd=sys.stdin.fileno()
+            while True:
+                event.command=os.read(fd,1)
+                if event.command!=b'I':break
+                imports.post(read_command(fd))
+        except Exception:
             event.command=b''
         finally:
             event.set()
     threading.Thread(target=read,name='desktop-owner',daemon=True).start()
-    while not event.wait(.16):
-        if server.done.is_set():return False
+    try:
+        while not event.wait(.16):
+            if server.done.is_set():return False
+    finally:
+        imports.close()
     if server.done.is_set():return False
     if event.command==b'0':return 'stop'
     if event.command!=b'L':return False

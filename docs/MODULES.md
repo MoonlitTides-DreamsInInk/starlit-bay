@@ -2,7 +2,7 @@
 
 [中文说明](#模块构建与更新) · [Build the desktop](BUILD.md) · [Release checklist](RELEASE.md)
 
-The 1.2.1 host includes the desk. All four independently versioned 1.4.0 packages start enabled. Use **Manage modules** to remove, disable, reinstall or update them individually. Use matching packages from this public build. Other editions have separate ledgers.
+The 1.2.5 host includes the desk. Archive, Messaging and Collaboration 1.2.2 and Memory 1.2.4 start enabled. Use **Manage modules** to disable, remove, reinstall or update them individually. Use matching packages from this public distribution.
 
 | Source directory | Module ID | Manifest scope | Package in the build |
 | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Archive gives you access to saved conversations and documents. The history impor
 
 The owner sets **Memory → Member memory → Correction settings → Require assistant approval for memory changes**. The default is off for new public stores and on for existing stores without an explicit setting. When off, only the owner can directly correct another member's active memory. A correction keeps the prior version and reason. Other authorized reviewers can only suggest changes.
 
-The public 1.4.0 ledger retains the 1.2.0 and 1.3.0 package and guide digests for the first three modules. Those older Archive packages included Memory. If Memory has never been managed separately, an enabled older Archive can still provide it. Once you explicitly manage Memory, disabling or removing it prevents that fallback. Install the separate Memory package before updating an older Archive to 1.4.0 if you need continuity. Removing either module leaves the stored records intact.
+The ledger preserves the earlier public digests. For the original modules the release order is 1.2.0, 1.3.0, 1.4.0, then the new 1.2.2 baseline. For separate Memory it is 1.4.0 then 1.2.4. [The compatibility rules](../platform/desktop/series122.py) handle these specific older versions. The oldest Archive releases provided Memory until it was managed independently. Keep both modules enabled to trace original material. Uninstalling a module retains stored records.
 
 ## Verify without a Windows installation
 
@@ -57,15 +57,15 @@ The digests let developers verify matching bytes against a trusted checkout. The
 
 ## Reviewing updates
 
-While preparing **unpublished 1.4.0 drafts only**, a maintainer can run `python -IBu -X utf8 tools/pack_modules.py --prepare-140` in an independent source copy. Repeat after changes to draft files. This rewrites the four candidate manifests and the public pin file while retaining the 1.2.0 and 1.3.0 public pins. Inspect the changes before using the verification commands above. Builds, tests and CI never refresh the source pins. Once the versions have been published, use new version numbers for further changes.
+The release build verifies the reviewed ledger. It never updates source pins. Changes to published code or guides require a fresh package version and independent review.
 
-Keep each published pair of module ID and version immutable. Review source, guide and payload changes together. Update the module manifest's per-file SHA-256 values and increment its version. Review the canonical package digest and the digest of the complete guide produced by the encoder. A new reviewed pin uses `version`, `package_sha256` and `guide_sha256`. Move all prior public pins for that module into its optional `history` list in ascending version order, oldest first, with those same three fields per row. This keeps prior package records and manuals readable by a matching new host. A published preview host cannot learn new pins just by receiving a ZIP.
+Keep each published pair of module ID and version immutable. Review source, guide and payload changes together. Update the module manifest's per-file SHA-256 values and increment its version. Review the canonical package digest and the digest of the complete guide produced by the encoder. A new reviewed pin uses `version`, `package_sha256` and `guide_sha256`. Move all prior public pins for that module into its optional `history` list in release order, oldest first, with those same three fields per row. This keeps prior package records and manuals readable by a matching new host. A published host cannot learn new pins just by receiving a ZIP.
 
-Run the checks above, then exercise install, disable, re-enable, update, uninstall and reinstall in a disposable preview. Keep prior artifacts available for reinstallation. For a release, follow the [release checklist](RELEASE.md). Do not reuse the original distribution's pins or signing material for a preview.
+Run the checks above, then exercise install, disable, re-enable, update, uninstall and reinstall in a disposable installation. Keep prior artifacts available for reinstallation. For a release, follow the [release checklist](RELEASE.md). Do not reuse the original distribution's pins or signing material for this public distribution.
 
 ## 模块构建与更新
 
-1.2.1 底座自带书桌，四个 1.4.0 模块默认启用。可在「模块管理」单独停用、卸载、重装或更新。请使用同批公开版的底座和模块包。
+底座 1.2.5 自带书桌。档案室、交流、协作 1.2.2 与记忆库 1.2.4 默认启用。可在「模块管理」单独停用、卸载、重装或更新。请使用同一发行系列的模块。
 
 1. 重装时，在「模块管理 → 选择模块包」选择对应的 `.hxwmod`，核对模块名和版本后确认。
 2. 更新时同样选择新包。若提示来源或版本不符，请保留现有模块并核对发行说明。不要手改已安装底座的信任清单。
@@ -78,7 +78,7 @@ Run the checks above, then exercise install, disable, re-enable, update, uninsta
 
 所有者可在「记忆库 → 成员记忆 → 纠正设置」管理「修改记忆需要助手确认」。开源版新建库默认关闭，旧库未明确设置时默认开启。关闭后，只有所有者可直接纠正其他成员的有效记忆，修订会保留旧版本和依据。其他获准查阅的管理员仍只能提出建议。
 
-1.2.1 公开底座保留前三个模块在 1.2.0 和 1.3.0 公开版的整包摘要和手册摘要。旧版档案室包含记忆功能。若从未单独管理记忆库，启用旧版档案室时仍可使用其中的记忆功能。单独管理记忆库后，停用或卸载它会持续生效，旧版档案室不会再代为启用。如需不中断记忆功能，请先安装记忆库，再把旧版档案室更新到 1.4.0。卸载模块会保留已保存的记录。
+公开底座保留旧包和手册摘要。前三个模块的旧版 1.2.0、1.3.0、1.4.0 均早于这次的 1.2.2。独立记忆库的 1.4.0 早于 1.2.4。[兼容规则](../platform/desktop/series122.py)会识别这些历史版本。旧档案室曾包含记忆功能，单独管理记忆库后会以独立模块的状态为准。查原话需同时启用两者。卸载会保留已存记录。
 
 ### 语言包随模块生效
 
@@ -88,7 +88,7 @@ Run the checks above, then exercise install, disable, re-enable, update, uninsta
 
 格式 1 的轻量工具可向打包函数传入可选的 `en` 字典。打包后同样使用 `locales/en.json`，上限 48 KiB，工具包总上限仍为 256 KiB。只能翻译工具自身名称、摘要、变更、操作字段及对应角色的手册内容。返回的译文随查看权限过滤，不能代替底座提示，也不会改变其他模块。省略 `en` 可保留原编码。
 
-仅在 **1.4.0 未发布草稿** 的独立副本里，维护者可运行 `python -IBu -X utf8 tools/pack_modules.py --prepare-140`，重建四个业务包的候选清单与公开摘要，并保留 1.2.0 和 1.3.0 的公开记录。草稿改动后可重复运行。请先独立复核变化，再执行上述检查。常规构建、测试和 CI 不会刷新源码中的摘要。
+构建、测试和 CI 只核对已复核的公开摘要，不会自动改写。
 
 发布后，同一模块编号和版本对应的内容应保持不变。改动代码或说明时，需要提升模块版本号、更新文件清单并独立复核包和手册摘要。在[公开摘要清单](../tools/public_modules.json)中，用 `history` 按版本从旧到新保留该模块过去的公开记录。每项只含 `version`、`package_sha256`、`guide_sha256`。新底座可据此复核旧包和卸载后保留的手册。旧底座不会因为收到新包就自动接受新摘要。
 

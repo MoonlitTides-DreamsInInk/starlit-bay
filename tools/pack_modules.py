@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLATFORM = ROOT / 'platform'
 sys.path.insert(0, str(PLATFORM))
 from desktop import business110 as biz
+from desktop.series122 import module_order
 from desktop.hxwmod104 import _json, read_json
 
 DIRECTORIES = {'archive-room': 'archive', 'exchange': 'messaging', 'collaboration': 'collaboration',
@@ -77,8 +78,8 @@ def add_release(mid, pin, current, releases, guides):
         if not isinstance(row, dict) or set(row) != set(current):
             raise ValueError(f'{mid}: malformed history')
         version = row['version']
-        number = tuple(map(int, version.split('.'))) if biz.newer(version) else ()
-        minimum = (1, 4, 0) if mid == 'memory' else (1, 2, 0)
+        number = module_order(version) if biz.newer(version) else ()
+        minimum = module_order('1.4.0' if mid == 'memory' else '1.2.0')
         if number < minimum or number <= previous:
             raise ValueError(f'{mid}: expected increasing public versions from the first supported revision')
         previous = number
@@ -88,22 +89,19 @@ def add_release(mid, pin, current, releases, guides):
             raise ValueError(f'{mid}: invalid or duplicate digest')
         releases[mid, version] = digest
         guides[digest] = guide
-    if mid != 'memory' and any((mid, version) not in releases for version in PRE_SPLIT):
+    if (mid,'1.4.0') not in releases or (mid != 'memory' and any((mid, version) not in releases for version in PRE_SPLIT)):
         raise ValueError(f'{mid}: missing public history before the Archive and Memory split')
 
 
-def prepare_140():
-    """Refresh four unpublished drafts only, preserving both older releases.
-
-    Never invoked by stage, build, check or CI. A second invocation may refresh
-    the same local draft. Published revisions must use new version numbers.
-    """
-    version = '1.4.0'
+def prepare_125():
+    """Prepare new independent public pins while retaining every earlier release."""
+    from build import MODULE_VERSIONS
     prior = read_json(read(LOCK))
-    if not isinstance(prior, dict) or set(prior) not in (set(biz.IDS[:3]), set(biz.IDS)):
-        raise ValueError('Expected the 1.3.0 ledger or four 1.4.0 draft pins')
+    if not isinstance(prior, dict) or set(prior) != set(biz.IDS):
+        raise ValueError('Expected four public module entries')
     changes, releases, guides = {}, {}, {}
     for mid in biz.IDS:
+        version = MODULE_VERSIONS[mid]
         history = []
         if mid in prior:
             previous = dict(prior[mid])
@@ -112,9 +110,9 @@ def prepare_140():
                 raise ValueError(f'{mid}: bad history')
             if previous.get('version') != version:
                 history.append(previous)
-        expected = [] if mid == 'memory' else list(PRE_SPLIT)
+        expected = ['1.4.0'] if mid == 'memory' else [*PRE_SPLIT, '1.4.0']
         if [entry['version'] for entry in history] != expected:
-            raise ValueError(f'{mid}: expected original public history or an unpublished 1.4.0 draft')
+            raise ValueError(f'{mid}: expected original public history or an unpublished 1.2.5 draft')
         folder = ROOT / 'modules' / DIRECTORIES[mid]
         raw, book = _encode_inputs(mid, folder, override=version)
         with ZipFile(BytesIO(raw)) as archive:
@@ -138,7 +136,7 @@ def prepare_140():
                 draft = Path(tmp) / str(i)
                 draft.write_bytes(data)
                 draft.replace(target)
-    print('Updated 1.4.0 candidate manifests. Review the diff and run --check independently.')
+    print('Updated 1.2.5 candidate manifests. Review the diff and run --check independently.')
 
 
 def build(modules=ROOT / 'modules'):
@@ -204,13 +202,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--check', action='store_true', help='Rebuild and verify in memory only')
-    group.add_argument('--prepare-140', action='store_true',
-                       help='Maintainers only: replace unpublished 1.4.0 candidate manifests and public pins')
     group.add_argument('--dest', type=Path, help='Fresh, disposable copy of platform/')
     args = parser.parse_args()
-    if args.prepare_140:
-        prepare_140()
-        return
     packages, ledger = build()
     if args.dest:
         stage(args.dest, packages, ledger)

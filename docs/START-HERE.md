@@ -1,10 +1,10 @@
-# Starlit Bay 1.2.1 · 幻星湾
+# Starlit Bay 1.2.5 · 幻星湾
 
 [简体中文](#第一次打开) · [English](#first-launch)
 
 ## First launch
 
-**Before running the app** · This Windows preview is unsigned. If SmartScreen warns you, cancel and check the source and SHA-256. Look for the file `单机正式安装.md` in the extracted folder for the bilingual comparison steps, or see the [project’s installation guide](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/blob/main/docs/INSTALL.md). Use the guide for your version. If the source, hash or warning is unresolved, stop. Leave protections enabled.
+**Before running the app** · The Windows application is unsigned. If SmartScreen warns you, cancel and check the source and SHA-256. Look for the file `单机正式安装.md` in the extracted folder for the bilingual comparison steps, or see the [project’s installation guide](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/blob/main/docs/INSTALL.md). Use the guide for your version. If the source, hash or warning is unresolved, stop. Leave protections enabled.
 
 You need Windows x64, .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. The desktop package includes Python. The demo needs no model account or client plugin.
 
@@ -33,7 +33,7 @@ You need Windows x64, .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. Th
 
 ## 第一次打开
 
-**运行前请核对来源。** 预览程序未做 Windows 代码签名。若出现 SmartScreen 提示，请先取消，按解压目录的 `单机正式安装.md` 或[项目安装说明](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/blob/main/docs/INSTALL.md)中与本版对应的步骤核对来源及 SHA-256。来源不明、校验不符或警告仍未解决时请停止，保持系统防护开启。
+**运行前请核对来源。** 本版程序未做 Windows 代码签名。若出现 SmartScreen 提示，请先取消，按解压目录的 `单机正式安装.md` 或[项目安装说明](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/blob/main/docs/INSTALL.md)中与本版对应的步骤核对来源及 SHA-256。来源不明、校验不符或警告仍未解决时请停止，保持系统防护开启。
 
 需要 Windows x64、.NET Framework 4.8 与 Microsoft Edge WebView2 Runtime。已附应用专用 Python，体验时无需模型账号或助手插件。
 

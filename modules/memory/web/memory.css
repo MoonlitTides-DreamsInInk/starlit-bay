@@ -177,10 +177,6 @@
 .mm-switch>.quiet {font-size:14px}
 .mm-switch svg,.mm-speech svg {width:16px;height:16px}
 .mm-thread,.mm-trace {margin:0;list-style:none;padding:0}
-.mm-thread .mm-speech {margin:0 0 8px;padding:12px 15px 13px;border:1px solid transparent;border-radius:12px}
-.mm-speech+.mm-speech:not(.mm-match) {border-top-color:var(--rule);border-radius:0}
-.mm-speech.mm-match {background:#f0f7ff;border-color:#c9def3}
-.mm-speech>div b {font-size:14px;color:#19557f}
 .mm-speech small,.mm-speech time,.mm-step time,.mm-snapshot small,.mm-right small,.mm-linked {font-size:13px;color:var(--soft)}
 .mm-speech small {margin-left:auto}
 .mm-speech .reading,.mm-snapshot .reading {margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75}
@@ -212,7 +208,7 @@
   .mm-tab {font-size:13px;padding-inline:9px}
   .mm-switch>.quiet {margin-left:auto;padding-inline:5px}
   .mm-step {padding-left:18px}
-  .mm-snapshot,.mm-thread .mm-speech {padding:10px 12px}
+  .mm-snapshot {padding:10px 12px}
   .mm-step>button {gap:4px 8px}
   .mm-step time {font-size:12px}
 }
@@ -271,6 +267,29 @@ html:lang(en) #memberMemoryPanel .mm-band select {max-width:210px;min-width:0}
 .mm-dates,.mm-times {font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
 .mm-dates {display:grid;gap:3px}
 .mm-record>.pill {margin-right:6px}
+.mm-conversation {min-width:0;border-bottom:1px solid var(--rule)}
+.mm-thread-line {display:flex;align-items:center;gap:8px}
+.mm-thread-line .mm-open-thread {flex:1;border-bottom:0;border-radius:10px;text-align:left}
+.mm-thread-line .mm-dates {text-align:right;white-space:nowrap}
+.mm-thread-line .mm-dates span+span {font-size:12px}
+.mm-thread-line .mm-fold {display:inline-flex;align-items:center;gap:4px;color:var(--blue);background:#eff6fc;border-radius:8px;white-space:nowrap;padding:8px 10px;font-size:13px}
+.mm-thread-line .mm-fold:is(:hover,[aria-expanded=true]) {background:#e1effb}
+.mm-fold svg {width:14px;height:14px}
+.mm-fold[aria-expanded=true] svg {transform:rotate(90deg)}
+.mm-branch[hidden] {display:none!important}
+.mm-branch {margin:0 4px 12px 26px;border-left:2px solid #dbe8f6;padding:0 0 0 16px}
+.mm-branch .mm-conversation:last-child {border:0}
+.mm-branch .mm-thread-line .entry {padding:12px 7px}
+.mm-branch .mm-thread-line .entry b {font-size:14px}
+.mm-branch .mm-open-thread .tile {width:32px;height:32px;background:#f0f5fb;color:#607991;border-radius:9px}
+.mm-branch .mm-open-thread .tile svg {width:18px}
+@media(max-width:900px) {
+  .mm-thread-line {flex-wrap:wrap;gap:0}
+  .mm-thread-line .mm-open-thread {flex-basis:100%}
+  .mm-thread-line .mm-fold {margin:0 0 10px 7px}
+  .mm-thread-line .mm-dates {text-align:left}
+  .mm-branch {margin-left:14px;padding-left:8px}
+}
 .mm-record>svg {color:var(--soft);width:17px}
 .memory-instant {color:#605187;background:#efebfa}
 .mm-record .memory-level {font-size:12px}
@@ -366,3 +385,105 @@ html:lang(en) #memberMemoryPanel .mm-band select {max-width:210px;min-width:0}
   .mm-dates {font-size:11px;gap:1px 6px}
   #memberMemoryDialog .bottom button {padding-inline:8px;font-size:13px}
 }
+
+/* The read-only chat reader shares the drawer, typography and accent used by the library. */
+#memberMemoryDialog:has(.mm-thread){width:min(754px,100vw);max-width:100vw}
+#memberMemoryDialog .mm-titleline{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+#memberMemoryDialog .mm-titleline h2{font-size:21px;line-height:1.42;letter-spacing:.01em;margin:2px 0;flex:1 1 232px;overflow-wrap:anywhere}
+.mm-modes{display:inline-flex;align-items:center;gap:2px;background:#edf3fa;padding:3px;border-radius:9px;flex-shrink:0}
+#memberMemoryDialog .mm-mode{font-size:13px;padding:5px 12px;min-height:28px;line-height:1.3;border:0;background:transparent;color:var(--soft);border-radius:7px}
+#memberMemoryDialog .mm-mode:hover{color:#194f7a}
+#memberMemoryDialog .mm-mode[aria-pressed=true]{background:white;color:#174f81;box-shadow:0 1px 3px #234e7426;font-weight:600}
+.mm-thread{margin:20px 0 16px;display:flex;flex-direction:column;gap:22px}
+.mm-thread .mm-speech,.mm-thread .mm-speech.mm-match,.mm-thread .mm-speech+.mm-speech:not(.mm-match){display:flex;flex-direction:column;align-items:flex-start;width:100%;min-width:0;margin:0;padding:0;border:none;background:none;scroll-margin:12px}
+.mm-thread .mm-speech.mm-mine,.mm-thread .mm-speech+.mm-speech.mm-mine{align-items:flex-end}
+.mm-speech .mm-byline{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;color:var(--soft);margin:0 3px 7px;line-height:1.4}
+.mm-speech .mm-byline b{color:#205b8b;font-size:14px;overflow-wrap:anywhere}
+.mm-speech.mm-mine .mm-byline{flex-direction:row-reverse}
+.mm-speech.mm-mine .mm-byline b{color:#246c6b}
+.mm-speech .mm-byline small,.mm-speech .mm-byline time{font-size:12px;line-height:1.45;font-variant-numeric:tabular-nums;margin:0}
+.mm-speech .mm-byline small{color:#637a91}
+.mm-bubble{box-sizing:border-box;max-width:92%;min-width:0;padding:13px 17px;border:1px solid #e1eaf3;border-radius:4px 16px 16px 16px;background:#f6f9fc;color:var(--ink);font-size:15px;line-height:1.78;overflow-wrap:anywhere;user-select:text}
+.mm-mine .mm-bubble{max-width:87%;border-color:#d5e9fb;border-radius:16px 4px 16px 16px;background:#e6f2ff}
+.mm-thread .mm-speech.mm-match:focus{outline:none}
+.mm-match .mm-bubble{box-shadow:0 0 0 2px #71a7d6}
+.mm-match:focus-visible .mm-bubble{outline:2px solid #296aa0;outline-offset:2px}
+.mm-bubble p,.mm-bubble blockquote,.mm-bubble ol,.mm-bubble ul,.mm-bubble .mm-code,.mm-bubble .mm-grid,.mm-bubble hr {margin:12px 0;color:inherit;line-height:inherit;font-size:inherit}
+.mm-bubble p,.mm-source,.mm-bubble blockquote{white-space:pre-wrap}
+.mm-bubble .mm-heading{font-weight:700;line-height:1.48;font-size:16px;color:#163c60;margin:18px 0 8px}
+.mm-bubble .mm-h1{font-size:20px}.mm-bubble .mm-h2{font-size:18px}
+.mm-bubble hr{border:0;border-top:1px solid #cedeea}
+.mm-bubble blockquote{padding:3px 12px;border-left:3px solid #7ca6c6;color:#3c5b76}
+.mm-bubble ol,.mm-bubble ul{padding:0 0 0 1.6em}
+.mm-bubble ul{list-style:disc}.mm-bubble ol{list-style:decimal}
+.mm-bubble li{margin:3px 0;padding:0 0 0 2px}
+.mm-bubble li::marker{color:#376687}.mm-bubble li.mm-indent{margin-left:1.4em}
+.mm-bubble code,.mm-source{font:14px/1.68 Consolas,"NSimSun","Microsoft YaHei UI",monospace;tab-size:4}
+.mm-bubble :not(pre)>code{padding:.08em .28em;border-radius:4px;background:#244e7710;color:#174f81}
+.mm-bubble .mm-ref{color:#225e89;font-weight:600}
+.mm-bubble .mm-pan{max-width:100%;overflow:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:#aec8df transparent}
+.mm-bubble .mm-pan:focus-visible,#memberMemoryDialog .mm-mode:focus-visible{outline:2px solid #2b71a6;outline-offset:2px}
+.mm-code,.mm-grid{background:white;border:1px solid #d5e2ef;border-radius:9px}
+.mm-code>span{display:block;padding:5px 13px;font:12px/1.4 Consolas,monospace;color:var(--soft);border-bottom:1px solid #dee9f1}
+.mm-bubble .mm-code pre{box-sizing:border-box;white-space:pre;overflow-wrap:normal;word-break:normal;margin:0;padding:12px 14px;line-height:1.6}
+@font-face{font-family:BayDiagram;src:local("Consolas");unicode-range:U+0000-007F,U+2500-259F;size-adjust:91%}
+.mm-code pre code{font:14px/1.6 BayDiagram,Consolas,"NSimSun",monospace;white-space:pre;tab-size:4;letter-spacing:0;font-variant-ligatures:none}
+.mm-grid table{width:100%;font-size:14px;border-collapse:collapse;color:inherit;line-height:1.64}
+.mm-grid th,.mm-grid td{min-width:5em;padding:8px 12px;border:solid #dce7f1;border-width:0 1px 1px 0;vertical-align:top;overflow-wrap:anywhere}
+.mm-grid tr>:first-child{min-width:6.3em}
+.mm-grid th{background:#eaf2fa;color:#214c72;font-weight:600}
+.mm-grid tr>:last-child{border-right:none}.mm-grid tbody tr:last-child td{border-bottom:none}
+.mm-grid .mm-align-left{text-align:left}.mm-grid .mm-align-center{text-align:center}.mm-grid .mm-align-right{text-align:right;display:table-cell}
+.mm-bubble>:first-child{margin-top:0}.mm-bubble>:last-child{margin-bottom:0}
+@media(max-width:560px){
+  #memberMemoryDialog .mm-scroll:has(.mm-thread){padding:15px}
+  .mm-thread{gap:16px}
+  .mm-bubble,.mm-mine .mm-bubble{max-width:96%;padding:11px 13px}
+  .mm-speech .mm-byline{gap:4px 7px}
+  #memberMemoryDialog .mm-titleline h2{flex-basis:175px;font-size:18px}
+  .mm-grid td,.mm-grid th{padding:7px 9px}
+}
+
+/* The calendar is shared by original conversations and the read-only transcript. */
+.mm-cal-choice{display:flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:100%}
+.mm-cal-choice button[data-mm="dates"]{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:6px 11px;min-height:33px;font:inherit;font-size:13px;font-variant-numeric:tabular-nums;white-space:normal}
+.mm-cal-choice button[data-mm="dates"] svg{flex:none;width:16px;height:16px}
+.mm-cal-choice [data-mm="clear-dates"]{font-size:13px;padding-inline:6px}
+dialog.mm-calendar{margin:auto;width:min(374px,calc(100vw - 22px));max-width:none;max-height:94dvh;overflow:auto;padding:21px 22px 18px;color:var(--ink);background:white;box-shadow:0 16px 55px #15395730;border:1px solid #dbe7f2;border-radius:16px;font-size:14px;box-sizing:border-box}
+.mm-calendar::backdrop{background:#122c4936}
+.mm-calendar .mm-cal-head,.mm-calendar .mm-cal-foot,.mm-calendar .mm-cal-nav,.mm-calendar .mm-cal-quick{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.mm-cal-head h3{font-size:18px;font-weight:650;color:var(--ink);margin:0}
+.mm-calendar button,.mm-calendar select{border:1px solid transparent;background:none;color:#27577f;min-width:0;border-radius:8px;font-size:14px;padding:5px 9px;min-height:32px;box-sizing:border-box;line-height:1.25;cursor:pointer}
+.mm-calendar button:hover:not(:disabled){background:#edf5fc;color:#115b96}
+.mm-calendar :focus-visible{outline:2px solid #347db6;outline-offset:1px}
+.mm-calendar button[data-cal="close"],.mm-calendar .mm-cal-nav button{font-size:22px;min-width:32px;line-height:1;padding:2px 7px}
+.mm-cal-quick{margin:14px 0 16px}
+.mm-calendar .mm-cal-quick button{background:#f0f5fa;flex:1 1 auto;font-size:13px;padding-inline:5px}
+.mm-calendar .mm-cal-nav{justify-content:center;padding-top:12px;border-top:1px solid #e2ebf4}
+.mm-cal-nav button:first-child{margin-right:auto}.mm-cal-nav button:last-child{margin-left:auto}
+.mm-calendar .mm-cal-nav select{border-color:#d8e5ef;width:auto;max-width:42%;font-size:14px;font-weight:600;color:#173c60}
+.mm-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px 2px;text-align:center;margin-top:11px}
+.mm-cal-grid>span{font-size:12px;line-height:28px;color:#637992}
+.mm-calendar .mm-cal-grid button{position:relative;color:#72859c;font-variant-numeric:tabular-nums;padding:3px 0 7px;min-height:37px}
+.mm-calendar .mm-cal-grid button[aria-current]{border:1px solid #a9c9e6}
+.mm-calendar .mm-cal-grid button.has-day{font-weight:600;color:#163f64}
+.mm-cal-grid .has-day::after{position:absolute;content:'';left:50%;transform:translateX(-50%);bottom:4px;width:5px;height:5px;background:#1675be;border-radius:50%}
+.mm-calendar .mm-cal-grid .in-range,.mm-calendar [data-cal=range][aria-pressed=true]{background:#e4f1fb;color:#1d6294}
+.mm-calendar .mm-cal-grid button[aria-pressed=true]:hover,.mm-calendar .mm-cal-grid button[aria-pressed=true],.mm-calendar .mm-cal-foot button[data-cal=apply]:enabled{background:#205f92;color:#fff}
+.mm-calendar .mm-cal-grid .has-day[aria-pressed=true]::after{background:white}
+.mm-calendar .mm-cal-grid .has-day[aria-pressed=true]:hover::after{background:#fff}
+.mm-cal-info{text-align:center;font-size:13px;color:#415f7d;min-height:21px;margin:9px 0 12px;font-variant-numeric:tabular-nums}
+.mm-calendar .mm-cal-foot{border-top:1px solid #e2ebf4;padding-top:13px;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.mm-calendar .mm-cal-foot button{border-color:#d7e5f0;padding:7px 12px}
+.mm-calendar .mm-cal-foot button:first-child{margin-right:auto}
+.mm-calendar button:disabled{color:#687d91;background:#eff3f7;cursor:default}
+.mm-calendar .mm-cal-foot button[data-cal=apply]:enabled:hover{background:#164e78}
+.mm-calendar .mm-cal-foot button[data-cal=apply]{min-width:68px}
+@media(max-width:470px){
+  dialog.mm-calendar{padding:16px 13px 14px}
+  .mm-calendar .mm-cal-foot button{font-size:13px;padding-inline:8px}
+  .mm-calendar .mm-cal-quick button{font-size:12px;padding-inline:2px}
+  #memberMemoryDialog .mm-titleline .mm-cal-choice{margin-left:0}
+  #memberMemoryDialog .mm-titleline .mm-modes{margin-left:auto}
+}
+@media(prefers-reduced-motion:reduce){dialog.mm-calendar[open]{animation:none}}

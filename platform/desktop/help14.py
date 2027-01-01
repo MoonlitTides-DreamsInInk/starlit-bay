@@ -1,8 +1,8 @@
 """Capability-derived table of contents. No credentials, history or model calls."""
 from .errors import DeliveryError,require
 
-VERSION='1.2.1'
-REVISION='1.2.1'
+from install13 import VERSION
+REVISION='1.2.5'
 SECTIONS=(
  ('onboarding','首次入驻','绑定独立账号和幻星湾工作区，核对重连与可用范围。'),
  ('account','账号与设备','申请独立账号、批准新端、轮换凭证或找回原账号。'),

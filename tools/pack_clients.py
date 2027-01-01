@@ -12,7 +12,8 @@ from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'connectors'
-VERSION = '1.2.0'
+VERSION = '1.2.2'
+ACCOUNT_VERSION = '1.2.0'
 GUIDE = '统一接入协议120.md'
 MANIFEST = 'desktop/clients17_manifest.py'
 RUNTIME = 'core/app/runtime/python.exe'
@@ -20,17 +21,18 @@ COMMON = (
     'bay17.py', 'bay18.py', 'personal_tools120.py', 'workspace120.py',
     'receiver120.py', 'memory120.py', 'resident19.py', '先读我.md',
     '单机接入.md', '常驻接入.md', '独立账号接入.md', '统一接入协议.md', GUIDE, 'NOTICE.md',
+    'native144.mjs','presentation144.py','history125.py','原生收件与恢复.md','插件开发指南.md',
 )
 # Never walk a user's plugin, account, download or settings directories.
 PACKAGES = {
     'codex': ('Codex 本机客户端', '独立账号登录、专属工作区、记忆与收件模板', (
         'codex/config.example.toml', 'codex/accounts.example.toml', 'codex/formal.example.toml',
-        'codex/receiver.example.toml', 'codex/active.workspace.example.toml', 'codex/personal.example.toml',
+        'codex/receiver.example.toml', 'codex/active.workspace.example.toml', 'codex/personal.example.toml', 'codex/window144.py',
     )),
     'dsh': ('DSH 本机插件', '专属工作区、断线重连与按需收件，默认关闭', (
-        'dsh/package.json', 'dsh/cordis.patch.yml', 'dsh/index.js',
+        'dsh/package.json', 'dsh/cordis.patch.yml', 'dsh/index.js', 'dsh/window144.mjs',
     )),
-    'sdk': ('插件开发包', '协议、参数表、开发指南与本机示例', ('example.py', '插件开发指南.md')),
+    'sdk': ('插件开发包', '协议、参数表、开发指南与本机示例', ('example.py', 'codex/window144.py', 'dsh/window144.mjs')),
 }
 
 
@@ -51,57 +53,20 @@ def schema_export():
 
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from build import VERSION as host_version
-    if desktop_version != host_version or agent.SERVER['version'] != VERSION:
+    if desktop_version != host_version or agent.SERVER['version'] != ACCOUNT_VERSION:
         raise ValueError('Mismatched desktop version')
     keys = {'link_status', 'member_me', 'member_status', 'notice_status', 'bay_help',
             'member_inbox', 'resume_work', *members.READ[members.TALK].split(),
             *members.WRITE[members.TALK].split()}
     if not keys <= agent.SCHEMAS.keys():
         raise ValueError('Incomplete social protocol')
-    shared = dict(platform='幻星湾', release=VERSION, wire='stdio')
+    shared = dict(platform='幻星湾', release=ACCOUNT_VERSION, wire='stdio')
     social = dict(shared, contract='bay.social/1', mcp=list(agent.LEGACY),
                   required=['link_status', 'member_me', 'talk_list', 'talk_room'],
                   tools=agent.catalog(sorted(keys)))
     install(agent)
     account_keys = sorted(agent.SCHEMAS.keys() - {'link_status', 'notice_status', 'bay_report'})
     account = dict(shared, contract='bay.accounts/1', client_scoped=True, tools=agent.catalog(account_keys))
-    # The bundled client is still 1.2.0. Its offline snapshot records the
-    # interface shipped with that client. Only the connected server advertises
-    # the additional 1.4 review fields. Never patch the live schemas in place.
-    descriptions_120 = {
-        'memory_access': '核对谁可查看本人的记忆、本人待核对数和明确授权给本人的查阅范围。无记忆正文。',
-        'memory_audit': '查看本人的查阅和授权记录。获授权管理员可指定获准的 account。',
-        'memory_proposals': '核对本人收到的纠正建议、版本差异和进度。获准管理员可查授权对象的建议。仅作资料。',
-        'personal_pause': '按当前 id 和 version 停用本人可改的私人要点，保留历史并从续接排除。只能在档案室手动恢复。结果不明按原号查。',
-    }
-    if VERSION == '1.2.0':
-        # The 1.2.1 desktop contributes these dynamically through contract18.
-        # Keep existing connector downloads and checksums stable.
-        account['tools']=[item for item in account['tools']
-                          if item['name'] not in ('bay_connector_check','bay_connector_guide',
-                                                   'bay_connector_updates','bay_connector_seen',
-                                                   'bay_connector_manage')]
-        newer_fields = {
-            'work_create': 'criteria', 'work_from_message': 'criteria',
-            'work_approve': 'checks', 'work_return': 'checks',
-        }
-        descriptions_120.update({
-            'work_create': '新建任务，执行人和复核人须为不同的项目成员。',
-            'work_from_message': '经确认后把本人参与的讨论转为项目任务。id 与 room 必须匹配，confirmed 必须为 true。'
-                                 '只填写经确认的独立任务说明，不自动转发私聊、记忆或命令。用 work_receipt 查原 key。',
-            'work_approve': '复核人通过任务，意见可填空字符串。',
-            'work_return': '复核人退回任务并填写修改意见。',
-        })
-        for item in account['tools']:
-            if item['name'] in newer_fields:
-                optional = newer_fields[item['name']]
-                spec = item['inputSchema']
-                if optional in spec['required'] or optional not in spec['properties']:
-                    raise ValueError('Unexpected checklist schema drift')
-                item['inputSchema'] = {**spec, 'properties': {
-                    k: v for k,v in spec['properties'].items() if k != optional}}
-            if item['name'] in descriptions_120:
-                item['description'] = descriptions_120[item['name']]
     print(json.dumps({'protocol.json': social, 'accounts18.json': account}, ensure_ascii=True))
 
 
@@ -149,10 +114,15 @@ def assemble(protocols):
         for path in (*COMMON, *extra):
             if path not in sources:
                 sources[path] = read(SRC / path)
-            name = Path(path).name
+            name = path if '/window144.' in path else Path(path).name
             if name in included:
                 raise ValueError('Duplicate download path')
             included[name] = sources[path]
+        included['receive144.json'] = json.dumps(dict(
+            api='bay.receive/2', compatible=['bay.receive/1'], version=VERSION, enabled=False,
+            callbacks=['open','deliver','recover'], recover='read-only',
+            faults=['quota','rate_limit','session_busy','host_error','unconfirmed'],
+            model=False, requiresOwner=True), indent=2).encode()
         archive = zip_bytes(included)
         filename = f'Bay-{client}-{VERSION}.zip'
         files[f'clients17/packages/{filename}'] = archive

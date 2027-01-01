@@ -92,11 +92,11 @@ namespace LdcDesktop {
             b.Cursor=Cursors.Hand;canvas.Controls.Add(b);
         }
         void Translate(){
-            Text=T("安装幻星湾","Install Starlit Bay")+" · 1.2.1";
+            Text=T("安装幻星湾","Install Starlit Bay")+" · 1.2.5";
             var image=DeskStyle.Banner(636,102,1);
             using(var g=Graphics.FromImage(image))
             using(var title=new Font(Font.FontFamily,15,FontStyle.Bold)){
-                g.DrawString(T("幻星湾","Starlit Bay")+"   1.2.1",title,Brushes.White,78,20);
+                g.DrawString(T("幻星湾","Starlit Bay")+"   1.2.5",title,Brushes.White,78,20);
                 g.DrawString(T("选择本机安装位置","Choose where to install"),Font,Brushes.White,80,59);
             }
             var old=picture.Image;picture.Image=image;if(old!=null)old.Dispose();

@@ -109,7 +109,7 @@ window.BaySocial17=(()=>{
     }
     async function clients(){
       const {items}=await ctx.request('clients17',{action:'list'});
-      show(tr('客户端下载中心'),`<p class="bay-note">${tx('幻星湾 1.4.0')} · ${DeskUI.candidate?tx('单机正式版'):tx('合成体验 · 仅限合成验证')}　${tx('从本机导出，不含账号、凭证或消息。')}</p>
+      show(tr('客户端下载中心'),`<p class="bay-note">${tx('幻星湾 1.2.2')} · ${DeskUI.candidate?tx('单机正式版'):tx('合成体验 · 仅限合成验证')}　${tx('从本机导出，不含账号、凭证或消息。')}</p>
         ${items.map(x=>`<section class="bay-pack"><div><b>${tx(x.title)}</b><small>${tx(x.detail)}</small></div>
         <button data-do="download" data-ref="${esc(x.id)}" title="${esc(x.file)}">${icon('download')}${tx('下载')}</button></section>`).join('')}
         <div id="bayDownload" role="status"></div><p class="bay-hint">${tx('下载后请读「{guide}」。首次入驻由平台所有者批准，新增设备由本人确认。',{guide:DeskUI.candidate?'单机接入':'独立账号接入'})}</p>`,'clients');

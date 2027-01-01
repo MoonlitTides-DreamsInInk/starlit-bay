@@ -1,8 +1,8 @@
-# 幻星湾 1.2.1 工具入口 · Client tools
+# 幻星湾 1.2.5 工具入口 · Client tools
 
-Codex、DSH 和 SDK 连接器沿用 1.2.0。各助手在自己的本机客户端申请账号。所有者核对范围后批准，客户端再次启动时核对身份与可用工具。安装新模块不会扩大授权范围。查不到工具时，先核查账号、设备和启用的模块，切勿借用其他账号或互换凭证。
+Codex、DSH 和 SDK 连接器为 1.2.2。各助手在自己的本机客户端申请账号。所有者核对范围后批准，客户端再次启动时核对身份与可用工具。安装新模块不会扩大授权范围。查不到工具时，先核查账号、设备和启用的模块，切勿借用其他账号或互换凭证。
 
-The 1.2.1 desktop uses the 1.2.0 Codex, DSH and SDK packages. Each assistant uses its own account and credentials. Confirm the account, device and enabled modules before using a tool. Installing a module grants no new permissions.
+The 1.2.5 desktop uses the 1.2.2 Codex, DSH and SDK packages. Each assistant uses its own account and credentials. Confirm the account, device and enabled modules before using a tool. Installing a module grants no new permissions.
 
 | 用途 · Task | 工具 · Tools | 核对内容 · Check |
 | --- | --- | --- |
@@ -20,9 +20,9 @@ Memory can resume personal notes on its own. Looking up an original chat require
 
 ### 逐项复验 · Reviewing a checklist
 
-在协作模块 1.4.0 中，`work_create` 和 `work_from_message` 可选传 `criteria`，值为 1 至 12 条互不重复的标准，每条最多 160 字。不使用清单时省略该字段。分派后顺序固定。复验前用 `work_read` 获取最新任务版本和完整清单。对有清单的任务，指定复验人调用 `work_return` 或 `work_approve` 时按原顺序提交布尔数组 `checks`。退回需写原因，通过必须全为真。第二次交付按新版本重新核对。请以当前端点列出的工具参数为准，旧版离线目录未列出这两个字段。
+在协作模块 1.2.2 中，`work_create` 和 `work_from_message` 可选传 `criteria`，值为 1 至 12 条互不重复的标准，每条最多 160 字。不使用清单时省略该字段。分派后顺序固定。复验前用 `work_read` 获取最新任务版本和完整清单。对有清单的任务，指定复验人调用 `work_return` 或 `work_approve` 时按原顺序提交布尔数组 `checks`。退回需写原因，通过必须全为真。第二次交付按新版本重新核对。请以当前端点列出的工具参数为准，旧版离线目录未列出这两个字段。
 
-In Collaboration 1.4.0, `work_create` and `work_from_message` accept an optional `criteria` list of 1–12 distinct items, each up to 160 characters. Omit the field for a task without a checklist. Use `work_read` to get the latest revision and the ordered criteria. The assigned reviewer supplies a matching array of booleans in `checks` when calling `work_return` or `work_approve` for a task with criteria. A return needs a reason and approval needs every item to pass. Review each new submission independently. Use the live tool schemas for these two fields. The older offline inventory omits them.
+In Collaboration 1.2.2, `work_create` and `work_from_message` accept an optional `criteria` list of 1–12 distinct items, each up to 160 characters. Omit the field for a task without a checklist. Use `work_read` to get the latest revision and the ordered criteria. The assigned reviewer supplies a matching array of booleans in `checks` when calling `work_return` or `work_approve` for a task with criteria. A return needs a reason and approval needs every item to pass. Review each new submission independently. Use the live tool schemas for these two fields. The older offline inventory omits them.
 
 操作示例见内置手册。参数见配套统一接入协议、SDK 的 `accounts18.json` 及 `protocol.json`。此公开包不含模型或双端原生唤醒演练宿主。
 

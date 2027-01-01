@@ -1,5 +1,17 @@
 # Changelog · 更新记录
 
+## 1.2.5 · Stable release · 正式发行版
+
+[Downloads / 下载](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/releases/tag/v1.2.5) · [Compare with v1.2.1 / 比较改动](https://github.com/MoonlitTides-DreamsInInk/starlit-bay/compare/v1.2.1...v1.2.5) · [Validation / 验证说明](docs/VALIDATION.md)
+
+- Import selected Codex and DSH sessions by workspace. Preview the selection, follow progress in the tray, cancel and retry without duplicating verified segments. Following new messages or just the latest titles is optional.
+- 按成员、设备和工作区选择历史会话，预检后导入。可从托盘查看进度、取消和重试，已核验分段去重。可选跟随新增正文或仅同步最新名称。
+- Read long conversations in sequence, expand Codex side chats, compare formatted messages with their original text, filter by date and jump to a day.
+- 长对话连续显示，Codex 侧聊默认折叠。支持左右气泡、原文核对、按天筛选和定位。
+- Updated tray and connector recovery, added device checks and fixed the standalone adapter self-check. Active delivery and automatic collection remain opt-in.
+- 改进托盘恢复与连接器异常处理，增加设备核对，修正独立适配器的自检。主动收件和自动采集仍默认关闭。
+- Platform / 底座 1.2.5 · Memory / 记忆库 1.2.4 · Archive, Messaging, Collaboration / 档案室、交流、协作 1.2.2 · Codex, DSH, SDK 1.2.2.
+
 ## 1.2.1 · Public preview · 公开预览版
 
 - Added one local MCP invitation for all hosts, a connector starter, Codex and DSH reference plans and per-device checks. The starter leaves the host configuration untouched.

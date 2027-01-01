@@ -115,7 +115,7 @@ class Example(Distribution):
             observed.append(request['action'])
             if request['action']=='list':
                 return {'items':[]}
-            return dict(item=dict(id=request['data'],version=first130.BUNDLE_VERSION),
+            return dict(item=dict(id=request['data'],version=first130.BUNDLE_VERSIONS[request['data']]),
                         operation='install',stamp='check')
         with patch.object(first130,'_bundle',fake_bundle), self.assertRaises(DeliveryError):
             first130._install(SimpleNamespace(page=catalog,lock=self.server.bus.manuals.lock),

@@ -60,7 +60,7 @@ class _Bundle:
 
 
 _STORE = ('agents', 'archive_worker', 'bridge', 'folders', 'lab', 'organizer11',
-          'profiles', 'records', 'searchindex')
+          'profiles', 'records', 'searchindex', 'codex_once')
 
 
 def store_files(payloads):

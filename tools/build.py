@@ -14,8 +14,8 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / 'tools'
 PLATFORM = ROOT / 'platform'
-VERSION = '1.2.1'
-MODULE_VERSION = '1.4.0'
+VERSION = '1.2.5'
+MODULE_VERSIONS = {'archive-room':'1.2.2','memory':'1.2.4','exchange':'1.2.2','collaboration':'1.2.2'}
 NAME = 'StarlitBay-' + VERSION
 BUNDLED_MODULES = frozenset(('档案室.hxwmod', '记忆库.hxwmod', '交流.hxwmod', '协作.hxwmod'))
 PY = ('-IBu', '-X', 'utf8')
@@ -78,7 +78,7 @@ def check_starters(names):
     # Installed modules and their historical pins are verified separately.
     require(set(names) == BUNDLED_MODULES, 'Unexpected starter module set')
     pins = json.loads(read_file(TOOLS / 'public_modules.json'))
-    require(len(pins) == len(BUNDLED_MODULES) and all(row.get('version') == MODULE_VERSION for row in pins.values()),
+    require({mid: row.get('version') for mid,row in pins.items()} == MODULE_VERSIONS,
             'Bundled module versions do not match Quick start')
 
 
